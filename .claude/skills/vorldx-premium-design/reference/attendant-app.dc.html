@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Petrol Partner — Attendant availability</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pp,.pp *{box-sizing:border-box}
+.pp{--bg:#070A0F;--text:#F3F5F7;--muted:#AEB6C0;--subtle:#8A939E;--strong:#FFFFFF;--glass:rgba(255,255,255,.06);--glass-b:rgba(255,255,255,.12);--glass-hi:rgba(255,255,255,.08);--shadow:0 20px 50px -24px rgba(0,0,0,.7);--glass2:rgba(9,12,17,.74);--glass2-b:rgba(255,255,255,.14);--surface:rgba(255,255,255,.03);--chip-b:rgba(255,255,255,.12);--active:rgba(255,255,255,.1);--link:#FFC56E;--t-text:#9FF0E3;--t-bg:rgba(61,219,196,.1);--t-b:rgba(61,219,196,.35);--ok:#3DDBC4;--warn:#FBBF24;--bad:#F87171;--unk:#94A3B8;--av-t:#A7F3D0;--av-bg:rgba(52,211,153,.18);--av-b:rgba(52,211,153,.65);--li-t:#FDE68A;--li-bg:rgba(251,191,36,.18);--li-b:rgba(251,191,36,.65);--un-t:#FECACA;--un-bg:rgba(248,113,113,.18);--un-b:rgba(248,113,113,.65);--p2-bg:#123A35;--p2-t:#9FF0E3;--orb2:#2BC8B4;font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;transition:background-color .6s ease,color .6s ease}
+.pp.light{--bg:#F4F3EF;--text:#0E1116;--muted:#474F5B;--subtle:#5E6672;--strong:#05070A;--glass:rgba(255,255,255,.62);--glass-b:rgba(255,255,255,.92);--glass-hi:rgba(255,255,255,.95);--shadow:0 20px 50px -26px rgba(15,23,42,.28);--glass2:rgba(255,255,255,.86);--glass2-b:rgba(255,255,255,.95);--surface:rgba(255,255,255,.55);--chip-b:rgba(15,23,42,.12);--active:#FFFFFF;--link:#9A5B00;--t-text:#0F766E;--t-bg:rgba(13,148,136,.1);--t-b:rgba(13,148,136,.35);--ok:#0D9488;--warn:#D97706;--bad:#DC2626;--unk:#64748B;--av-t:#065F46;--av-bg:rgba(16,185,129,.12);--av-b:rgba(5,150,105,.55);--li-t:#92400E;--li-bg:rgba(245,158,11,.14);--li-b:rgba(217,119,6,.55);--un-t:#991B1B;--un-bg:rgba(239,68,68,.1);--un-b:rgba(220,38,38,.5);--p2-bg:#D5F5EF;--p2-t:#0F5F57;--orb2:#5EEAD4}
+.pp h1{font-family:'Space Grotesk','Inter',sans-serif;color:var(--strong)}
+.pp :focus-visible{outline:2px solid var(--link);outline-offset:3px}
+.glass{background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow);transition:background-color .6s,border-color .6s}
+.glass2{background:var(--glass2);border:1px solid var(--glass2-b);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:var(--shadow)}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);animation:drift 22s ease-in-out infinite alternate}
+.pulse{animation:pulse 2s ease-out infinite}
+.rise{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.toast{animation:toast .45s cubic-bezier(.2,.8,.2,1) both}
+.swap{animation:swap .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(30px,-30px,0) scale(1.1)}100%{transform:translate3d(-20px,20px,0) scale(.95)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(61,219,196,.6)}100%{box-shadow:0 0 0 9px rgba(61,219,196,0)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes toast{from{opacity:0;transform:translateY(-14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes swap{from{opacity:0;transform:rotate(-90deg) scale(.6)}to{opacity:1;transform:none}}
+.big{min-height:52px;padding:0 6px;border-radius:14px;border:1px solid var(--chip-b);background:var(--surface);color:var(--muted);font:500 13.5px/1.1 'Inter',sans-serif;cursor:pointer;transition:all .35s cubic-bezier(.2,.8,.2,1)}
+.big:active{transform:scale(.97)}
+.cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border-radius:18px;border:0;color:#1A1206;font:600 15px/1 'Inter',sans-serif;cursor:pointer;transition:transform .2s}
+.cta:active{transform:scale(.98)}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:56px;border-radius:16px;border:0;background:transparent;color:var(--subtle);font:500 12px/1 'Inter',sans-serif;cursor:pointer;transition:background .3s,color .3s}
+.mini{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--chip-b);background:var(--surface);color:var(--text);cursor:pointer;flex:none}
+.ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.splash{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg);overflow:hidden}
+.splash.out{animation:splashOut .55s cubic-bezier(.7,0,.3,1) both}
+.mark{position:relative;display:grid;place-items:center;width:84px;height:84px;border-radius:26px;overflow:hidden;background:var(--glass);border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow);color:var(--strong);animation:markIn .8s cubic-bezier(.16,1,.3,1) both,iconInk .3s 1.5s ease forwards}
+.fill{position:absolute;left:0;right:0;bottom:0;height:0;animation:fillUp 1.3s .3s cubic-bezier(.65,0,.35,1) forwards}
+.fill::before{content:'';position:absolute;left:-25%;top:-6px;width:150%;height:12px;border-radius:50%;background:inherit;animation:slosh 1.2s ease-in-out infinite alternate}
+.word{display:flex;gap:.3em;overflow:hidden;padding-bottom:4px;font:600 28px/1.1 'Space Grotesk',sans-serif;letter-spacing:-.02em;color:var(--strong)}
+.word span{display:inline-block;animation:wordUp .9s cubic-bezier(.16,1,.3,1) both}
+.tagline{font-size:13.5px;color:var(--muted);animation:fadeUp .8s .75s cubic-bezier(.16,1,.3,1) both}
+.bar{position:absolute;left:50%;bottom:72px;width:120px;margin-left:-60px;height:3px;border-radius:3px;background:var(--chip-b);overflow:hidden}
+.bar span{display:block;height:100%;width:0;border-radius:3px;animation:load 1.8s .2s cubic-bezier(.65,0,.35,1) forwards}
+.pp.booting .rise{animation-play-state:paused}
+@keyframes markIn{from{opacity:0;transform:scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}
+@keyframes iconInk{to{color:#1A1206}}
+@keyframes fillUp{to{height:100%}}
+@keyframes slosh{from{transform:translateX(-8%) rotate(-3deg)}to{transform:translateX(8%) rotate(3deg)}}
+@keyframes wordUp{from{opacity:0;transform:translateY(110%)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes load{to{width:100%}}
+@keyframes splashOut{to{opacity:0;transform:scale(1.04);filter:blur(8px)}}
+.still *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.pp *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="pp {{ rootClass }}" style="position: relative; width: 390px; height: 844px; overflow: hidden">
+  <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none">
+    <div class="orb" style="width: 300px; height: 300px; left: -120px; top: -90px; background: {{ accent }}; opacity: 0.24"></div>
+    <div class="orb" style="width: 320px; height: 320px; right: -140px; top: 420px; background: var(--orb2); opacity: 0.2; animation-delay: -8s"></div>
+  </div>
+
+  <div style="position: relative; display: flex; flex-direction: column; gap: 16px; padding: 20px 18px 0">
+    <header class="glass rise" style="display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; border-radius: 22px">
+      <span style="display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--p2-bg); color: var(--p2-t); font-weight: 600; font-size: 14px; flex: none">VJ</span>
+      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+        <span style="font-weight: 600; font-size: 15px">Vikram J.</span>
+        <span style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--subtle)">
+          <span class="pulse" style="width: 7px; height: 7px; border-radius: 50%; background: var(--ok)"></span>On shift · City Outlet
+        </span>
+      </span>
+      <button class="mini" type="button" aria-label="{{ themeLabel }}" onClick="{{ toggleTheme }}">
+        <sc-if value="{{ isDark }}" hint-placeholder-val="{{ true }}">
+          <svg class="ic swap" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"></path></svg>
+        </sc-if>
+        <sc-if value="{{ isLight }}" hint-placeholder-val="{{ false }}">
+          <svg class="ic swap" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg>
+        </sc-if>
+      </button>
+    </header>
+
+    <div class="rise" style="display: flex; flex-direction: column; gap: 6px; animation-delay: 0.06s">
+      <h1 style="margin: 0; font-size: 28px; line-height: 1.1; letter-spacing: -0.025em; font-weight: 600">Fuel availability</h1>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted)">Tap what you see at the pump. Shared with Saarthi when this outlet is live.</p>
+    </div>
+
+    <sc-for list="{{ fuels }}" as="f" hint-placeholder-count="3">
+      <section class="glass rise" aria-label="{{ f.name }}" style="display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 14px 16px; border-radius: 22px; animation-delay: {{ f.delay }}s">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+          <span style="font: 600 20px/1 'Space Grotesk', sans-serif; letter-spacing: -0.01em; color: var(--strong)">{{ f.name }}</span>
+          <span style="display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted)">
+            <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ f.tone }}; flex: none"></span>{{ f.fresh }}
+          </span>
+        </div>
+        <div role="group" aria-label="{{ f.name }} availability" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3">
+            <button class="big" type="button" aria-pressed="{{ o.pressed }}" onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+
+    <button class="cta rise" type="button" onClick="{{ confirmAll }}" style="background: {{ accent }}; box-shadow: 0 14px 34px -14px {{ accent }}; animation-delay: 0.3s">
+      <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+      Nothing changed — confirm all
+    </button>
+  </div>
+
+  <sc-if value="{{ showToast }}" hint-placeholder-val="{{ false }}">
+    <div class="glass2 toast" role="status" style="position: absolute; top: 20px; left: 18px; right: 18px; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; z-index: 5">
+      <span style="display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--t-bg); color: var(--ok); flex: none">
+        <svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+      </span>
+      <span style="display: flex; flex-direction: column; gap: 3px">
+        <span style="font-weight: 600; font-size: 14px">{{ toastTitle }}</span>
+        <span style="font-size: 12.5px; color: var(--muted)">Saved just now · visible to your manager</span>
+      </span>
+    </div>
+  </sc-if>
+
+  <nav class="glass" aria-label="Attendant" style="position: absolute; left: 16px; right: 16px; bottom: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 6px; border-radius: 24px">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+      <button class="tab" type="button" aria-current="{{ t.current }}" onClick="{{ t.pick }}" style="{{ t.style }}">
+        <svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ t.d }}"></path></svg>
+        {{ t.label }}
+      </button>
+    </sc-for>
+  </nav>
+
+  <sc-if value="{{ splashOn }}" hint-placeholder-val="{{ false }}">
+    <div class="splash {{ splashAnim }}" role="status" aria-label="Loading Petrol Partner">
+      <div class="orb" aria-hidden="true" style="width: 340px; height: 340px; left: 50%; top: 50%; margin: -170px 0 0 -170px; background: {{ accent }}; opacity: 0.26"></div>
+      <div class="orb" aria-hidden="true" style="width: 260px; height: 260px; left: 45%; top: 50%; background: var(--orb2); opacity: 0.2; animation-delay: -6s"></div>
+      <div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px">
+        <span class="mark">
+          <span class="fill" style="background: {{ accent }}"></span>
+          <svg class="ic" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" style="position: relative"><path d="M4 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15"></path><path d="M3 20h12"></path><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"></path><path d="M7 7h4"></path></svg>
+        </span>
+        <span class="word"><span style="animation-delay: 0.35s">Petrol</span><span style="animation-delay: 0.48s">Partner</span></span>
+        <span class="tagline">For fuel station teams across India</span>
+      </div>
+      <span class="bar" aria-hidden="true"><span style="background: {{ accent }}"></span></span>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["auto","dark","light"],"default":"auto","section":"Theme"},"accent":{"editor":"color","default":"#FFB547","options":["#FFB547","#3DDBC4","#A78BFA","#F9A8D4"],"section":"Theme"},"motion":{"editor":"boolean","default":true,"section":"Theme"},"splash":{"editor":"boolean","default":true,"section":"Theme"},"$preview":{"width":390,"height":844}}'>
+function readTheme() {
+  try { const v = window.localStorage.getItem('pp-theme'); return v === 'light' || v === 'dark' ? v : null; } catch (e) { return null; }
+}
+function saveTheme(v) {
+  try { window.localStorage.setItem('pp-theme', v); } catch (e) { /* storage unavailable: theme still switches for this view */ }
+}
+function systemTheme() {
+  try { return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) { return 'dark'; }
+}
+const AVAILABILITY = [
+  { key: 'available', label: 'Available', on: 'background: var(--av-bg); color: var(--av-t); border-color: var(--av-b)' },
+  { key: 'limited', label: 'Limited', on: 'background: var(--li-bg); color: var(--li-t); border-color: var(--li-b)' },
+  { key: 'unavailable', label: 'Unavailable', on: 'background: var(--un-bg); color: var(--un-t); border-color: var(--un-b)' },
+];
+const FUELS = [['petrol', 'Petrol'], ['diesel', 'Diesel'], ['cng', 'CNG']];
+const TABS = [
+  { id: 'availability', label: 'Availability', d: 'M4 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15 M3 20h12 M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3 M7 7h4' },
+  { id: 'checklist', label: 'Checklist', d: 'M9 6h11 M9 12h11 M9 18h11 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2' },
+  { id: 'attendance', label: 'Attendance', d: 'M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17z M12 7.5V12l3 2' },
+];
+function freshness(minutes) {
+  if (minutes == null) return { text: 'No update yet', tone: 'var(--unk)' };
+  if (minutes === 0) return { text: 'Just now', tone: 'var(--ok)' };
+  if (minutes <= 15) return { text: minutes + ' min ago', tone: 'var(--ok)' };
+  if (minutes <= 60) return { text: minutes + ' min · may have changed', tone: 'var(--warn)' };
+  return { text: minutes + ' min · unconfirmed', tone: 'var(--bad)' };
+}
+class Component extends DCLogic {
+  constructor(...args) {
+    super(...args);
+    this.state = {
+      theme: null,
+      tab: 'availability',
+      toast: null,
+      splash: 'in',
+      avail: { petrol: { s: 'available', m: 2 }, diesel: { s: null, m: null }, cng: { s: 'unavailable', m: 74 } },
+    };
+  }
+  themeName() {
+    if (this.state.theme) return this.state.theme;
+    const preset = this.props.theme ?? 'auto';
+    if (preset !== 'auto') return preset;
+    return readTheme() ?? systemTheme();
+  }
+  componentDidMount() {
+    const reduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!(this.props.motion ?? true) || !(this.props.splash ?? true) || reduced) {
+      this.setState({ splash: null });
+      return;
+    }
+    this.splashOutTimer = setTimeout(() => this.setState({ splash: 'out' }), 2200);
+    this.splashEndTimer = setTimeout(() => this.setState({ splash: null }), 2750);
+  }
+  componentWillUnmount() {
+    clearTimeout(this.toastTimer);
+    clearTimeout(this.splashOutTimer);
+    clearTimeout(this.splashEndTimer);
+  }
+  flash(title) {
+    clearTimeout(this.toastTimer);
+    this.setState({ toast: title });
+    this.toastTimer = setTimeout(() => this.setState({ toast: null }), 2400);
+  }
+  setFuel(id, name, option) {
+    this.setState({ avail: { ...this.state.avail, [id]: { s: option.key, m: 0 } } });
+    this.flash(name + ' marked ' + option.label.toLowerCase());
+  }
+  confirmAll() {
+    const next = {};
+    Object.keys(this.state.avail).forEach((k) => {
+      const f = this.state.avail[k];
+      next[k] = f.s ? { s: f.s, m: 0 } : f;
+    });
+    this.setState({ avail: next });
+    this.flash('Availability confirmed');
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#FFB547';
+    const isLight = this.themeName() === 'light';
+    const st = this.state;
+    return {
+      accent,
+      rootClass: (isLight ? 'light' : '') + ((this.props.motion ?? true) ? '' : ' still') + (st.splash === 'in' ? ' booting' : ''),
+      splashOn: Boolean(st.splash),
+      splashAnim: st.splash === 'out' ? 'out' : '',
+      isLight,
+      isDark: !isLight,
+      themeLabel: isLight ? 'Switch to dark mode' : 'Switch to light mode',
+      toggleTheme: () => { const next = isLight ? 'dark' : 'light'; saveTheme(next); this.setState({ theme: next }); },
+      fuels: FUELS.map(([id, name], i) => {
+        const f = st.avail[id];
+        const fr = freshness(f.m);
+        return {
+          name,
+          fresh: fr.text,
+          tone: fr.tone,
+          delay: (0.12 + i * 0.06).toFixed(2),
+          options: AVAILABILITY.map((o) => ({
+            label: o.label,
+            pressed: f.s === o.key,
+            style: f.s === o.key ? o.on : '',
+            pick: () => this.setFuel(id, name, o),
+          })),
+        };
+      }),
+      confirmAll: () => this.confirmAll(),
+      showToast: Boolean(st.toast),
+      toastTitle: st.toast || '',
+      tabs: TABS.map((t) => ({
+        ...t,
+        current: st.tab === t.id,
+        style: st.tab === t.id ? 'background: var(--active); color: var(--strong)' : '',
+        pick: () => this.setState({ tab: t.id }),
+      })),
+    };
+  }
+}
+</script>
+</body>
+</html>

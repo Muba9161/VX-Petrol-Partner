@@ -1,0 +1,6 @@
+# Local-only documents: plans, analyses, reports, roadmaps and other generated .md/.pdf files.
+# See CLAUDE.md → "Generated Documents". Never commit this folder.
+local-docs/
+
+# Personal Claude Code settings: machine-specific permissions and server details. Never commit.
+.claude/settings.local.json
