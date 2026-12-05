@@ -1,0 +1,238 @@
+/*
+ * VorldX Petrol Partner — "Midnight Glass" design tokens and core recipes.
+ * Source of truth: reference/website.dc.html, reference/owner-portal.dc.html, reference/attendant-app.dc.html
+ * (approved Concept 1, 3 Dec 2026). Values here are copied from those files; keep them in sync.
+ *
+ * Theme model: dark is the base. Light applies when <html data-theme="light">, or when no explicit
+ * choice exists and the OS prefers light. The user's choice is stored as 'pp-theme' (light | dark).
+ * Brand accent is a single variable (--accent); everything else derives from the theme blocks.
+ */
+
+/* ---------- 1. Theme tokens: DARK (default) ---------- */
+:root {
+  color-scheme: dark;
+
+  /* Brand */
+  --accent: #FFB547;            /* amber — primary actions, highlights, brand mark */
+  --on-accent: #1A1206;         /* text/icons on --accent (both themes) */
+  --accent-text: #FFB547;       /* accent used AS TEXT (light theme darkens it) */
+  --orb1: var(--accent);        /* background glow 1 */
+  --orb2: #2BC8B4;              /* background glow 2 (teal) */
+
+  /* Surfaces & text */
+  --bg: #070A0F;
+  --text: #F3F5F7;
+  --muted: #AEB6C0;             /* secondary text, leads */
+  --subtle: #8A939E;            /* meta text, kickers, captions */
+  --strong: #FFFFFF;            /* headings, key numbers */
+  --link: #FFC56E;
+  --link-h: #FFE2B3;
+
+  /* Glass */
+  --glass: rgba(255,255,255,.055);
+  --glass-b: rgba(255,255,255,.11);
+  --glass-hi: rgba(255,255,255,.08);           /* 1px inner top highlight */
+  --shadow: 0 24px 60px -28px rgba(0,0,0,.7);
+  --glass2: rgba(9,12,17,.6);                  /* denser glass: chips over photos, inner panels */
+  --glass2-b: rgba(255,255,255,.14);
+
+  /* Inner surfaces, lines, controls */
+  --surface: rgba(255,255,255,.035);
+  --surface-b: rgba(255,255,255,.07);
+  --line: rgba(255,255,255,.1);
+  --chip: rgba(255,255,255,.05);
+  --chip-b: rgba(255,255,255,.1);
+  --chip-t: #D5DAE0;
+  --ghost: rgba(255,255,255,.06);
+  --ghost-b: rgba(255,255,255,.16);
+  --ghost-h: rgba(255,255,255,.12);
+  --active: rgba(255,255,255,.1);
+  --active-b: rgba(255,255,255,.14);
+  --track: rgba(255,255,255,.08);              /* progress / ring tracks */
+  --off: rgba(255,255,255,.1);                 /* switch off state */
+  --ring: #12161C;                             /* avatar separator ring */
+  --num: #0D1117;                              /* step-number disc fill */
+
+  /* Photo treatments */
+  --scrim0: rgba(13,17,23,0);
+  --scrim1: rgba(13,17,23,.96);
+  --img-o: .75;
+
+  /* Status: semantic dots (non-text) */
+  --ok: #3DDBC4;  --warn: #FBBF24;  --bad: #F87171;  --unk: #94A3B8;
+
+  /* Status chips (text + tint + border): t=teal/success, a=amber/attention, r=red/error, s=slate/neutral */
+  --t-text: #9FF0E3; --t-bg: rgba(61,219,196,.1);  --t-b: rgba(61,219,196,.35);
+  --a-text: #FDE3A7; --a-bg: rgba(251,191,36,.1);  --a-b: rgba(251,191,36,.35);
+  --r-text: #FECACA; --r-bg: rgba(248,113,113,.1); --r-b: rgba(248,113,113,.35);
+  --s-text: #CBD5E1; --s-bg: rgba(148,163,184,.1); --s-b: rgba(148,163,184,.3);
+
+  /* Fuel availability selected states */
+  --av-t: #A7F3D0; --av-bg: rgba(52,211,153,.16);  --av-b: rgba(52,211,153,.6);   /* Available */
+  --li-t: #FDE68A; --li-bg: rgba(251,191,36,.16);  --li-b: rgba(251,191,36,.6);   /* Limited */
+  --un-t: #FECACA; --un-bg: rgba(248,113,113,.16); --un-b: rgba(248,113,113,.6);  /* Unavailable */
+
+  /* Avatars */
+  --p1-bg: #3B2F18; --p1-t: #FFD58A;
+  --p2-bg: #123A35; --p2-t: #9FF0E3;
+  --p3-bg: #1E2633; --p3-t: #CBD5E1;
+
+  /* Dialogs & forms */
+  --scrim: rgba(3,5,9,.62);
+  --dlg: rgba(16,20,27,.9);
+  --dlg-b: rgba(255,255,255,.1);
+  --dlg-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 40px 100px -24px rgba(0,0,0,.7), 0 14px 36px -16px rgba(0,0,0,.55);
+  --field: rgba(255,255,255,.06);
+  --field-b: rgba(255,255,255,.16);
+  --field-h: rgba(255,255,255,.26);
+  --focus-ring: rgba(255,197,110,.22);
+  --err-ring: rgba(248,113,113,.2);
+  --ind: rgba(255,255,255,.13);                /* sliding tab indicator */
+  --ind-shadow: 0 1px 2px rgba(0,0,0,.35);
+
+  /* Google button (Google's own dark-theme spec) */
+  --g-bg: #131314; --g-b: #8E918F; --g-t: #E3E3E3;
+
+  /* Type */
+  --font-display: var(--font-display-loaded), 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-body: var(--font-body-loaded), 'Inter', system-ui, sans-serif;
+
+  /* Radii */
+  --r-pill: 999px; --r-tile: 28px; --r-panel: 34px; --r-inner: 22px; --r-row: 16px; --r-field: 12px; --r-icon: 12px;
+
+  /* Motion */
+  --ease: cubic-bezier(.2,.8,.2,1);            /* standard: hover, state, lift */
+  --ease-out: cubic-bezier(.16,1,.3,1);        /* entrances, pops, dialogs */
+  --ease-io: cubic-bezier(.65,0,.35,1);        /* fills, loaders */
+}
+
+/* ---------- 2. Theme tokens: LIGHT ---------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --accent-text: #8C6427;       /* accent darkened to 55% for text contrast on light */
+  --orb2: #5EEAD4;
+  --bg: #F4F3EF; --text: #0E1116; --muted: #474F5B; --subtle: #5E6672; --strong: #05070A;
+  --link: #9A5B00; --link-h: #6B3F00;
+  --glass: rgba(255,255,255,.58); --glass-b: rgba(255,255,255,.9); --glass-hi: rgba(255,255,255,.95);
+  --shadow: 0 24px 60px -30px rgba(15,23,42,.28);
+  --glass2: rgba(255,255,255,.76); --glass2-b: rgba(255,255,255,.95);
+  --surface: rgba(255,255,255,.6); --surface-b: rgba(15,23,42,.07); --line: rgba(15,23,42,.1);
+  --chip: rgba(15,23,42,.04); --chip-b: rgba(15,23,42,.1); --chip-t: #2A313B;
+  --ghost: rgba(255,255,255,.65); --ghost-b: rgba(15,23,42,.12); --ghost-h: #FFFFFF;
+  --active: #FFFFFF; --active-b: rgba(15,23,42,.1);
+  --track: rgba(15,23,42,.08); --off: rgba(15,23,42,.14); --ring: #FFFFFF; --num: #FFFFFF;
+  --scrim0: rgba(250,250,247,0); --scrim1: rgba(250,250,247,.97); --img-o: .9;
+  --ok: #0D9488; --warn: #D97706; --bad: #DC2626; --unk: #64748B;
+  --t-text: #0F766E; --t-bg: rgba(13,148,136,.1); --t-b: rgba(13,148,136,.35);
+  --a-text: #92400E; --a-bg: rgba(217,119,6,.1);  --a-b: rgba(217,119,6,.35);
+  --r-text: #B91C1C; --r-bg: rgba(220,38,38,.08); --r-b: rgba(220,38,38,.3);
+  --s-text: #475569; --s-bg: rgba(71,85,105,.08); --s-b: rgba(71,85,105,.25);
+  --av-t: #065F46; --av-bg: rgba(16,185,129,.12); --av-b: rgba(5,150,105,.55);
+  --li-t: #92400E; --li-bg: rgba(245,158,11,.14); --li-b: rgba(217,119,6,.55);
+  --un-t: #991B1B; --un-bg: rgba(239,68,68,.1);  --un-b: rgba(220,38,38,.5);
+  --p1-bg: #FDEFD3; --p1-t: #7C4A03; --p2-bg: #D5F5EF; --p2-t: #0F5F57; --p3-bg: #E5E9F0; --p3-t: #334155;
+  --scrim: rgba(236,235,230,.62);
+  --dlg: rgba(255,255,255,.95); --dlg-b: rgba(15,23,42,.08);
+  --dlg-shadow: 0 40px 100px -28px rgba(15,23,42,.3), 0 14px 36px -18px rgba(15,23,42,.2);
+  --field: #FFFFFF; --field-b: rgba(15,23,42,.16); --field-h: rgba(15,23,42,.3);
+  --focus-ring: rgba(154,91,0,.18); --err-ring: rgba(220,38,38,.14);
+  --ind: #FFFFFF; --ind-shadow: 0 1px 3px rgba(15,23,42,.16);
+  --g-bg: #FFFFFF; --g-b: #747775; --g-t: #1F1F1F;
+}
+/* "Auto" theme: a tiny inline script in <head> sets <html data-theme> BEFORE first paint —
+   stored 'pp-theme' if present, otherwise matchMedia('(prefers-color-scheme: light)'). So the
+   light block above is the only light definition; never duplicate it in a media query. */
+
+/* ---------- 3. Base ---------- */
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased; transition: background-color .6s ease, color .6s ease; }
+h1, h2, h3 { font-family: var(--font-display); color: var(--strong); }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+a { color: var(--link); } a:hover { color: var(--link-h); }
+
+/* ---------- 4. Glass recipes ---------- */
+.glass  { background: var(--glass);  border: 1px solid var(--glass-b);
+  backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow);
+  transition: background-color .6s, border-color .5s, box-shadow .6s, transform .6s var(--ease); }
+.glass2 { background: var(--glass2); border: 1px solid var(--glass2-b);
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow); }
+.lift:hover { transform: translateY(-4px); border-color: var(--ghost-b); }
+.orb { position: absolute; border-radius: 50%; filter: blur(100px); pointer-events: none;
+  animation: drift 24s ease-in-out infinite alternate; }
+
+/* ---------- 5. Type helpers ---------- */
+.kicker { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--subtle); }
+.lead   { margin: 0; color: var(--muted); line-height: 1.6; }
+
+/* ---------- 6. Controls ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px;
+  border-radius: var(--r-pill); border: 1px solid transparent; font: 600 15px/1 var(--font-body); text-decoration: none;
+  cursor: pointer; transition: transform .3s var(--ease), background .3s, box-shadow .3s; }
+.btn:hover { transform: translateY(-2px); }
+.btn:disabled { opacity: .72; cursor: progress; transform: none; }
+.btn-primary { background: var(--accent); color: var(--on-accent); box-shadow: 0 14px 40px -14px var(--accent); }
+.btn-ghost { background: var(--ghost); color: var(--text); border-color: var(--ghost-b); }
+.btn-ghost:hover { background: var(--ghost-h); color: var(--strong); }
+.iconbtn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill);
+  border: 1px solid var(--ghost-b); background: var(--ghost); color: var(--text); cursor: pointer; transition: background .3s; }
+.iconbtn:hover { background: var(--ghost-h); }
+.seg { min-height: 44px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--chip-b); background: var(--surface);
+  color: var(--muted); font: 500 13px/1 var(--font-body); cursor: pointer; transition: all .35s var(--ease); }
+.seg:hover { color: var(--text); border-color: var(--ghost-b); }
+.seg[data-state="available"]   { background: var(--av-bg); color: var(--av-t); border-color: var(--av-b); }
+.seg[data-state="limited"]     { background: var(--li-bg); color: var(--li-t); border-color: var(--li-b); }
+.seg[data-state="unavailable"] { background: var(--un-bg); color: var(--un-t); border-color: var(--un-b); }
+.switch { position: relative; width: 52px; height: 30px; padding: 0; border-radius: var(--r-pill); border: 1px solid var(--ghost-b);
+  background: var(--off); cursor: pointer; transition: background .35s, border-color .35s; }
+.switch[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.switch .knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .35s var(--ease); }
+.switch[aria-pressed="true"] .knob { transform: translateX(22px); }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: var(--r-pill);
+  font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.chip-t { color: var(--t-text); background: var(--t-bg); border: 1px solid var(--t-b); }
+.chip-a { color: var(--a-text); background: var(--a-bg); border: 1px solid var(--a-b); }
+.chip-r { color: var(--r-text); background: var(--r-bg); border: 1px solid var(--r-b); }
+.chip-s { color: var(--s-text); background: var(--s-bg); border: 1px solid var(--s-b); }
+.ic { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- 7. Forms & dialog ---------- */
+.input { display: block; width: 100%; height: 46px; padding: 0 14px; border-radius: var(--r-field); border: 1px solid var(--field-b);
+  background: var(--field); color: var(--text); font: 500 15px/1.2 var(--font-body); outline: none; appearance: none;
+  transition: border-color .2s, box-shadow .2s; }
+.input:hover { border-color: var(--field-h); }
+.input::placeholder { color: var(--subtle); opacity: 1; }
+.input:focus { border-color: var(--link); box-shadow: 0 0 0 4px var(--focus-ring); }
+.input[aria-invalid="true"] { border-color: var(--bad); }
+.overlay { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; padding: 24px 16px; overflow-y: auto; }
+/* Never animate opacity on .overlay itself: it disables the children's backdrop-filter mid-animation. Animate scrim and dialog separately. */
+.scrim { position: fixed; inset: 0; border: 0; background: var(--scrim);
+  backdrop-filter: blur(12px) saturate(120%); -webkit-backdrop-filter: blur(12px) saturate(120%); animation: fadeIn .35s ease both; }
+.dialog { position: relative; width: 100%; max-width: 460px; margin: auto; border-radius: 28px; padding: 24px;
+  display: flex; flex-direction: column; gap: 18px; background: var(--dlg); border: 1px solid var(--dlg-b); box-shadow: var(--dlg-shadow);
+  backdrop-filter: blur(28px) saturate(160%); -webkit-backdrop-filter: blur(28px) saturate(160%); animation: popIn .55s var(--ease-out) both; }
+.overlay.out .scrim { animation: fadeOut .28s ease both; }
+.overlay.out .dialog { animation: popOut .26s ease both; }
+.gbtn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 48px; border-radius: var(--r-pill);
+  border: 1px solid var(--g-b); background: var(--g-bg); color: var(--g-t); font: 600 14.5px/1 var(--font-body); cursor: pointer; }
+
+/* ---------- 8. Motion ---------- */
+.rise  { animation: rise .9s var(--ease-out) both; }     /* stagger siblings by .08s */
+.bob   { animation: bob 7s ease-in-out infinite; }
+.pulse { animation: pulse 2s ease-out infinite; }
+.spin  { animation: spin .9s linear infinite; }
+@keyframes drift   { 0% { transform: translate3d(0,0,0) scale(1) } 50% { transform: translate3d(70px,-50px,0) scale(1.12) } 100% { transform: translate3d(-50px,40px,0) scale(.94) } }
+@keyframes rise    { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: none } }
+@keyframes bob     { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+@keyframes pulse   { 0% { box-shadow: 0 0 0 0 rgba(61,219,196,.6) } 100% { box-shadow: 0 0 0 12px rgba(61,219,196,0) } }
+@keyframes spin    { to { transform: rotate(360deg) } }
+@keyframes fadeIn  { from { opacity: 0 } to { opacity: 1 } }
+@keyframes fadeOut { from { opacity: 1 } to { opacity: 0 } }
+@keyframes popIn   { from { opacity: 0; transform: translateY(24px) scale(.96) } to { opacity: 1; transform: none } }
+@keyframes popOut  { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(14px) scale(.97) } }
+@keyframes shake   { 0%,100% { transform: none } 20% { transform: translateX(-8px) } 40% { transform: translateX(7px) } 60% { transform: translateX(-5px) } 80% { transform: translateX(3px) } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

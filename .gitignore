@@ -4,3 +4,23 @@ local-docs/
 
 # Personal Claude Code settings: machine-specific permissions and server details. Never commit.
 .claude/settings.local.json
+
+# Dependencies and build output
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Build output and temporary files
+dist/
+build/
+out/
+*.log
+*.tmp
+.DS_Store
