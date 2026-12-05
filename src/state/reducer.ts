@@ -1,8 +1,9 @@
 import type { Action, AppState } from "./types";
-import type { FuelEntry, OutletDocument } from "@/types/domain";
+import type { AvailabilityLogItem, FuelEntry, OutletAvailability, OutletDocument } from "@/types/domain";
 import { FUEL_NAMES } from "@/data/outlets";
+import { AVAILABILITY_LABEL } from "@/lib/availability";
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const LOG_LIMIT = 30;
 
 function advanceDoc(d: OutletDocument): OutletDocument {
   if (d.status !== "processing") return d;
@@ -15,6 +16,12 @@ function advanceDoc(d: OutletDocument): OutletDocument {
     return { ...d, stage: 4, status: "verified", meta: "Registry matched · reviewer approved", note: undefined };
   }
   return { ...d, stage };
+}
+
+/** Prepends an availability log entry. Ids come from the state counter so the reducer stays pure. */
+function withLog(state: AppState, entry: Omit<AvailabilityLogItem, "id" | "clock">): Pick<AppState, "availLog" | "seq"> {
+  const seq = state.seq + 1;
+  return { seq, availLog: [{ ...entry, id: `a${seq}`, clock: state.clock }, ...state.availLog].slice(0, LOG_LIMIT) };
 }
 
 export function reducer(state: AppState, action: Action): AppState {
@@ -31,32 +38,31 @@ export function reducer(state: AppState, action: Action): AppState {
           ...state.availability,
           [action.outletId]: { ...state.availability[action.outletId], [action.fuel]: entry },
         },
-        availLog: [
-          { id: `a${Date.now()}`, outletId: action.outletId, fuel: action.fuel, text: `${FUEL_NAMES[action.fuel]} set to ${cap(action.status)}`, by: action.by, clock: state.clock },
-          ...state.availLog,
-        ].slice(0, 30),
+        ...withLog(state, {
+          outletId: action.outletId,
+          fuel: action.fuel,
+          text: `${FUEL_NAMES[action.fuel]} set to ${AVAILABILITY_LABEL[action.status]}`,
+          by: action.by,
+        }),
       };
     }
     case "confirmAll": {
-      const current = state.availability[action.outletId] ?? {};
-      const next: typeof current = {};
-      for (const [fuel, e] of Object.entries(current) as [keyof typeof current, FuelEntry][]) {
+      const current: OutletAvailability = state.availability[action.outletId] ?? {};
+      const next: OutletAvailability = {};
+      for (const [fuel, e] of Object.entries(current) as [keyof OutletAvailability, FuelEntry][]) {
         // Unknown stays unknown.
         next[fuel] = e.status ? { status: e.status, age: 0, atClock: state.clock } : e;
       }
       return {
         ...state,
         availability: { ...state.availability, [action.outletId]: next },
-        availLog: [
-          { id: `a${Date.now()}`, outletId: action.outletId, fuel: "all" as const, text: "All known fuels confirmed unchanged", by: action.by, clock: state.clock },
-          ...state.availLog,
-        ].slice(0, 30),
+        ...withLog(state, { outletId: action.outletId, fuel: "all", text: "All known fuels confirmed unchanged", by: action.by }),
       };
     }
     case "setVisible":
       return { ...state, visible: { ...state.visible, [action.outletId]: action.value } };
     case "addOutlet": {
-      const avail: Record<string, FuelEntry> = {};
+      const avail: OutletAvailability = {};
       action.outlet.fuels.forEach((f) => (avail[f] = { status: null, age: null, atClock: state.clock }));
       return {
         ...state,
@@ -97,8 +103,6 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, leaves: state.leaves.map((l) => (l.id === action.id ? { ...l, status: action.status } : l)) };
     case "payInvoice":
       return { ...state, invoices: state.invoices.map((i) => (i.id === action.id ? { ...i, status: "Paid" } : i)) };
-    case "setFounding":
-      return { ...state, founding: action.value };
     case "readNotice":
       return { ...state, notices: state.notices.map((n) => (n.id === action.id ? { ...n, read: true } : n)) };
     case "readAllNotices":
@@ -118,12 +122,14 @@ export function reducer(state: AppState, action: Action): AppState {
           ...state.attendance,
         ],
       };
-    case "toast":
+    case "toast": {
+      const seq = state.seq + 1;
       return {
         ...state,
-        toastSeq: state.toastSeq + 1,
-        toasts: [...state.toasts, { id: state.toastSeq + 1, title: action.title, note: action.note, tone: action.tone }].slice(-3),
+        seq,
+        toasts: [...state.toasts, { id: seq, title: action.title, note: action.note, tone: action.tone }].slice(-3),
       };
+    }
     case "dismissToast":
       return { ...state, toasts: state.toasts.filter((t) => t.id !== action.id) };
     default:

@@ -31,11 +31,11 @@ export function ButtonLink({ href, variant = "ghost", small, icon, children, cla
   );
 }
 
-export function IconButton({ icon, label, onClick, className = "", children }: {
-  icon: IconName; label: string; onClick?: () => void; className?: string; children?: ReactNode;
+export function IconButton({ icon, label, onClick, disabled, className = "", children }: {
+  icon: IconName; label: string; onClick?: () => void; disabled?: boolean; className?: string; children?: ReactNode;
 }) {
   return (
-    <button type="button" className={`iconbtn ${className}`} aria-label={label} onClick={onClick}>
+    <button type="button" className={`iconbtn ${className}`.trim()} aria-label={label} onClick={onClick} disabled={disabled}>
       <Icon name={icon} size={18} />
       {children}
     </button>

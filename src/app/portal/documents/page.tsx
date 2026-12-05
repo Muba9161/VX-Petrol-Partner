@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Page from "@/features/portal/documents/DocumentsPage";
+import { DocumentsPage } from "@/features/portal/documents/DocumentsPage";
 
 export const metadata: Metadata = { title: "Documents" };
-export default function Route() { return <Page />; }
+export default function Page() { return <DocumentsPage />; }

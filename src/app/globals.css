@@ -1,8 +1,10 @@
 @import "tailwindcss";
-@import "../styles/tokens.css";
-@import "../styles/components.css";
-@import "../styles/splash.css";
+/* Design-system CSS lives in the components layer, so Tailwind utilities can refine it per element. */
+@import "../styles/tokens.css" layer(components);
+@import "../styles/components.css" layer(components);
+@import "../styles/splash.css" layer(components);
 
+/* Midnight Glass tokens exposed as Tailwind utilities (values stay in tokens.css). */
 @theme inline {
   --color-bg: var(--bg);
   --color-text: var(--text);
@@ -10,13 +12,70 @@
   --color-subtle: var(--subtle);
   --color-strong: var(--strong);
   --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
   --color-on-accent: var(--on-accent);
   --color-link: var(--link);
   --color-line: var(--line);
+  --color-surface: var(--surface);
+  --color-chip: var(--chip);
+  --color-chip-t: var(--chip-t);
+  --color-track: var(--track);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --color-unk: var(--unk);
+  --color-t-text: var(--t-text);
+  --color-t-bg: var(--t-bg);
+  --color-a-text: var(--a-text);
+  --color-a-bg: var(--a-bg);
+  --color-r-bg: var(--r-bg);
+  --color-p1: var(--p1-bg);
+  --color-p1-t: var(--p1-t);
+  --color-p2: var(--p2-bg);
+  --color-p2-t: var(--p2-t);
+  --color-p3: var(--p3-bg);
+  --color-p3-t: var(--p3-t);
+  --color-orb1: var(--orb1);
+  --color-orb2: var(--orb2);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
+
+  --radius-pill: var(--r-pill);
+  --radius-tile: var(--r-tile);
+  --radius-panel: var(--r-panel);
+  --radius-inner: var(--r-inner);
+  --radius-row: var(--r-row);
+  --radius-field: var(--r-field);
+  --radius-icon: var(--r-icon);
+}
+
+/* Further radii and the type scale used by the approved reference screens. */
+@theme {
+  --radius-card: 26px;
+  --radius-header: 24px;
+  --radius-sheet: 20px;
+  --radius-float: 18px;
+  --radius-nav: 14px;
+
+  --text-micro: 11px;
+  --text-caption: 12px;
+  --text-meta: 12.5px;
+  --text-control: 13px;
+  --text-small: 13.5px;
+  --text-ui: 14px;
+  --text-row: 14.5px;
+  --text-body: 15px;
+  --text-body-lg: 15.5px;
+  --text-lead-sm: 16px;
+  --text-lead: 17px;
+  --text-lead-lg: 18px;
+  --text-fig-sm: 20px;
+  --text-fig: 22px;
+  --text-fig-md: 28px;
+  --text-fig-lg: 34px;
+  --text-fig-xl: 44px;
+
+  --tracking-display: -.03em;
+  --tracking-title: -.02em;
+  --tracking-caps: .12em;
 }

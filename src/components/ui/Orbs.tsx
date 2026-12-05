@@ -1,10 +1,10 @@
-/** Two or three ambient glows behind glass areas. Accent and teal only, opacity <= .28. */
+/** Two ambient glows behind glass areas. Accent and teal only, opacity <= .28. */
 export function Orbs({ variant = "page" }: { variant?: "page" | "phone" }) {
-  const small = variant === "phone";
+  const phone = variant === "phone";
   return (
     <div className="atmos" aria-hidden="true">
-      <div className="orb" style={{ width: small ? 300 : 560, height: small ? 300 : 560, left: small ? -120 : -160, top: small ? -90 : -140, background: "var(--orb1)", opacity: 0.22 }} />
-      <div className="orb" style={{ width: small ? 320 : 620, height: small ? 320 : 620, right: small ? -140 : -200, top: small ? 420 : 380, background: "var(--orb2)", opacity: 0.18, animationDelay: "-9s" }} />
+      <div className={`orb bg-orb1 opacity-[.22] ${phone ? "size-[300px] -left-[120px] -top-[90px]" : "size-[560px] -left-[160px] -top-[140px]"}`} />
+      <div className={`orb bg-orb2 opacity-[.18] [animation-delay:-9s] ${phone ? "size-[320px] -right-[140px] top-[420px]" : "size-[620px] -right-[200px] top-[380px]"}`} />
     </div>
   );
 }

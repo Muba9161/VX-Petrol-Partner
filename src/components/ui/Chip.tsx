@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import type { DocStatus } from "@/types/domain";
+import type { DocStatus, LeaveStatus, TicketStatus } from "@/types/domain";
 
-export type Tone = "t" | "a" | "r" | "s";
+type Tone = "t" | "a" | "r" | "s";
 
 export function Chip({ tone = "s", dot, spinner, children }: { tone?: Tone; dot?: boolean; spinner?: boolean; children: ReactNode }) {
   return (
     <span className={`chip chip-${tone}`}>
-      {dot ? <span className="dot pulse" style={{ background: "var(--ok)" }} aria-hidden="true" /> : null}
+      {dot ? <span className="dot pulse bg-ok" aria-hidden="true" /> : null}
       {spinner ? <span className="spinner" aria-hidden="true" /> : null}
       {children}
     </span>
@@ -26,6 +26,18 @@ const DOC_CHIP: Record<DocStatus, { tone: Tone; label: string; spinner?: boolean
 export function DocStatusChip({ status }: { status: DocStatus }) {
   const c = DOC_CHIP[status];
   return <Chip tone={c.tone} spinner={c.spinner}>{c.label}</Chip>;
+}
+
+const TICKET_TONE: Record<TicketStatus, Tone> = { Open: "a", "In progress": "a", Scheduled: "s", Closed: "t" };
+
+export function TicketStatusChip({ status }: { status: TicketStatus }) {
+  return <Chip tone={TICKET_TONE[status]}>{status}</Chip>;
+}
+
+const LEAVE_TONE: Record<LeaveStatus, Tone> = { Pending: "a", Approved: "t", Declined: "r" };
+
+export function LeaveStatusChip({ status }: { status: LeaveStatus }) {
+  return <Chip tone={LEAVE_TONE[status]}>{status}</Chip>;
 }
 
 export function Tag({ children }: { children: ReactNode }) {

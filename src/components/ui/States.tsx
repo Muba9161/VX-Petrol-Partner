@@ -6,7 +6,7 @@ import { Button } from "./Button";
 /** Loading: skeleton bars with a slow opacity pulse. */
 export function Skeleton({ rows = 3, height = 64 }: { rows?: number; height?: number }) {
   return (
-    <div className="stack g12" role="status" aria-label="Loading">
+    <div className="flex flex-col gap-3" role="status" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => <div key={i} className="skel" style={{ height, animationDelay: `${i * 0.12}s` }} />)}
     </div>
   );
@@ -14,12 +14,12 @@ export function Skeleton({ rows = 3, height = 64 }: { rows?: number; height?: nu
 
 export function PageSkeleton() {
   return (
-    <div className="stack g20" role="status" aria-label="Loading">
-      <div className="skel" style={{ height: 96, width: "60%" }} />
+    <div className="flex flex-col gap-5" role="status" aria-label="Loading">
+      <div className="skel h-24 w-3/5" />
       <div className="bento">
-        <div className="skel span-3" style={{ height: 280, borderRadius: 26 }} />
-        <div className="skel span-3" style={{ height: 280, borderRadius: 26 }} />
-        <div className="skel span-6" style={{ height: 200, borderRadius: 26 }} />
+        <div className="skel span-3 h-[280px] rounded-card" />
+        <div className="skel span-3 h-[280px] rounded-card" />
+        <div className="skel span-6 h-[200px] rounded-card" />
       </div>
     </div>
   );
@@ -33,7 +33,7 @@ export function EmptyState({ kicker = "Nothing here", text, action, icon = "info
     <div className="state">
       <span className="ibox"><Icon name={icon} size={22} /></span>
       <span className="kicker">{kicker}</span>
-      <p className="lead lead-sm" style={{ maxWidth: 360 }}>{text}</p>
+      <p className="lead lead-sm max-w-[360px]">{text}</p>
       {action}
     </div>
   );
@@ -44,7 +44,7 @@ export function ErrorState({ text = "Something went wrong while loading this scr
   return (
     <div className="state" role="alert">
       <span className="chip chip-r"><Icon name="alert" size={14} />Error</span>
-      <p className="lead lead-sm" style={{ maxWidth: 380 }}>{text}</p>
+      <p className="lead lead-sm max-w-[380px]">{text}</p>
       {onRetry ? <Button icon="refresh" onClick={onRetry}>Try again</Button> : null}
     </div>
   );
@@ -55,7 +55,7 @@ export function PermissionState({ who = "your outlet owner" }: { who?: string })
   return (
     <div className="state" role="status">
       <span className="chip chip-s"><Icon name="lock" size={14} />No access</span>
-      <p className="lead lead-sm" style={{ maxWidth: 380 }}>You do not have access to this section. Ask {who} to change your role.</p>
+      <p className="lead lead-sm max-w-[380px]">You do not have access to this section. Ask {who} to change your role.</p>
     </div>
   );
 }

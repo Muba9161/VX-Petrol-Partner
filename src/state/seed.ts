@@ -1,7 +1,12 @@
 import type { AppState } from "./types";
 import { OUTLETS } from "@/data/outlets";
 import { seedDocuments } from "@/data/documents";
-import { TEAM, TICKETS, LEAVES, SHIFTS, INVOICES, NOTICES, CHECKLIST, ATTENDANCE } from "@/data/team";
+import { TEAM, LEAVES, SHIFTS } from "@/data/team";
+import { TICKETS } from "@/data/operations";
+import { INVOICES } from "@/data/billing";
+import { NOTICES } from "@/data/notices";
+import { CHECKLIST, ATTENDANCE } from "@/data/attendant";
+import { ATTENDANT } from "@/data/session";
 
 export function initialState(): AppState {
   return {
@@ -21,7 +26,7 @@ export function initialState(): AppState {
       { id: "a1", outletId: "highway", fuel: "diesel", text: "Diesel set to Limited", by: "Suresh P.", clock: -26 },
       { id: "a2", outletId: "highway", fuel: "petrol", text: "Petrol set to Available", by: "Ravi K.", clock: -4 },
       { id: "a3", outletId: "city", fuel: "cng", text: "CNG set to Unavailable", by: "Farhan A.", clock: -74 },
-      { id: "a4", outletId: "city", fuel: "petrol", text: "Petrol set to Available", by: "Vikram J.", clock: -2 },
+      { id: "a4", outletId: "city", fuel: "petrol", text: "Petrol set to Available", by: ATTENDANT.name, clock: -2 },
     ],
     docs: seedDocuments(),
     team: TEAM,
@@ -33,8 +38,7 @@ export function initialState(): AppState {
     checklist: CHECKLIST,
     clockedInAt: "1:58 pm",
     attendance: ATTENDANCE,
-    founding: true,
     toasts: [],
-    toastSeq: 0,
+    seq: 0,
   };
 }

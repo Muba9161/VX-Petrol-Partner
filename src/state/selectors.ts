@@ -1,8 +1,13 @@
 import type { AppState } from "./types";
-import type { FuelEntry, OutletId } from "@/types/domain";
+import type { DocStatus, FuelEntry, OutletId } from "@/types/domain";
+import { OWNER } from "@/data/session";
 
 export const minutesSince = (e: FuelEntry | undefined, clock: number): number | null =>
   !e || e.age === null ? null : e.age + (clock - e.atClock);
+
+/** Documents the owner has to upload (again) before verification can continue. */
+export const needsUpload = (status: DocStatus): boolean =>
+  status === "missing" || status === "resubmit" || status === "rejected" || status === "expired";
 
 export function docCounts(s: AppState, outletId: OutletId) {
   const docs = s.docs.filter((d) => d.outletId === outletId);
@@ -18,7 +23,7 @@ export function eligibility(s: AppState, outletId: OutletId): Condition[] {
   const peso = docs.find((d) => d.name === "PESO licence");
   const visible = !!s.visible[outletId];
   return [
-    { label: "Owner account active", detail: "Arjun R.", ok: true },
+    { label: "Owner account active", detail: OWNER.name, ok: true },
     { label: "Subscription active", detail: "Paid through next month", ok: true },
     { label: "Outlet verified", detail: `${verified} of ${total} documents`, ok: verified === total && total > 0 },
     {

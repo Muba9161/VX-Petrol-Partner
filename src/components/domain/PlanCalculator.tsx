@@ -3,7 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { Stepper } from "@/components/ui/Stepper";
 import { Switch } from "@/components/ui/Switch";
-import { FOUNDING_DISCOUNT_PAISE, PRICE_PER_OUTLET_PAISE, inr, monthlyTotalPaise } from "@/lib/format";
+import { inr } from "@/lib/format";
+import { FOUNDING_PRICE_PAISE, PRICE_PER_OUTLET_PAISE, monthlyTotalPaise } from "@/lib/pricing";
 
 /** Monthly plan estimator. Used on the website pricing section and in portal billing. */
 export function PlanCalculator({ initialOutlets = 1, cta }: { initialOutlets?: number; cta?: ReactNode }) {
@@ -13,45 +14,45 @@ export function PlanCalculator({ initialOutlets = 1, cta }: { initialOutlets?: n
   const total = monthlyTotalPaise(outlets, founding);
 
   return (
-    <div className="glass2 stack g16" style={{ borderRadius: 26, padding: 24 }}>
+    <div className="glass2 flex flex-col gap-4 rounded-card p-6">
       <span className="kicker">Estimate your monthly plan</span>
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <span className="stack" style={{ gap: 3 }}>
-          <span style={{ fontWeight: 600 }}>Outlets</span>
+      <div className="row justify-between">
+        <span className="flex flex-col gap-[3px]">
+          <span className="font-semibold">Outlets</span>
           <span className="meta">Physical stations you manage</span>
         </span>
         <Stepper value={outlets} onChange={setOutlets} labelMinus="Remove an outlet" labelPlus="Add an outlet" />
       </div>
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <span className="stack" style={{ gap: 3 }}>
-          <span style={{ fontWeight: 600 }}>Founding offer</span>
+      <div className="row justify-between">
+        <span className="flex flex-col gap-[3px]">
+          <span className="font-semibold">Founding offer</span>
           <span className="meta">Applies to your first outlet</span>
         </span>
         <Switch on={founding} onChange={setFounding} label="Apply founding offer" />
       </div>
-      <div className="stack g10" style={{ fontSize: 14.5 }}>
-        <div className="wrap" style={{ justifyContent: "space-between", gap: 8 }}>
+      <div className="flex flex-col gap-2.5 text-row">
+        <div className="flex flex-wrap justify-between gap-2">
           <span>First outlet</span>
           <span>
-            {founding ? <s style={{ color: "var(--subtle)", marginRight: 8 }}>{inr(PRICE_PER_OUTLET_PAISE)}</s> : null}
-            {inr(founding ? FOUNDING_DISCOUNT_PAISE : PRICE_PER_OUTLET_PAISE)}
+            {founding ? <s className="mr-2 text-subtle">{inr(PRICE_PER_OUTLET_PAISE)}</s> : null}
+            {inr(founding ? FOUNDING_PRICE_PAISE : PRICE_PER_OUTLET_PAISE)}
           </span>
         </div>
         {extra > 0 ? (
-          <div className="wrap" style={{ justifyContent: "space-between", gap: 8 }}>
+          <div className="flex flex-wrap justify-between gap-2">
             <span>Additional outlets × {extra}</span>
             <span>{inr(extra * PRICE_PER_OUTLET_PAISE)}</span>
           </div>
         ) : null}
       </div>
-      <div className="wrap" style={{ justifyContent: "space-between", alignItems: "baseline", gap: 8, paddingTop: 14, borderTop: "1px solid var(--line)" }}>
-        <span style={{ fontWeight: 600 }}>Monthly total</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-3.5">
+        <span className="font-semibold">Monthly total</span>
         <span>
-          <span aria-live="polite" style={{ font: "600 34px/1 var(--font-display)", letterSpacing: "-.03em", color: "var(--strong)" }}>{inr(total)}</span>
-          <span className="meta" style={{ marginLeft: 8 }}>+ GST</span>
+          <span aria-live="polite" className="figure text-fig-lg tracking-display">{inr(total)}</span>
+          <span className="meta ml-2">+ GST</span>
         </span>
       </div>
-      <p className="meta" style={{ margin: 0 }}>
+      <p className="meta">
         {founding
           ? "Founding 100: 50% off your first outlet for 12 consecutive months. Additional outlets are charged at the standard rate."
           : "Standard rate for every outlet. GST is shown before you pay."}

@@ -1,47 +1,45 @@
 "use client";
 
 import type { AvailabilityStatus } from "@/types/domain";
-import { freshness, freshnessShort, TONE_VAR } from "@/lib/format";
+import { AVAILABILITY_LABEL, AVAILABILITY_STATUSES, freshness, freshnessShort, type FreshTone } from "@/lib/availability";
 
-export const AVAIL_OPTIONS: { key: AvailabilityStatus; label: string }[] = [
-  { key: "available", label: "Available" },
-  { key: "limited", label: "Limited" },
-  { key: "unavailable", label: "Unavailable" },
-];
+const TONE_BG: Record<FreshTone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", unk: "bg-unk" };
 
 /** Segmented Available / Limited / Unavailable control (aria-pressed buttons). */
 export function SegmentedAvailability({ name, value, onPick, big }: {
   name: string; value: AvailabilityStatus | null; onPick: (s: AvailabilityStatus) => void; big?: boolean;
 }) {
   return (
-    <div
-      role="group"
-      aria-label={`${name} availability`}
-      style={big ? { display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8 } : { display: "flex", flexWrap: "wrap", gap: 6 }}
-    >
-      {AVAIL_OPTIONS.map((o) => (
+    <div role="group" aria-label={`${name} availability`} className={big ? "grid grid-cols-3 gap-2" : "flex flex-wrap gap-1.5"}>
+      {AVAILABILITY_STATUSES.map((status) => (
         <button
-          key={o.key}
+          key={status}
           type="button"
           className={big ? "big" : "seg"}
-          data-state={value === o.key ? o.key : undefined}
-          aria-pressed={value === o.key}
-          onClick={() => onPick(o.key)}
+          data-state={value === status ? status : undefined}
+          aria-pressed={value === status}
+          onClick={() => onPick(status)}
         >
-          {o.label}
+          {AVAILABILITY_LABEL[status]}
         </button>
       ))}
     </div>
   );
 }
 
-/** Status dot plus freshness text. Colour is never the only signal. */
-export function Freshness({ minutes, short }: { minutes: number | null; short?: boolean }) {
+/**
+ * Status dot plus freshness text. Colour is never the only signal.
+ * `status` prefixes the reported status; `short` uses the attendant wording; `compact` uses the meta size.
+ */
+export function Freshness({ minutes, status, short, compact }: {
+  minutes: number | null; status?: AvailabilityStatus | null; short?: boolean; compact?: boolean;
+}) {
   const f = short ? freshnessShort(minutes) : freshness(minutes);
+  const text = status && minutes !== null ? `${AVAILABILITY_LABEL[status]} · ${f.text}` : f.text;
   return (
-    <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: short ? 12.5 : 13, color: "var(--muted)" }}>
-      <span className="dot" style={{ background: TONE_VAR[f.tone] }} aria-hidden="true" />
-      {f.text}
+    <span className={`flex items-center gap-2 text-muted ${short || compact ? "text-meta" : "text-control"}`}>
+      <span className={`dot ${TONE_BG[f.tone]}`} aria-hidden="true" />
+      {text}
     </span>
   );
 }

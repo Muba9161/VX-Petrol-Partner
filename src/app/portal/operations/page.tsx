@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Page from "@/features/portal/operations/OperationsPage";
+import { OperationsPage } from "@/features/portal/operations/OperationsPage";
 
 export const metadata: Metadata = { title: "Operations" };
-export default function Route() { return <Page />; }
+export default function Page() { return <OperationsPage />; }

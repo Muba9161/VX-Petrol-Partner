@@ -5,10 +5,14 @@ import { reducer } from "./reducer";
 import { initialState } from "./seed";
 import type { Action, AppState } from "./types";
 
-interface Ctx { state: AppState; dispatch: Dispatch<Action>; toast: (title: string, note?: string, tone?: "ok" | "bad") => void }
-const AppCtx = createContext<Ctx | null>(null);
+export type ToastTone = "ok" | "bad";
+interface AppActions { dispatch: Dispatch<Action>; toast: (title: string, note?: string, tone?: ToastTone) => void }
 
-/** Single front-end store shared by the portal and the attendant app (mock data, no backend). */
+// Separate contexts: components that only dispatch do not re-render on every clock tick.
+const StateCtx = createContext<AppState | null>(null);
+const ActionsCtx = createContext<AppActions | null>(null);
+
+/** Single front-end store shared by the website, portal and attendant app (mock data, no backend). */
 export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
 
@@ -26,15 +30,30 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(id);
   }, [processing]);
 
-  const value = useMemo<Ctx>(
-    () => ({ state, dispatch, toast: (title, note, tone) => dispatch({ type: "toast", title, note, tone }) }),
-    [state],
+  const actions = useMemo<AppActions>(
+    () => ({ dispatch, toast: (title, note, tone) => dispatch({ type: "toast", title, note, tone }) }),
+    [],
   );
-  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
+  return (
+    <ActionsCtx.Provider value={actions}>
+      <StateCtx.Provider value={state}>{children}</StateCtx.Provider>
+    </ActionsCtx.Provider>
+  );
 }
 
-export function useApp(): Ctx {
-  const ctx = useContext(AppCtx);
-  if (!ctx) throw new Error("useApp must be used inside AppStoreProvider");
-  return ctx;
+export function useAppState(): AppState {
+  const state = useContext(StateCtx);
+  if (!state) throw new Error("useAppState must be used inside AppStoreProvider");
+  return state;
+}
+
+export function useAppActions(): AppActions {
+  const actions = useContext(ActionsCtx);
+  if (!actions) throw new Error("useAppActions must be used inside AppStoreProvider");
+  return actions;
+}
+
+/** State plus actions, for components that need both. */
+export function useApp(): AppActions & { state: AppState } {
+  return { state: useAppState(), ...useAppActions() };
 }

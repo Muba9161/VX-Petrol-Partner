@@ -1,21 +1,22 @@
 import Link from "next/link";
 import { Icon } from "./Icon";
 
-export function BrandMark({ size = 38 }: { size?: number }) {
+export function BrandMark({ large }: { large?: boolean }) {
   return (
-    <span style={{ display: "grid", placeItems: "center", width: size, height: size, borderRadius: size > 40 ? 16 : 12, background: "var(--accent)", color: "var(--on-accent)", flex: "none" }}>
-      <Icon name="pump" size={Math.round(size * 0.52)} />
+    <span className={`grid flex-none place-items-center bg-accent text-on-accent ${large ? "size-[46px] rounded-2xl" : "size-[38px] rounded-icon"}`}>
+      <Icon name="pump" size={large ? 24 : 20} />
     </span>
   );
 }
 
-export function Brand({ sub, href }: { sub: string; href: string }) {
+/** Brand mark plus "Petrol Partner" and a small caption, linking home. `site` is the website header size. */
+export function Brand({ sub, href, site }: { sub: string; href: string; site?: boolean }) {
   return (
-    <Link href={href} style={{ display: "flex", alignItems: "center", gap: 12, padding: "4px 6px", textDecoration: "none", color: "var(--text)", minHeight: 44 }}>
+    <Link href={href} className={`brand${site ? "" : " px-1.5 py-1"}`}>
       <BrandMark />
-      <span className="stack" style={{ gap: 3 }}>
-        <span style={{ font: "600 16px/1 var(--font-display)" }}>Petrol Partner</span>
-        <span style={{ fontSize: 11, lineHeight: 1, color: "var(--subtle)", letterSpacing: ".12em", textTransform: "uppercase" }}>{sub}</span>
+      <span className="flex flex-col gap-[3px]">
+        <span className={`brand-name${site ? " text-lead tracking-[-.01em]" : ""}`}>Petrol Partner</span>
+        <span className="brand-sub">{sub}</span>
       </span>
     </Link>
   );

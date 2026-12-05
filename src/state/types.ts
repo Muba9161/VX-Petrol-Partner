@@ -21,9 +21,9 @@ export interface AppState {
   checklist: ChecklistItem[];
   clockedInAt: string | null;
   attendance: AttendanceDay[];
-  founding: boolean;
   toasts: Toast[];
-  toastSeq: number;
+  /** Counter for ids created in the reducer, so it stays pure. */
+  seq: number;
 }
 
 export type Action =
@@ -43,7 +43,6 @@ export type Action =
   | { type: "setTicket"; id: string; status: TicketStatus }
   | { type: "setLeave"; id: string; status: LeaveStatus }
   | { type: "payInvoice"; id: string }
-  | { type: "setFounding"; value: boolean }
   | { type: "readNotice"; id: string }
   | { type: "readAllNotices" }
   | { type: "toggleCheck"; id: string }

@@ -8,14 +8,14 @@ import { Icon } from "@/components/ui/Icon";
 import { Tabs } from "@/components/ui/Tabs";
 import { VerificationRing } from "@/components/ui/VerificationRing";
 import { useActiveOutlet } from "@/hooks/useActiveOutlet";
-import { DOC_STAGES, type DocStatus, type OutletDocument } from "@/types/domain";
+import { needsUpload } from "@/state/selectors";
+import { DOC_STAGES, type OutletDocument } from "@/types/domain";
 import { PortalPage } from "../PortalPage";
 import { UploadDialog } from "../shared/UploadDialog";
 
 type Filter = "all" | "attention" | "verified";
-const needsUpload = (s: DocStatus) => s === "missing" || s === "resubmit" || s === "rejected" || s === "expired";
 
-export default function DocumentsPage() {
+export function DocumentsPage() {
   const { outlet, counts } = useActiveOutlet();
   const [filter, setFilter] = useState<Filter>("all");
   const [upload, setUpload] = useState<OutletDocument | null>(null);
@@ -27,11 +27,11 @@ export default function DocumentsPage() {
       <div className="bento">
         <article className="glass tile span-2">
           <span className="kicker">Progress</span>
-          <div style={{ display: "grid", placeItems: "center", padding: "6px 0" }}><VerificationRing verified={counts.verified} total={counts.total} /></div>
-          <p className="lead lead-sm" style={{ textAlign: "center" }}>{attention === 0 ? "All documents verified." : `${attention} ${attention === 1 ? "document" : "documents"} still to finish.`}</p>
+          <div className="grid place-items-center py-1.5"><VerificationRing verified={counts.verified} total={counts.total} /></div>
+          <p className="lead lead-sm text-center">{attention === 0 ? "All documents verified." : `${attention} ${attention === 1 ? "document" : "documents"} still to finish.`}</p>
         </article>
         <article className="glass tile span-4">
-          <div className="wrap" style={{ justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="h2">Documents</h2>
             <Tabs label="Filter documents" value={filter} onChange={setFilter} tabs={[{ id: "all", label: `All ${counts.total}` }, { id: "attention", label: `Needs attention ${attention}` }, { id: "verified", label: `Verified ${counts.verified}` }]} />
           </div>
@@ -40,14 +40,16 @@ export default function DocumentsPage() {
           ) : (
             <ul className="list">
               {list.map((d) => (
-                <li key={d.id} className="row row-hover" style={{ alignItems: "flex-start" }}>
+                <li key={d.id} className="row row-hover items-start">
                   <span className="ibox"><Icon name="doc" size={19} /></span>
-                  <span className="stack" style={{ flex: "1 1 220px", minWidth: 0, gap: 4 }}>
-                    <span style={{ fontWeight: 600, fontSize: 14.5 }}>{d.name}</span>
+                  <span className="flex min-w-0 flex-[1_1_220px] flex-col gap-1">
+                    <span className="text-row font-semibold">{d.name}</span>
                     <span className="meta">{d.meta}{d.note ? ` — ${d.note}` : ""}</span>
                     {d.status === "processing" ? (
-                      <ol aria-label={`${d.name} verification stages`} className="wrap g6" style={{ listStyle: "none", margin: "6px 0 0", padding: 0 }}>
-                        {DOC_STAGES.map((s, i) => <li key={s} className="stage" style={{ padding: "5px 10px", fontSize: 12 }} data-state={i < d.stage ? "done" : i === d.stage ? "current" : "next"}>{s}</li>)}
+                      <ol aria-label={`${d.name} verification stages`} className="mt-1.5 flex flex-wrap gap-1.5">
+                        {DOC_STAGES.map((s, i) => (
+                          <li key={s} className="stage px-2.5 py-[5px] text-caption" data-state={i < d.stage ? "done" : i === d.stage ? "current" : "next"}>{s}</li>
+                        ))}
                       </ol>
                     ) : null}
                     {d.expiresInDays !== null && d.status === "verified" ? <span className="meta">Expires in {d.expiresInDays} days</span> : null}
@@ -58,7 +60,7 @@ export default function DocumentsPage() {
               ))}
             </ul>
           )}
-          <p className="meta" style={{ margin: 0 }}>OMC, PESO and Legal Metrology records are never approved on OCR alone.</p>
+          <p className="meta">OMC, PESO and Legal Metrology records are never approved on OCR alone.</p>
         </article>
       </div>
       {upload ? <UploadDialog doc={upload} onClose={() => setUpload(null)} /> : null}

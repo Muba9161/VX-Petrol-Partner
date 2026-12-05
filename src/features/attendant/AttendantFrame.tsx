@@ -9,7 +9,8 @@ import type { IconName } from "@/components/ui/icons";
 import { Orbs } from "@/components/ui/Orbs";
 import { Splash } from "@/components/ui/Splash";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { useApp } from "@/state/AppStore";
+import { ATTENDANT } from "@/data/session";
+import { useAppState } from "@/state/AppStore";
 
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/attendant", label: "Availability", icon: "pump" },
@@ -17,28 +18,29 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/attendant/attendance", label: "Attendance", icon: "clock" },
 ];
 
-/** Attendant: Vikram J., City Outlet. 390 px phone layout, framed on larger screens. */
+/** Attendant app: 390 px phone layout, framed on larger screens. */
 export function AttendantFrame({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { state } = useApp();
-  const on = state.clockedInAt !== null;
+  const { clockedInAt, outlets } = useAppState();
+  const on = clockedInAt !== null;
+  const outletLabel = outlets.find((o) => o.id === ATTENDANT.outletId)?.label ?? "";
   return (
     <div className="pp phone-wrap">
-      <div className="phone pp" style={{ background: "var(--bg)" }}>
+      <div className="phone pp">
         <Orbs variant="phone" />
         <div className="phone-scroll layer">
-          <header className="glass rise" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 10px 10px 12px", borderRadius: 22 }}>
-            <Avatar name="Vikram J." index={1} size={42} />
-            <span className="stack" style={{ flex: 1, minWidth: 0, gap: 3 }}>
-              <span style={{ fontWeight: 600, fontSize: 15 }}>Vikram J.</span>
-              <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: "var(--subtle)" }}>
-                <span className={on ? "dot pulse" : "dot"} style={{ width: 7, height: 7, background: on ? "var(--ok)" : "var(--unk)" }} />{on ? "On shift" : "Off shift"} · City Outlet
+          <header className="glass rise flex items-center gap-2.5 rounded-inner py-2.5 pr-2.5 pl-3">
+            <Avatar name={ATTENDANT.name} index={1} large />
+            <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+              <span className="text-body font-semibold">{ATTENDANT.name}</span>
+              <span className="flex items-center gap-1.5 text-meta text-subtle">
+                <span className={`dot size-[7px] ${on ? "pulse bg-ok" : "bg-unk"}`} />{on ? "On shift" : "Off shift"} · {outletLabel}
               </span>
             </span>
             <ThemeToggle variant="mini" />
           </header>
           {children}
-          <Link href="/portal" className="textbtn" style={{ alignSelf: "center", display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="back" size={16} />Owner portal</Link>
+          <Link href="/portal" className="textbtn self-center"><Icon name="back" size={16} />Owner portal</Link>
         </div>
         <nav className="glass tabbar" aria-label="Attendant">
           {TABS.map((t) => (

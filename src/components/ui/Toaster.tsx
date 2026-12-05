@@ -1,34 +1,37 @@
 "use client";
 
 import { useEffect } from "react";
-import { useApp } from "@/state/AppStore";
+import { useAppActions, useAppState } from "@/state/AppStore";
+import type { Toast } from "@/types/domain";
 import { Icon } from "./Icon";
 
-function ToastItem({ id, title, note, tone }: { id: number; title: string; note?: string; tone?: "ok" | "bad" }) {
-  const { dispatch } = useApp();
+const TOAST_MS = 2400;
+
+function ToastItem({ id, title, note, tone }: Toast) {
+  const { dispatch } = useAppActions();
   useEffect(() => {
-    const t = setTimeout(() => dispatch({ type: "dismissToast", id }), 2400);
+    const t = setTimeout(() => dispatch({ type: "dismissToast", id }), TOAST_MS);
     return () => clearTimeout(t);
   }, [id, dispatch]);
   const bad = tone === "bad";
   return (
-    <div className="glass2 toast" role={bad ? "alert" : "status"} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 18 }}>
-      <span style={{ display: "grid", placeItems: "center", width: 30, height: 30, borderRadius: "50%", background: bad ? "var(--r-bg)" : "var(--t-bg)", color: bad ? "var(--bad)" : "var(--ok)", flex: "none" }}>
+    <div className="glass2 toast flex items-center gap-3 rounded-float px-4 py-3.5" role={bad ? "alert" : "status"}>
+      <span className={`status-ic size-[30px] ${bad ? "bg-r-bg text-bad" : "bg-t-bg text-ok"}`}>
         <Icon name={bad ? "alert" : "check"} size={16} />
       </span>
-      <span className="stack" style={{ gap: 3 }}>
-        <span style={{ fontWeight: 600, fontSize: 14 }}>{title}</span>
-        {note ? <span style={{ fontSize: 12.5, color: "var(--muted)" }}>{note}</span> : null}
+      <span className="flex flex-col gap-[3px]">
+        <span className="text-ui font-semibold">{title}</span>
+        {note ? <span className="text-meta text-muted">{note}</span> : null}
       </span>
     </div>
   );
 }
 
 export function Toaster() {
-  const { state } = useApp();
+  const { toasts } = useAppState();
   return (
     <div className="toaster" aria-live="polite">
-      {state.toasts.map((t) => <ToastItem key={t.id} {...t} />)}
+      {toasts.map((t) => <ToastItem key={t.id} {...t} />)}
     </div>
   );
 }

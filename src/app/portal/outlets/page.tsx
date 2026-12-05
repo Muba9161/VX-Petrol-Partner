@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Page from "@/features/portal/outlets/OutletsPage";
+import { OutletsPage } from "@/features/portal/outlets/OutletsPage";
 
 export const metadata: Metadata = { title: "Outlets" };
-export default function Route() { return <Page />; }
+export default function Page() { return <OutletsPage />; }

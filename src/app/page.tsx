@@ -1,5 +1,5 @@
-import { WebsiteApp } from "@/features/website/WebsiteApp";
+import { WebsitePage } from "@/features/website/WebsitePage";
 
 export default function HomePage() {
-  return <WebsiteApp />;
+  return <WebsitePage />;
 }
