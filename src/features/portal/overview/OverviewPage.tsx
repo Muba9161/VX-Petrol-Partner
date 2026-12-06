@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/Switch";
 import { Tabs } from "@/components/ui/Tabs";
 import { VerificationRing } from "@/components/ui/VerificationRing";
 import { useActiveOutlet } from "@/hooks/useActiveOutlet";
+import { updateOutletApi } from "@/lib/api/portal.api";
 import { greeting } from "@/lib/format";
 import { PortalPage } from "../PortalPage";
 import { ConditionList } from "../shared/ConditionList";
@@ -27,7 +28,13 @@ export default function OverviewPage() {
   const [hello, setHello] = useState("Welcome");
   const [upload, setUpload] = useState<OutletDocument | null>(null);
   const [bars, setBars] = useState(false);
-  useEffect(() => { setHello(greeting(new Date().getHours())); const t = setTimeout(() => setBars(true), 150); return () => clearTimeout(t); }, []);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setHello(greeting(new Date().getHours()));
+      setBars(true);
+    }, 50);
+    return () => clearTimeout(t);
+  }, []);
 
   const needing = counts.docs.filter((d) => d.status !== "verified");
   const remaining = conditions.filter((c) => !c.ok).length;
@@ -36,10 +43,13 @@ export default function OverviewPage() {
   const tickets = state.tickets.filter((t) => t.outletId === outlet.id).slice(0, 3);
   const nextRenewal = renewals[0];
 
+  const firstName = state.authUser?.name.split(/\s+/)[0] ?? "Owner";
+  const actorName = state.authUser?.name ?? "Owner";
+
   return (
     <PortalPage
       kicker="Overview"
-      title={`${hello}, Arjun`}
+      title={`${hello}, ${firstName}`}
       summary={live && counts.verified === counts.total ? outlet.summaryLive : `${outlet.label} needs ${remaining} more ${remaining === 1 ? "condition" : "conditions"} before it can go live on Saarthi.`}
     >
       <div className="bento">
@@ -88,14 +98,27 @@ export default function OverviewPage() {
               <span style={{ fontSize: 14.5, fontWeight: 500 }}>Show this outlet on Saarthi</span>
               <span className="meta">Public fields only — never documents or staff data</span>
             </span>
-            <Switch on={visible} label="Show this outlet on Saarthi" onChange={(v) => { dispatch({ type: "setVisible", outletId: outlet.id, value: v }); toast(v ? "Visibility switched on" : "Visibility switched off", outlet.label); }} />
+            <Switch
+              on={visible}
+              label="Show this outlet on Saarthi"
+              onChange={async (v) => {
+                dispatch({ type: "setVisible", outletId: outlet.id, value: v });
+                try {
+                  await updateOutletApi(outlet.id, { saarthiVisibilityEnabled: v });
+                  toast(v ? "Visibility switched on" : "Visibility switched off", outlet.label);
+                } catch {
+                  dispatch({ type: "setVisible", outletId: outlet.id, value: !v });
+                  toast("Could not update visibility", "Please try again.", "bad");
+                }
+              }}
+            />
           </div>
         </article>
 
         <article className="glass lift tile span-4 rise" style={{ animationDelay: ".15s" }}>
           <div className="wrap" style={{ alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
             <div className="stack g6"><span className="kicker">Fuel availability</span><h2 className="h2">What drivers will see</h2></div>
-            <Button small icon="check" onClick={() => { dispatch({ type: "confirmAll", outletId: outlet.id, by: "Arjun R." }); toast("All known fuels confirmed", "Updated just now · fresh"); }}>Confirm all unchanged</Button>
+            <Button small icon="check" onClick={() => { dispatch({ type: "confirmAll", outletId: outlet.id, by: actorName }); toast("All known fuels confirmed", "Updated just now · fresh"); }}>Confirm all unchanged</Button>
           </div>
           <FuelAvailabilityRows />
           <p className="meta" style={{ margin: 0 }}>Fresh for 15 minutes · “may have changed” up to an hour · unconfirmed after that. Unknown is never shown as available.</p>

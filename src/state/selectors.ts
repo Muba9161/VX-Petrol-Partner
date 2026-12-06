@@ -18,7 +18,7 @@ export function eligibility(s: AppState, outletId: OutletId): Condition[] {
   const peso = docs.find((d) => d.name === "PESO licence");
   const visible = !!s.visible[outletId];
   return [
-    { label: "Owner account active", detail: "Arjun R.", ok: true },
+    { label: "Owner account active", detail: s.authUser?.name ?? s.organization?.name ?? "Owner", ok: true },
     { label: "Subscription active", detail: "Paid through next month", ok: true },
     { label: "Outlet verified", detail: `${verified} of ${total} documents`, ok: verified === total && total > 0 },
     {

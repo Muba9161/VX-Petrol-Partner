@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Switch } from "@/components/ui/Switch";
 import { FUEL_NAMES } from "@/data/outlets";
 import { useActiveOutlet } from "@/hooks/useActiveOutlet";
+import { updateOutletApi } from "@/lib/api/portal.api";
 import { freshness, TONE_VAR } from "@/lib/format";
 import { minutesSince } from "@/state/selectors";
 import { PortalPage } from "../PortalPage";
@@ -34,7 +35,20 @@ export default function SaarthiPage() {
           {!live ? <Link href="/portal/documents" className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }}>Finish documents</Link> : null}
           <div className="wrap" style={{ marginTop: "auto", alignItems: "center", justifyContent: "space-between", gap: 16, paddingTop: 16, borderTop: "1px solid var(--line)" }}>
             <span className="stack" style={{ gap: 3 }}><span style={{ fontSize: 14.5, fontWeight: 500 }}>Show this outlet on Saarthi</span><span className="meta">Switch off any time</span></span>
-            <Switch on={visible} label="Show this outlet on Saarthi" onChange={(v) => { dispatch({ type: "setVisible", outletId: outlet.id, value: v }); toast(v ? "Visibility switched on" : "Visibility switched off", outlet.label); }} />
+            <Switch
+              on={visible}
+              label="Show this outlet on Saarthi"
+              onChange={async (v) => {
+                dispatch({ type: "setVisible", outletId: outlet.id, value: v });
+                try {
+                  await updateOutletApi(outlet.id, { saarthiVisibilityEnabled: v });
+                  toast(v ? "Visibility switched on" : "Visibility switched off", outlet.label);
+                } catch {
+                  dispatch({ type: "setVisible", outletId: outlet.id, value: !v });
+                  toast("Could not update visibility", "Please try again.", "bad");
+                }
+              }}
+            />
           </div>
         </article>
 

@@ -18,7 +18,7 @@ export default function AvailabilityPage() {
   const log = state.availLog.filter((l) => l.outletId === outlet.id);
   return (
     <PortalPage kicker="Availability" title="Fuel availability" summary={`Set what drivers will see at ${outlet.label}. Your attendants can update it from the mobile app too.`}
-      actions={<Button icon="check" onClick={() => { dispatch({ type: "confirmAll", outletId: outlet.id, by: "Arjun R." }); toast("All known fuels confirmed", "Updated just now · fresh"); }}>Confirm all unchanged</Button>}>
+      actions={<Button icon="check" onClick={() => { dispatch({ type: "confirmAll", outletId: outlet.id, by: state.authUser?.name ?? "Owner" }); toast("All known fuels confirmed", "Updated just now · fresh"); }}>Confirm all unchanged</Button>}>
       <div className="bento">
         <article className="glass tile span-4">
           <div className="stack g6"><span className="kicker">Right now</span><h2 className="h2">What drivers will see</h2></div>
