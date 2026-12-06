@@ -6,6 +6,7 @@ import {
   outletFuelAvailability,
   saarthiSyncLogs,
 } from "./availability";
+import { invoices, paymentEvents, subscriptions } from "./billing";
 import { documentReviews, documentVersions, outletDocuments } from "./documents";
 import {
   attendanceLogs,
@@ -29,6 +30,7 @@ export * from "./tenants";
 export * from "./documents";
 export * from "./operations";
 export * from "./availability";
+export * from "./billing";
 export * from "./audit";
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -251,4 +253,35 @@ export const saarthiSyncLogsRelations = relations(saarthiSyncLogs, ({ one }) => 
     references: [organizations.id],
   }),
   outlet: one(outlets, { fields: [saarthiSyncLogs.outletId], references: [outlets.id] }),
+}));
+
+export const subscriptionsRelations = relations(subscriptions, ({ one, many }) => ({
+  organization: one(organizations, {
+    fields: [subscriptions.organizationId],
+    references: [organizations.id],
+  }),
+  invoices: many(invoices),
+}));
+
+export const invoicesRelations = relations(invoices, ({ one, many }) => ({
+  organization: one(organizations, {
+    fields: [invoices.organizationId],
+    references: [organizations.id],
+  }),
+  subscription: one(subscriptions, {
+    fields: [invoices.subscriptionId],
+    references: [subscriptions.id],
+  }),
+  paymentEvents: many(paymentEvents),
+}));
+
+export const paymentEventsRelations = relations(paymentEvents, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [paymentEvents.organizationId],
+    references: [organizations.id],
+  }),
+  invoice: one(invoices, {
+    fields: [paymentEvents.invoiceId],
+    references: [invoices.id],
+  }),
 }));

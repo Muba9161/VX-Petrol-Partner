@@ -3,6 +3,7 @@ import { closeDbPool, getDb } from "./index";
 import {
   availabilityLogs,
   businessEntities,
+  invoices,
   leaveRequests,
   maintenanceTickets,
   organizations,
@@ -13,8 +14,10 @@ import {
   saarthiSyncLogs,
   staffInvites,
   staffShifts,
+  subscriptions,
   users,
 } from "./schema";
+import { calculateInvoiceBreakdown } from "@/server/billing/pricing";
 import type { EntityType, MembershipRole, SystemRole } from "./schema/enums";
 import { syncChecklistForOutlet } from "@/server/documents/document.service";
 import { encryptPan, hashPan, hashPassword, hashToken, maskPan } from "@/server/lib/crypto";
@@ -526,6 +529,82 @@ export async function runSeed(): Promise<void> {
           saarthi_visibility_eligibility: false,
         },
         status: "skipped",
+      },
+    ]);
+  }
+
+  const [existingSub] = await db
+    .select()
+    .from(subscriptions)
+    .where(eq(subscriptions.organizationId, org!.id))
+    .limit(1);
+
+  if (!existingSub) {
+    const periodStart = new Date();
+    const periodEnd = new Date(periodStart.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const prevStart = new Date(periodStart.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    const breakdown = calculateInvoiceBreakdown({
+      outletCount: 2,
+      applyFoundingDiscount: true,
+      buyerStateCode: "06",
+    });
+
+    const [sub] = await db
+      .insert(subscriptions)
+      .values({
+        organizationId: org!.id,
+        planCode: "founding_100",
+        status: "active",
+        outletQuantity: 2,
+        unitPricePaise: 149900,
+        foundingDiscountCyclesRemaining: 11,
+        currentPeriodStart: periodStart,
+        currentPeriodEnd: periodEnd,
+        gatewayProvider: "mock",
+        gatewaySubscriptionId: "mock_sub_arjun_demo",
+      })
+      .returning();
+
+    const year = periodStart.getUTCFullYear();
+    await db.insert(invoices).values([
+      {
+        organizationId: org!.id,
+        subscriptionId: sub!.id,
+        invoiceNumber: `VX-INV-${year}-0001`,
+        billingPeriodStart: prevStart,
+        billingPeriodEnd: periodStart,
+        outletCount: 2,
+        subtotalPaise: breakdown.subtotalPaise,
+        discountPaise: breakdown.discountPaise,
+        taxablePaise: breakdown.taxablePaise,
+        cgstPaise: breakdown.cgstPaise,
+        sgstPaise: breakdown.sgstPaise,
+        igstPaise: breakdown.igstPaise,
+        totalPaise: breakdown.totalPaise,
+        currency: "INR",
+        status: "paid",
+        paidAt: prevStart,
+        lineItemsJson: breakdown.lineItems,
+      },
+      {
+        organizationId: org!.id,
+        subscriptionId: sub!.id,
+        invoiceNumber: `VX-INV-${year}-0002`,
+        billingPeriodStart: periodStart,
+        billingPeriodEnd: periodEnd,
+        outletCount: 2,
+        subtotalPaise: breakdown.subtotalPaise,
+        discountPaise: breakdown.discountPaise,
+        taxablePaise: breakdown.taxablePaise,
+        cgstPaise: breakdown.cgstPaise,
+        sgstPaise: breakdown.sgstPaise,
+        igstPaise: breakdown.igstPaise,
+        totalPaise: breakdown.totalPaise,
+        currency: "INR",
+        status: "issued",
+        paidAt: null,
+        lineItemsJson: breakdown.lineItems,
       },
     ]);
   }

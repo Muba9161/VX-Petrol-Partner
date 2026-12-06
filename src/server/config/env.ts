@@ -32,6 +32,10 @@ const serverEnvSchema = z.object({
   CASHFREE_CLIENT_ID: emptyToUndefined(z.string().min(1)),
   CASHFREE_CLIENT_SECRET: emptyToUndefined(z.string().min(1)),
   CASHFREE_ENV: z.enum(["sandbox", "production"]).default("sandbox"),
+  SUPPLIER_GST_STATE_CODE: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().regex(/^[0-9]{2}$/, "SUPPLIER_GST_STATE_CODE must be a 2-digit GST state code").default("09"),
+  ),
   FEATURE_WAY2API_ENABLED: z.enum(["true", "false"]).default("false"),
   FEATURE_DIGILOCKER_ENABLED: z.enum(["true", "false"]).default("false"),
   SAARTHI_API_KEY: emptyToUndefined(z.string().min(16)),

@@ -152,6 +152,32 @@ export const saarthiSyncStatusEnum = pgEnum("saarthi_sync_status", [
   "skipped",
 ]);
 
+export const billingPlanCodeEnum = pgEnum("billing_plan_code", [
+  "founding_100",
+  "standard",
+]);
+
+export const subscriptionStatusEnum = pgEnum("subscription_status", [
+  "active",
+  "trialing",
+  "past_due",
+  "canceled",
+  "incomplete",
+  "expired",
+]);
+
+export const billingGatewayEnum = pgEnum("billing_gateway", [
+  "cashfree",
+  "mock",
+]);
+
+export const invoiceStatusEnum = pgEnum("invoice_status", [
+  "draft",
+  "issued",
+  "paid",
+  "void",
+]);
+
 export type SystemRole = (typeof systemRoleEnum.enumValues)[number];
 export type AccountStatus = (typeof accountStatusEnum.enumValues)[number];
 export type EntityType = (typeof entityTypeEnum.enumValues)[number];
@@ -173,3 +199,7 @@ export type AvailabilityState = (typeof availabilityStateEnum.enumValues)[number
 export type AvailabilitySource = (typeof availabilitySourceEnum.enumValues)[number];
 export type SaarthiSyncType = (typeof saarthiSyncTypeEnum.enumValues)[number];
 export type SaarthiSyncStatus = (typeof saarthiSyncStatusEnum.enumValues)[number];
+export type BillingPlanCode = (typeof billingPlanCodeEnum.enumValues)[number];
+export type SubscriptionStatus = (typeof subscriptionStatusEnum.enumValues)[number];
+export type BillingGateway = (typeof billingGatewayEnum.enumValues)[number];
+export type InvoiceStatus = (typeof invoiceStatusEnum.enumValues)[number];
