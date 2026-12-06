@@ -519,6 +519,14 @@ vi.mock("@/server/documents/document.repository", () => ({
   }),
 }));
 
+vi.mock("@/server/availability/saarthi.service", () => ({
+  recordSaarthiSyncForOutlet: async () => ({ eligible: false, payloadSnapshot: null }),
+}));
+
+vi.mock("@/server/availability/saarthi.cache", () => ({
+  invalidateSaarthiCache: async () => undefined,
+}));
+
 import { POST as registerPost } from "@/app/api/v1/auth/register/route";
 import { POST as loginPost } from "@/app/api/v1/auth/login/route";
 import { POST as entitiesPost } from "@/app/api/v1/entities/route";
