@@ -29,6 +29,22 @@ export async function listOutletsByOrg(
     .orderBy(asc(outlets.createdAt));
 }
 
+export async function listOutletsByEntityInOrg(
+  organizationId: string,
+  businessEntityId: string,
+) {
+  const db = getDb();
+  return db
+    .select()
+    .from(outlets)
+    .where(
+      and(
+        eq(outlets.organizationId, organizationId),
+        eq(outlets.businessEntityId, businessEntityId),
+      ),
+    );
+}
+
 export async function findOutletById(outletId: string) {
   const db = getDb();
   const [row] = await db.select().from(outlets).where(eq(outlets.id, outletId)).limit(1);

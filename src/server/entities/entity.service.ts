@@ -2,8 +2,10 @@ import type { businessEntities } from "@/db/schema";
 import { recordAudit } from "@/server/audit/audit.service";
 import type { AuthContext } from "@/server/auth/auth.types";
 import { requireOrgContext, requireOrgRole } from "@/server/auth/guards";
+import { syncChecklistForOutlet } from "@/server/documents/document.service";
 import { encryptPan, hashPan, maskPan } from "@/server/lib/crypto";
 import { ConflictError, NotFoundError } from "@/server/lib/http";
+import { listOutletsByEntityInOrg } from "@/server/outlets/outlet.repository";
 import {
   findBusinessEntityByPanHash,
   findBusinessEntityInOrg,
@@ -105,6 +107,22 @@ export async function updateEntity(
   const updated = await updateBusinessEntityInOrg(org.id, entityId, patch);
   if (!updated) {
     throw new NotFoundError("Business entity not found.");
+  }
+
+  if (input.entityType !== undefined || input.gstin !== undefined) {
+    const entityOutlets = await listOutletsByEntityInOrg(org.id, updated.id);
+    await Promise.all(
+      entityOutlets.map((outlet) =>
+        syncChecklistForOutlet({
+          organizationId: org.id,
+          businessEntityId: updated.id,
+          outletId: outlet.id,
+          entityType: updated.entityType,
+          omcBrand: outlet.omcBrand,
+          hasGstin: Boolean(updated.gstin),
+        }),
+      ),
+    );
   }
 
   await recordAudit({

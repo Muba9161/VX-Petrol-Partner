@@ -8,6 +8,7 @@ import {
   requireOrgContext,
   requireOrgRole,
 } from "@/server/auth/guards";
+import { syncChecklistForOutlet } from "@/server/documents/document.service";
 import { findBusinessEntityInOrg } from "@/server/entities/entity.repository";
 import { ConflictError, NotFoundError } from "@/server/lib/http";
 import type { FuelId } from "@/types/domain";
@@ -120,6 +121,15 @@ export async function createOutlet(
     isOpen: input.isOpen ?? true,
   });
 
+  await syncChecklistForOutlet({
+    organizationId: org.id,
+    businessEntityId: entity.id,
+    outletId: created.id,
+    entityType: entity.entityType,
+    omcBrand: created.omcBrand,
+    hasGstin: Boolean(entity.gstin),
+  });
+
   await recordAudit({
     organizationId: org.id,
     actorUserId: ctx.user.id,
@@ -182,6 +192,20 @@ export async function updateOutlet(
   const updated = await updateOutletInOrg(org.id, outletId, patch);
   if (!updated) {
     throw new NotFoundError("Outlet not found.");
+  }
+
+  if (input.businessEntityId !== undefined || input.omcBrand !== undefined) {
+    const entity = await findBusinessEntityInOrg(org.id, updated.businessEntityId);
+    if (entity) {
+      await syncChecklistForOutlet({
+        organizationId: org.id,
+        businessEntityId: entity.id,
+        outletId: updated.id,
+        entityType: entity.entityType,
+        omcBrand: updated.omcBrand,
+        hasGstin: Boolean(entity.gstin),
+      });
+    }
   }
 
   await recordAudit({
