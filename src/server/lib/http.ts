@@ -96,6 +96,16 @@ export async function parseJsonBody(req: Request): Promise<unknown> {
   }
 }
 
+export async function parseOptionalJsonBody(req: Request): Promise<unknown> {
+  const raw = await req.text();
+  if (!raw.trim()) return {};
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new ValidationError("Request body must be valid JSON.");
+  }
+}
+
 export function getClientIp(req: Request): string | null {
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {
