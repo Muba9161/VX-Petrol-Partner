@@ -67,6 +67,55 @@ export const reviewDecisionEnum = pgEnum("review_decision", [
   "escalated",
 ]);
 
+export const shiftStatusEnum = pgEnum("shift_status", [
+  "scheduled",
+  "active",
+  "completed",
+  "missed",
+]);
+
+export const leaveTypeEnum = pgEnum("leave_type", [
+  "casual",
+  "sick",
+  "emergency",
+  "unpaid",
+]);
+
+export const leaveStatusEnum = pgEnum("leave_status", [
+  "pending",
+  "approved",
+  "declined",
+]);
+
+export const equipmentCategoryEnum = pgEnum("equipment_category", [
+  "dispenser",
+  "nozzle",
+  "tank",
+  "compressor",
+  "generator",
+  "pos_terminal",
+  "safety",
+]);
+
+export const equipmentStatusEnum = pgEnum("equipment_status", [
+  "operational",
+  "needs_attention",
+  "out_of_service",
+]);
+
+export const ticketPriorityEnum = pgEnum("ticket_priority", [
+  "low",
+  "medium",
+  "high",
+  "critical",
+]);
+
+export const ticketStatusEnum = pgEnum("ticket_status", [
+  "open",
+  "in_progress",
+  "resolved",
+]);
+
 export type SystemRole = (typeof systemRoleEnum.enumValues)[number];
 export type AccountStatus = (typeof accountStatusEnum.enumValues)[number];
 export type EntityType = (typeof entityTypeEnum.enumValues)[number];
@@ -76,3 +125,10 @@ export type VerificationStatus = (typeof verificationStatusEnum.enumValues)[numb
 export type RequirementLevel = (typeof requirementLevelEnum.enumValues)[number];
 export type DocumentStatus = (typeof documentStatusEnum.enumValues)[number];
 export type ReviewDecision = (typeof reviewDecisionEnum.enumValues)[number];
+export type ShiftStatus = (typeof shiftStatusEnum.enumValues)[number];
+export type LeaveType = (typeof leaveTypeEnum.enumValues)[number];
+export type LeaveStatus = (typeof leaveStatusEnum.enumValues)[number];
+export type EquipmentCategory = (typeof equipmentCategoryEnum.enumValues)[number];
+export type EquipmentStatus = (typeof equipmentStatusEnum.enumValues)[number];
+export type TicketPriority = (typeof ticketPriorityEnum.enumValues)[number];
+export type TicketStatus = (typeof ticketStatusEnum.enumValues)[number];

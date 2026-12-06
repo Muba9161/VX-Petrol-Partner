@@ -3,12 +3,8 @@ import type { DbTransaction } from "@/db";
 import type { DocumentStatus, EntityType, ReviewDecision } from "@/db/schema/enums";
 import { recordAudit } from "@/server/audit/audit.service";
 import type { AuthContext } from "@/server/auth/auth.types";
-import {
-  assertOutletAccess,
-  OUTLET_ADMIN_ROLES,
-  requireOrgContext,
-  requireSystemRole,
-} from "@/server/auth/guards";
+import { assertOutletPermission } from "@/server/auth/permissions";
+import { requireSystemRole } from "@/server/auth/guards";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/server/lib/http";
 import {
   createPresignedDownloadUrl,
@@ -108,8 +104,7 @@ export async function listOutletDocuments(
   outletId: string,
 ): Promise<SafeDocumentDto[]> {
   const outlet = await findOutletById(outletId);
-  assertOutletAccess(ctx, outlet);
-  const org = requireOrgContext(ctx);
+  const org = assertOutletPermission(ctx, outlet, "documents:read");
 
   const { docs, versionsById, countsByDocId } = await listOutletDocumentsByOutlet(
     org.id,
@@ -161,8 +156,7 @@ export async function getOutletDocumentDetail(
   if (!found || found.doc.outletId !== outletId) {
     throw new NotFoundError("Document not found.");
   }
-  assertOutletAccess(ctx, found.outlet);
-  const org = requireOrgContext(ctx);
+  const org = assertOutletPermission(ctx, found.outlet, "documents:read");
 
   const { versions, reviews } = await listVersionsAndReviewsForDoc(docId, org.id);
 
@@ -213,8 +207,7 @@ export async function createDocumentUploadUrl(
   if (!found || found.doc.outletId !== outletId) {
     throw new NotFoundError("Document not found.");
   }
-  assertOutletAccess(ctx, found.outlet, Array.from(OUTLET_ADMIN_ROLES));
-  const org = requireOrgContext(ctx);
+  const org = assertOutletPermission(ctx, found.outlet, "documents:upload");
 
   const nextVersion = await getNextVersionNumber(docId);
   const ext = extensionForMime(input.mimeType);
@@ -245,8 +238,7 @@ export async function confirmDocumentUpload(
   if (!found || found.doc.outletId !== outletId) {
     throw new NotFoundError("Document not found.");
   }
-  assertOutletAccess(ctx, found.outlet, Array.from(OUTLET_ADMIN_ROLES));
-  const org = requireOrgContext(ctx);
+  const org = assertOutletPermission(ctx, found.outlet, "documents:upload");
 
   const expectedPrefix = `tenants/${org.id}/outlets/${outletId}/docs/${docId}/`;
   if (!input.storageKey.startsWith(expectedPrefix) || input.storageKey.includes("..")) {
@@ -376,7 +368,7 @@ export async function createDocumentDownloadUrl(
     ctx.user.systemRole === "COMPLIANCE_REVIEWER";
 
   if (!isPlatformReviewer) {
-    assertOutletAccess(ctx, found.outlet);
+    assertOutletPermission(ctx, found.outlet, "documents:read");
   }
 
   const targetVersionId = versionIdParam ?? found.doc.activeVersionId;

@@ -3,6 +3,14 @@ import { auditLogs } from "./audit";
 import { sessions, users } from "./auth";
 import { documentReviews, documentVersions, outletDocuments } from "./documents";
 import {
+  attendanceLogs,
+  leaveRequests,
+  maintenanceTickets,
+  outletEquipment,
+  shiftChecklists,
+  staffShifts,
+} from "./operations";
+import {
   businessEntities,
   organizations,
   outletMemberships,
@@ -14,6 +22,7 @@ export * from "./enums";
 export * from "./auth";
 export * from "./tenants";
 export * from "./documents";
+export * from "./operations";
 export * from "./audit";
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -126,6 +135,76 @@ export const documentReviewsRelations = relations(documentReviews, ({ one }) => 
   }),
   reviewer: one(users, {
     fields: [documentReviews.reviewerUserId],
+    references: [users.id],
+  }),
+}));
+
+export const staffShiftsRelations = relations(staffShifts, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [staffShifts.organizationId],
+    references: [organizations.id],
+  }),
+  outlet: one(outlets, { fields: [staffShifts.outletId], references: [outlets.id] }),
+  user: one(users, { fields: [staffShifts.userId], references: [users.id] }),
+}));
+
+export const attendanceLogsRelations = relations(attendanceLogs, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [attendanceLogs.organizationId],
+    references: [organizations.id],
+  }),
+  outlet: one(outlets, { fields: [attendanceLogs.outletId], references: [outlets.id] }),
+  user: one(users, { fields: [attendanceLogs.userId], references: [users.id] }),
+  shift: one(staffShifts, { fields: [attendanceLogs.shiftId], references: [staffShifts.id] }),
+}));
+
+export const leaveRequestsRelations = relations(leaveRequests, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [leaveRequests.organizationId],
+    references: [organizations.id],
+  }),
+  outlet: one(outlets, { fields: [leaveRequests.outletId], references: [outlets.id] }),
+  user: one(users, { fields: [leaveRequests.userId], references: [users.id] }),
+  reviewedBy: one(users, {
+    fields: [leaveRequests.reviewedByUserId],
+    references: [users.id],
+  }),
+}));
+
+export const shiftChecklistsRelations = relations(shiftChecklists, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [shiftChecklists.organizationId],
+    references: [organizations.id],
+  }),
+  outlet: one(outlets, { fields: [shiftChecklists.outletId], references: [outlets.id] }),
+  user: one(users, { fields: [shiftChecklists.userId], references: [users.id] }),
+}));
+
+export const outletEquipmentRelations = relations(outletEquipment, ({ one, many }) => ({
+  organization: one(organizations, {
+    fields: [outletEquipment.organizationId],
+    references: [organizations.id],
+  }),
+  outlet: one(outlets, { fields: [outletEquipment.outletId], references: [outlets.id] }),
+  tickets: many(maintenanceTickets),
+}));
+
+export const maintenanceTicketsRelations = relations(maintenanceTickets, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [maintenanceTickets.organizationId],
+    references: [organizations.id],
+  }),
+  outlet: one(outlets, { fields: [maintenanceTickets.outletId], references: [outlets.id] }),
+  equipment: one(outletEquipment, {
+    fields: [maintenanceTickets.equipmentId],
+    references: [outletEquipment.id],
+  }),
+  reportedBy: one(users, {
+    fields: [maintenanceTickets.reportedByUserId],
+    references: [users.id],
+  }),
+  assignedTo: one(users, {
+    fields: [maintenanceTickets.assignedToUserId],
     references: [users.id],
   }),
 }));

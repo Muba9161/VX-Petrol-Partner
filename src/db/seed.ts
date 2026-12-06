@@ -2,15 +2,20 @@ import { and, eq, isNull } from "drizzle-orm";
 import { closeDbPool, getDb } from "./index";
 import {
   businessEntities,
+  leaveRequests,
+  maintenanceTickets,
   organizations,
+  outletEquipment,
   outletMemberships,
   outlets,
   staffInvites,
+  staffShifts,
   users,
 } from "./schema";
 import type { EntityType, MembershipRole, SystemRole } from "./schema/enums";
 import { syncChecklistForOutlet } from "@/server/documents/document.service";
 import { encryptPan, hashPan, hashPassword, hashToken, maskPan } from "@/server/lib/crypto";
+import { getTodayIstDateString } from "@/server/operations/date-utils";
 import type { FuelId } from "@/types/domain";
 
 async function upsertUser(params: {
@@ -317,6 +322,98 @@ export async function runSeed(): Promise<void> {
       tokenHash: demoInviteHash,
       invitedByUserId: owner.id,
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    });
+  }
+
+  const todayIst = getTodayIstDateString();
+  const [existingShift] = await db
+    .select()
+    .from(staffShifts)
+    .where(and(eq(staffShifts.outletId, city.id), eq(staffShifts.userId, vikram.id)))
+    .limit(1);
+
+  if (!existingShift) {
+    await db.insert(staffShifts).values([
+      {
+        organizationId: org!.id,
+        outletId: city.id,
+        userId: vikram.id,
+        shiftDate: todayIst,
+        startTime: "2:00 pm",
+        endTime: "10:00 pm",
+        roleLabel: "Fuel attendant",
+        status: "active",
+      },
+      {
+        organizationId: org!.id,
+        outletId: highway.id,
+        userId: suresh.id,
+        shiftDate: todayIst,
+        startTime: "6:00 am",
+        endTime: "2:00 pm",
+        roleLabel: "Outlet manager",
+        status: "completed",
+      },
+    ]);
+  }
+
+  const [existingEquip] = await db
+    .select()
+    .from(outletEquipment)
+    .where(eq(outletEquipment.outletId, city.id))
+    .limit(1);
+
+  if (!existingEquip) {
+    const [dispenser] = await db
+      .insert(outletEquipment)
+      .values([
+        {
+          organizationId: org!.id,
+          outletId: city.id,
+          name: "Dispenser 3 · HSD/MS",
+          category: "dispenser",
+          serialOrCode: "MPD-PUN-03",
+          status: "needs_attention",
+        },
+        {
+          organizationId: org!.id,
+          outletId: city.id,
+          name: "Forecourt Fire Extinguisher Set",
+          category: "safety",
+          serialOrCode: "FEX-PUN-12",
+          status: "operational",
+        },
+      ])
+      .returning();
+
+    await db.insert(maintenanceTickets).values({
+      organizationId: org!.id,
+      outletId: city.id,
+      equipmentId: dispenser!.id,
+      title: "Dispenser 3 · nozzle swivel check",
+      description: "Minor stiffness noticed during peak afternoon shift.",
+      priority: "medium",
+      status: "open",
+      reportedByUserId: anita.id,
+    });
+  }
+
+  const [existingLeave] = await db
+    .select()
+    .from(leaveRequests)
+    .where(eq(leaveRequests.outletId, city.id))
+    .limit(1);
+
+  if (!existingLeave) {
+    await db.insert(leaveRequests).values({
+      organizationId: org!.id,
+      outletId: city.id,
+      userId: vikram.id,
+      leaveType: "casual",
+      startDate: todayIst,
+      endDate: todayIst,
+      reason: "Family ceremony",
+      status: "pending",
     });
   }
 }

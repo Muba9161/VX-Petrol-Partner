@@ -2,12 +2,13 @@ import type { outlets } from "@/db/schema";
 import { recordAudit } from "@/server/audit/audit.service";
 import type { AuthContext } from "@/server/auth/auth.types";
 import {
-  assertOutletAccess,
   getPermittedOutletIds,
-  OUTLET_ADMIN_ROLES,
   requireOrgContext,
-  requireOrgRole,
 } from "@/server/auth/guards";
+import {
+  assertOutletPermission,
+  requireOrgPermission,
+} from "@/server/auth/permissions";
 import { syncChecklistForOutlet } from "@/server/documents/document.service";
 import { findBusinessEntityInOrg } from "@/server/entities/entity.repository";
 import { ConflictError, NotFoundError } from "@/server/lib/http";
@@ -80,7 +81,7 @@ export async function listOutlets(ctx: AuthContext): Promise<SafeOutlet[]> {
 
 export async function getOutlet(ctx: AuthContext, outletId: string): Promise<SafeOutlet> {
   const row = await findOutletById(outletId);
-  assertOutletAccess(ctx, row);
+  assertOutletPermission(ctx, row, "outlets:read");
   return toSafeOutlet(row!);
 }
 
@@ -89,7 +90,7 @@ export async function createOutlet(
   input: CreateOutletInput,
   meta: { ipAddress: string | null },
 ): Promise<SafeOutlet> {
-  const org = requireOrgRole(ctx, ["Owner", "General manager"]);
+  const org = requireOrgPermission(ctx, "outlets:write");
 
   const entity = await findBusinessEntityInOrg(org.id, input.businessEntityId);
   if (!entity) {
@@ -151,8 +152,7 @@ export async function updateOutlet(
   meta: { ipAddress: string | null },
 ): Promise<SafeOutlet> {
   const existing = await findOutletById(outletId);
-  assertOutletAccess(ctx, existing, Array.from(OUTLET_ADMIN_ROLES));
-  const org = requireOrgContext(ctx);
+  const org = assertOutletPermission(ctx, existing, "outlets:write");
 
   if (input.businessEntityId) {
     const entity = await findBusinessEntityInOrg(org.id, input.businessEntityId);

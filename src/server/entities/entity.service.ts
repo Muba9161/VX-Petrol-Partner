@@ -1,7 +1,7 @@
 import type { businessEntities } from "@/db/schema";
 import { recordAudit } from "@/server/audit/audit.service";
 import type { AuthContext } from "@/server/auth/auth.types";
-import { requireOrgContext, requireOrgRole } from "@/server/auth/guards";
+import { requireOrgPermission } from "@/server/auth/permissions";
 import { syncChecklistForOutlet } from "@/server/documents/document.service";
 import { encryptPan, hashPan, maskPan } from "@/server/lib/crypto";
 import { ConflictError, NotFoundError } from "@/server/lib/http";
@@ -42,7 +42,7 @@ export function toSafeBusinessEntity(row: EntityRow): SafeBusinessEntity {
 }
 
 export async function listEntities(ctx: AuthContext): Promise<SafeBusinessEntity[]> {
-  const org = requireOrgContext(ctx);
+  const org = requireOrgPermission(ctx, "entities:read");
   const rows = await listBusinessEntitiesByOrg(org.id);
   return rows.map(toSafeBusinessEntity);
 }
@@ -52,7 +52,7 @@ export async function createEntity(
   input: CreateEntityInput,
   meta: { ipAddress: string | null },
 ): Promise<SafeBusinessEntity> {
-  const org = requireOrgRole(ctx, ["Owner", "General manager"]);
+  const org = requireOrgPermission(ctx, "entities:write");
   const panHash = hashPan(input.pan);
   const existing = await findBusinessEntityByPanHash(org.id, panHash);
   if (existing) {
@@ -91,7 +91,7 @@ export async function updateEntity(
   input: UpdateEntityInput,
   meta: { ipAddress: string | null },
 ): Promise<SafeBusinessEntity> {
-  const org = requireOrgRole(ctx, ["Owner", "General manager"]);
+  const org = requireOrgPermission(ctx, "entities:write");
   const existing = await findBusinessEntityInOrg(org.id, entityId);
   if (!existing) {
     throw new NotFoundError("Business entity not found.");
