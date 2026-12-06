@@ -10,8 +10,18 @@ export const AVAIL_OPTIONS: { key: AvailabilityStatus; label: string }[] = [
 ];
 
 /** Segmented Available / Limited / Unavailable control (aria-pressed buttons). */
-export function SegmentedAvailability({ name, value, onPick, big }: {
-  name: string; value: AvailabilityStatus | null; onPick: (s: AvailabilityStatus) => void; big?: boolean;
+export function SegmentedAvailability({
+  name,
+  value,
+  onPick,
+  big,
+  disabled,
+}: {
+  name: string;
+  value: AvailabilityStatus | null;
+  onPick: (s: AvailabilityStatus) => void;
+  big?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <div
@@ -26,6 +36,7 @@ export function SegmentedAvailability({ name, value, onPick, big }: {
           className={big ? "big" : "seg"}
           data-state={value === o.key ? o.key : undefined}
           aria-pressed={value === o.key}
+          disabled={disabled}
           onClick={() => onPick(o.key)}
         >
           {o.label}

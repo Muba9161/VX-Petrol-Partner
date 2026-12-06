@@ -1,18 +1,108 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { Freshness, SegmentedAvailability } from "@/components/ui/FuelControl";
 import { Icon } from "@/components/ui/Icon";
-import { EmptyState, Skeleton } from "@/components/ui/States";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
 import { FUEL_NAMES } from "@/data/outlets";
 import { useActiveOutlet } from "@/hooks/useActiveOutlet";
-import { useSimulatedLoad } from "@/hooks/useSimulatedLoad";
-import { minutesSince } from "@/state/selectors";
+import {
+  confirmAllAvailabilityApi,
+  getOutletAvailabilityApi,
+  updateOutletAvailabilityApi,
+  type OutletAvailabilityDto,
+} from "@/lib/api/availability.api";
+import { ApiClientError } from "@/lib/api/client";
+import type { AvailabilityStatus, FuelId } from "@/types/domain";
 
 export default function AvailabilityScreen() {
-  const { state, dispatch, hasOutlet, outlet, toast } = useActiveOutlet();
-  const loading = useSimulatedLoad(250);
-  const avail = hasOutlet ? (state.availability[outlet.id] ?? {}) : {};
-  const actorName = state.authUser?.name ?? "Staff";
+  const { hasOutlet, outlet, toast } = useActiveOutlet();
+  const [data, setData] = useState<OutletAvailabilityDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busyFuel, setBusyFuel] = useState<FuelId | null>(null);
+  const [confirmingAll, setConfirmingAll] = useState(false);
+
+  const loadAvailability = useCallback(async (outletId: string) => {
+    const res = await getOutletAvailabilityApi(outletId);
+    setData(res);
+  }, []);
+
+  useEffect(() => {
+    if (!hasOutlet || !outlet.id) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      if (!active) return;
+      setLoading(true);
+      setError(null);
+      loadAvailability(outlet.id)
+        .catch((err) => {
+          if (active) {
+            setError(err instanceof ApiClientError ? err.message : "Could not load availability.");
+          }
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [hasOutlet, outlet.id, loadAvailability]);
+
+  const refresh = () => {
+    if (!outlet.id) return;
+    setLoading(true);
+    setError(null);
+    loadAvailability(outlet.id)
+      .catch((err) => {
+        setError(err instanceof ApiClientError ? err.message : "Could not load availability.");
+      })
+      .finally(() => setLoading(false));
+  };
+
+  const handlePick = async (fuel: FuelId, status: AvailabilityStatus) => {
+    if (!outlet.id) return;
+    setBusyFuel(fuel);
+    try {
+      const updated = await updateOutletAvailabilityApi(outlet.id, {
+        fuelCode: fuel,
+        state: status,
+        source: "attendant_app",
+      });
+      setData(updated);
+      toast(`${FUEL_NAMES[fuel] ?? fuel} set to ${status}`, "Saved just now · visible to your manager");
+    } catch (err) {
+      toast(
+        "Update failed",
+        err instanceof ApiClientError ? err.message : "Could not save availability.",
+        "bad",
+      );
+    } finally {
+      setBusyFuel(null);
+    }
+  };
+
+  const handleConfirmAll = async () => {
+    if (!outlet.id) return;
+    setConfirmingAll(true);
+    try {
+      const updated = await confirmAllAvailabilityApi(outlet.id, "attendant_app");
+      setData(updated);
+      toast("All known fuels confirmed", "Saved just now · visible to your manager");
+    } catch (err) {
+      toast(
+        "Could not confirm all",
+        err instanceof ApiClientError ? err.message : "Set at least one fuel first.",
+        "bad",
+      );
+    } finally {
+      setConfirmingAll(false);
+    }
+  };
+
+  const hasKnownFuel = (data?.fuels ?? []).some((f) => f.state !== "unknown");
 
   return (
     <>
@@ -30,13 +120,15 @@ export default function AvailabilityScreen() {
         <EmptyState icon="pump" kicker="No outlet" text="No outlet is assigned to your account yet." />
       ) : loading ? (
         <Skeleton rows={3} height={116} />
+      ) : error || !data ? (
+        <ErrorState text={error ?? "Could not load availability."} onRetry={refresh} />
       ) : (
         <>
-          {outlet.fuels.map((fuel, i) => (
+          {data.fuels.map((item, i) => (
             <section
-              key={fuel}
+              key={item.fuelCode}
               className="glass rise"
-              aria-label={FUEL_NAMES[fuel]}
+              aria-label={FUEL_NAMES[item.fuelCode] ?? item.fuelCode}
               style={{
                 display: "flex",
                 flexDirection: "column",
@@ -48,18 +140,16 @@ export default function AvailabilityScreen() {
             >
               <div className="wrap" style={{ alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                 <span style={{ font: "600 20px/1 var(--font-display)", letterSpacing: "-.01em", color: "var(--strong)" }}>
-                  {FUEL_NAMES[fuel]}
+                  {FUEL_NAMES[item.fuelCode] ?? item.fuelCode}
                 </span>
-                <Freshness short minutes={minutesSince(avail[fuel], state.clock)} />
+                <Freshness short minutes={item.ageMinutes} />
               </div>
               <SegmentedAvailability
                 big
-                name={FUEL_NAMES[fuel]}
-                value={avail[fuel]?.status ?? null}
-                onPick={(status) => {
-                  dispatch({ type: "setFuel", outletId: outlet.id, fuel, status, by: actorName });
-                  toast(`${FUEL_NAMES[fuel]} set to ${status}`, "Saved just now · visible to your manager");
-                }}
+                name={FUEL_NAMES[item.fuelCode] ?? item.fuelCode}
+                value={item.state === "unknown" ? null : item.state}
+                disabled={confirmingAll || busyFuel === item.fuelCode}
+                onPick={(status) => handlePick(item.fuelCode, status)}
               />
             </section>
           ))}
@@ -67,13 +157,11 @@ export default function AvailabilityScreen() {
             type="button"
             className="cta rise"
             style={{ animationDelay: ".3s" }}
-            onClick={() => {
-              dispatch({ type: "confirmAll", outletId: outlet.id, by: actorName });
-              toast("All known fuels confirmed", "Saved just now · visible to your manager");
-            }}
+            disabled={confirmingAll || busyFuel !== null || !hasKnownFuel}
+            onClick={handleConfirmAll}
           >
             <Icon name="check" size={18} />
-            Nothing changed — confirm all
+            {confirmingAll ? "Confirming…" : "Nothing changed — confirm all"}
           </button>
         </>
       )}

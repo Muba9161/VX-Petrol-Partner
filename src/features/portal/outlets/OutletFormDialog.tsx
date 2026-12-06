@@ -14,7 +14,14 @@ import { createEntityApi, createOutletApi, updateOutletApi } from "@/lib/api/por
 import { useApp } from "@/state/AppStore";
 import type { EntityType, FuelId, Outlet } from "@/types/domain";
 
-const FUELS: FuelId[] = ["petrol", "diesel", "cng"];
+const FUELS: FuelId[] = [
+  "petrol",
+  "diesel",
+  "cng",
+  "ev",
+  "premium_petrol",
+  "premium_diesel",
+];
 const OMC_OPTIONS = ["IOCL", "BPCL", "HPCL", "Nayara", "Jio-bp", "Shell", "Other"] as const;
 const ENTITY_TYPE_LABELS: Record<EntityType, string> = {
   proprietorship: "Sole proprietorship",
