@@ -124,7 +124,7 @@ export async function createSubscriptionAndInvoiceTx(params: {
   return db.transaction(async (tx) => {
     const year = params.periodStart.getUTCFullYear();
     const prefix = `VX-INV-${year}-`;
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${prefix}))`);
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(cast(${prefix} as text)))`);
 
     const [latest] = await tx
       .select({ invoiceNumber: invoices.invoiceNumber })

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  getPaymentGatewayAdapter,
+  isRealCashfreeCredential,
+} from "@/server/billing/gateway.adapter";
+import { resetServerEnvCache } from "@/server/config/env";
+import {
   calculateInvoiceBreakdown,
   FOUNDING_DISCOUNT_PAISE,
   FOUNDING_OUTLET_PAISE,
@@ -70,5 +75,32 @@ describe("billing pricing & exact integer GST math", () => {
     expect(resolveBuyerGstStateCode({ gstin: null, outletState: "Uttar Pradesh" })).toBe("09");
     expect(resolveBuyerGstStateCode({ gstin: null, outletState: "Maharashtra" })).toBe("27");
     expect(resolveBuyerGstStateCode({ gstin: null, outletState: null })).toBeNull();
+  });
+
+  it("falls back to MockBillingAdapter for placeholder or missing Cashfree keys", () => {
+    expect(isRealCashfreeCredential(undefined)).toBe(false);
+    expect(isRealCashfreeCredential("")).toBe(false);
+    expect(isRealCashfreeCredential("replace-with-client-id")).toBe(false);
+    expect(isRealCashfreeCredential("your-cashfree-key")).toBe(false);
+    expect(isRealCashfreeCredential("sandbox-placeholder")).toBe(false);
+    expect(isRealCashfreeCredential("CF12345REALKEY")).toBe(true);
+
+    const prevId = process.env.CASHFREE_CLIENT_ID;
+    const prevSecret = process.env.CASHFREE_CLIENT_SECRET;
+    process.env.DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/test";
+    process.env.REDIS_URL = "redis://localhost:6379";
+    process.env.JWT_SECRET = "test-jwt-secret-key-at-least-32-chars-long";
+    process.env.OTP_PEPPER = "test-otp-pepper-at-least-16-chars";
+    process.env.CASHFREE_CLIENT_ID = "sandbox-placeholder-id";
+    process.env.CASHFREE_CLIENT_SECRET = "sandbox-placeholder-sec";
+    resetServerEnvCache();
+
+    expect(getPaymentGatewayAdapter().provider).toBe("mock");
+
+    if (prevId === undefined) delete process.env.CASHFREE_CLIENT_ID;
+    else process.env.CASHFREE_CLIENT_ID = prevId;
+    if (prevSecret === undefined) delete process.env.CASHFREE_CLIENT_SECRET;
+    else process.env.CASHFREE_CLIENT_SECRET = prevSecret;
+    resetServerEnvCache();
   });
 });

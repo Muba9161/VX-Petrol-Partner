@@ -163,6 +163,15 @@ export class CashfreeBillingAdapter implements PaymentGatewayAdapter {
 
 let customGatewayAdapter: PaymentGatewayAdapter | null = null;
 
+const PLACEHOLDER_CREDENTIAL_RE = /^(replace-with-|your-|placeholder|sandbox|mock|dummy|changeme)/i;
+
+export function isRealCashfreeCredential(value: string | undefined): value is string {
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return !PLACEHOLDER_CREDENTIAL_RE.test(trimmed);
+}
+
 export function setPaymentGatewayAdapter(adapter: PaymentGatewayAdapter | null): void {
   customGatewayAdapter = adapter;
 }
@@ -171,7 +180,10 @@ export function getPaymentGatewayAdapter(): PaymentGatewayAdapter {
   if (customGatewayAdapter) return customGatewayAdapter;
   try {
     const env = getServerEnv();
-    if (env.CASHFREE_CLIENT_ID && env.CASHFREE_CLIENT_SECRET) {
+    if (
+      isRealCashfreeCredential(env.CASHFREE_CLIENT_ID) &&
+      isRealCashfreeCredential(env.CASHFREE_CLIENT_SECRET)
+    ) {
       return new CashfreeBillingAdapter({
         clientId: env.CASHFREE_CLIENT_ID,
         clientSecret: env.CASHFREE_CLIENT_SECRET,
