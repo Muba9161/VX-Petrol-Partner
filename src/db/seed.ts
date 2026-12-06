@@ -1,0 +1,316 @@
+import { and, eq, isNull } from "drizzle-orm";
+import { closeDbPool, getDb } from "./index";
+import {
+  businessEntities,
+  organizations,
+  outletMemberships,
+  outlets,
+  staffInvites,
+  users,
+} from "./schema";
+import type { EntityType, MembershipRole, SystemRole } from "./schema/enums";
+import { encryptPan, hashPan, hashPassword, hashToken, maskPan } from "@/server/lib/crypto";
+import type { FuelId } from "@/types/domain";
+
+async function upsertUser(params: {
+  name: string;
+  email: string | null;
+  mobile: string;
+  passwordPlain: string;
+  systemRole: SystemRole;
+}) {
+  const db = getDb();
+  const [existing] = await db.select().from(users).where(eq(users.mobile, params.mobile)).limit(1);
+  if (existing) return existing;
+
+  const passwordHash = await hashPassword(params.passwordPlain);
+  const now = new Date();
+  const [created] = await db
+    .insert(users)
+    .values({
+      name: params.name,
+      email: params.email,
+      mobile: params.mobile,
+      passwordHash,
+      systemRole: params.systemRole,
+      emailVerifiedAt: params.email ? now : null,
+      mobileVerifiedAt: now,
+      status: "active",
+    })
+    .returning();
+  return created!;
+}
+
+async function ensureMembership(params: {
+  organizationId: string;
+  userId: string;
+  outletId: string | null;
+  role: MembershipRole;
+}) {
+  const db = getDb();
+  const condition = params.outletId
+    ? and(
+        eq(outletMemberships.organizationId, params.organizationId),
+        eq(outletMemberships.userId, params.userId),
+        eq(outletMemberships.outletId, params.outletId),
+      )
+    : and(
+        eq(outletMemberships.organizationId, params.organizationId),
+        eq(outletMemberships.userId, params.userId),
+        isNull(outletMemberships.outletId),
+      );
+
+  const [existing] = await db.select().from(outletMemberships).where(condition).limit(1);
+  if (existing) return existing;
+
+  const [created] = await db
+    .insert(outletMemberships)
+    .values({
+      organizationId: params.organizationId,
+      userId: params.userId,
+      outletId: params.outletId,
+      role: params.role,
+      status: "active",
+    })
+    .returning();
+  return created!;
+}
+
+async function ensureOutlet(params: {
+  organizationId: string;
+  businessEntityId: string;
+  name: string;
+  label: string;
+  omcBrand: string;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
+  latitude: number;
+  longitude: number;
+  hours: string;
+  fuels: FuelId[];
+  saarthiVisibilityEnabled: boolean;
+  verificationStatus: "unverified" | "in_review" | "verified" | "action_required";
+}) {
+  const db = getDb();
+  const [existing] = await db
+    .select()
+    .from(outlets)
+    .where(and(eq(outlets.organizationId, params.organizationId), eq(outlets.label, params.label)))
+    .limit(1);
+  if (existing) return existing;
+
+  const [created] = await db
+    .insert(outlets)
+    .values({
+      organizationId: params.organizationId,
+      businessEntityId: params.businessEntityId,
+      name: params.name,
+      label: params.label,
+      omcBrand: params.omcBrand,
+      address: params.address,
+      city: params.city,
+      state: params.state,
+      pincode: params.pincode,
+      latitude: params.latitude,
+      longitude: params.longitude,
+      hours: params.hours,
+      fuels: params.fuels,
+      facilities: ["Air & Water", "UPI Payments", "Restroom"],
+      isOpen: true,
+      saarthiVisibilityEnabled: params.saarthiVisibilityEnabled,
+      verificationStatus: params.verificationStatus,
+    })
+    .returning();
+  return created!;
+}
+
+export async function runSeed(): Promise<void> {
+  const db = getDb();
+
+  await upsertUser({
+    name: "VorldX Admin",
+    email: "admin@vorldx.in",
+    mobile: "+919000000001",
+    passwordPlain: "VorldxAdmin@2026",
+    systemRole: "VORLDX_ADMIN",
+  });
+
+  await upsertUser({
+    name: "Compliance Reviewer",
+    email: "reviewer@vorldx.in",
+    mobile: "+919000000002",
+    passwordPlain: "VorldxReview@2026",
+    systemRole: "COMPLIANCE_REVIEWER",
+  });
+
+  const owner = await upsertUser({
+    name: "Arjun R.",
+    email: "arjun@petrolpartner.in",
+    mobile: "+919811011223",
+    passwordPlain: "OwnerDemo@2026",
+    systemRole: "USER",
+  });
+
+  let [org] = await db
+    .select()
+    .from(organizations)
+    .where(eq(organizations.ownerUserId, owner.id))
+    .limit(1);
+
+  if (!org) {
+    [org] = await db
+      .insert(organizations)
+      .values({
+        ownerUserId: owner.id,
+        name: "Arjun Fuels Pvt. Ltd.",
+        status: "active",
+        foundingOfferClaimed: true,
+      })
+      .returning();
+  }
+
+  await ensureMembership({
+    organizationId: org!.id,
+    userId: owner.id,
+    outletId: null,
+    role: "Owner",
+  });
+
+  const demoPan = "AABCA1234F";
+  const panH = hashPan(demoPan);
+  let [entity] = await db
+    .select()
+    .from(businessEntities)
+    .where(and(eq(businessEntities.organizationId, org!.id), eq(businessEntities.panHash, panH)))
+    .limit(1);
+
+  if (!entity) {
+    [entity] = await db
+      .insert(businessEntities)
+      .values({
+        organizationId: org!.id,
+        legalName: "Arjun Fuels Private Limited",
+        entityType: "pvt_ltd" satisfies EntityType,
+        panEncrypted: encryptPan(demoPan),
+        panMasked: maskPan(demoPan),
+        panHash: panH,
+        gstin: "06AABCA1234F1Z5",
+      })
+      .returning();
+  }
+
+  const highway = await ensureOutlet({
+    organizationId: org!.id,
+    businessEntityId: entity!.id,
+    name: "Highway Outlet · NH-48, Gurugram",
+    label: "Highway Outlet",
+    omcBrand: "IOCL",
+    address: "NH-48, Sector 37, Gurugram, Haryana 122001",
+    city: "Gurugram",
+    state: "Haryana",
+    pincode: "122001",
+    latitude: 28.4421,
+    longitude: 77.0185,
+    hours: "Open · 24 hours",
+    fuels: ["petrol", "diesel"],
+    saarthiVisibilityEnabled: true,
+    verificationStatus: "verified",
+  });
+
+  const city = await ensureOutlet({
+    organizationId: org!.id,
+    businessEntityId: entity!.id,
+    name: "City Outlet · Pune",
+    label: "City Outlet",
+    omcBrand: "BPCL",
+    address: "Baner Road, Pune, Maharashtra 411045",
+    city: "Pune",
+    state: "Maharashtra",
+    pincode: "411045",
+    latitude: 18.559,
+    longitude: 73.7868,
+    hours: "Open · 6 am – 11 pm",
+    fuels: ["petrol", "diesel", "cng"],
+    saarthiVisibilityEnabled: true,
+    verificationStatus: "in_review",
+  });
+
+  const suresh = await upsertUser({
+    name: "Suresh P.",
+    email: null,
+    mobile: "+919811033445",
+    passwordPlain: "StaffDemo@2026",
+    systemRole: "USER",
+  });
+  await ensureMembership({
+    organizationId: org!.id,
+    userId: suresh.id,
+    outletId: highway.id,
+    role: "Outlet manager",
+  });
+
+  const vikram = await upsertUser({
+    name: "Vikram J.",
+    email: null,
+    mobile: "+919822044556",
+    passwordPlain: "StaffDemo@2026",
+    systemRole: "USER",
+  });
+  await ensureMembership({
+    organizationId: org!.id,
+    userId: vikram.id,
+    outletId: city.id,
+    role: "Fuel attendant",
+  });
+
+  const anita = await upsertUser({
+    name: "Anita M.",
+    email: null,
+    mobile: "+919822077889",
+    passwordPlain: "StaffDemo@2026",
+    systemRole: "USER",
+  });
+  await ensureMembership({
+    organizationId: org!.id,
+    userId: anita.id,
+    outletId: city.id,
+    role: "Supervisor",
+  });
+
+  const demoInviteToken = "demo-invite-rohit-2026";
+  const demoInviteHash = hashToken(demoInviteToken);
+  const [existingInvite] = await db
+    .select()
+    .from(staffInvites)
+    .where(eq(staffInvites.tokenHash, demoInviteHash))
+    .limit(1);
+
+  if (!existingInvite) {
+    await db.insert(staffInvites).values({
+      organizationId: org!.id,
+      outletId: city.id,
+      name: "Rohit V.",
+      mobile: "+919822099112",
+      role: "Fuel attendant",
+      tokenHash: demoInviteHash,
+      invitedByUserId: owner.id,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    });
+  }
+}
+
+if (require.main === module) {
+  runSeed()
+    .then(async () => {
+      console.log("[seed] VX-Petrol-Partner demo data seeded successfully.");
+      await closeDbPool();
+      process.exit(0);
+    })
+    .catch(async (err) => {
+      console.error("[seed] Failed:", err);
+      await closeDbPool();
+      process.exit(1);
+    });
+}
