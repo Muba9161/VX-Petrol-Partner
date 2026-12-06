@@ -1,6 +1,7 @@
 import { relations } from "drizzle-orm";
 import { auditLogs } from "./audit";
 import { sessions, users } from "./auth";
+import { documentReviews, documentVersions, outletDocuments } from "./documents";
 import {
   businessEntities,
   organizations,
@@ -12,6 +13,7 @@ import {
 export * from "./enums";
 export * from "./auth";
 export * from "./tenants";
+export * from "./documents";
 export * from "./audit";
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -82,4 +84,48 @@ export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
     references: [organizations.id],
   }),
   actor: one(users, { fields: [auditLogs.actorUserId], references: [users.id] }),
+}));
+
+export const outletDocumentsRelations = relations(outletDocuments, ({ one, many }) => ({
+  organization: one(organizations, {
+    fields: [outletDocuments.organizationId],
+    references: [organizations.id],
+  }),
+  businessEntity: one(businessEntities, {
+    fields: [outletDocuments.businessEntityId],
+    references: [businessEntities.id],
+  }),
+  outlet: one(outlets, {
+    fields: [outletDocuments.outletId],
+    references: [outlets.id],
+  }),
+  versions: many(documentVersions),
+  reviews: many(documentReviews),
+}));
+
+export const documentVersionsRelations = relations(documentVersions, ({ one, many }) => ({
+  document: one(outletDocuments, {
+    fields: [documentVersions.documentId],
+    references: [outletDocuments.id],
+  }),
+  uploadedBy: one(users, {
+    fields: [documentVersions.uploadedByUserId],
+    references: [users.id],
+  }),
+  reviews: many(documentReviews),
+}));
+
+export const documentReviewsRelations = relations(documentReviews, ({ one }) => ({
+  document: one(outletDocuments, {
+    fields: [documentReviews.documentId],
+    references: [outletDocuments.id],
+  }),
+  version: one(documentVersions, {
+    fields: [documentReviews.versionId],
+    references: [documentVersions.id],
+  }),
+  reviewer: one(users, {
+    fields: [documentReviews.reviewerUserId],
+    references: [users.id],
+  }),
 }));

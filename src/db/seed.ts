@@ -9,6 +9,7 @@ import {
   users,
 } from "./schema";
 import type { EntityType, MembershipRole, SystemRole } from "./schema/enums";
+import { syncChecklistForOutlet } from "@/server/documents/document.service";
 import { encryptPan, hashPan, hashPassword, hashToken, maskPan } from "@/server/lib/crypto";
 import type { FuelId } from "@/types/domain";
 
@@ -236,6 +237,25 @@ export async function runSeed(): Promise<void> {
     saarthiVisibilityEnabled: true,
     verificationStatus: "in_review",
   });
+
+  await Promise.all([
+    syncChecklistForOutlet({
+      organizationId: org!.id,
+      businessEntityId: entity!.id,
+      outletId: highway.id,
+      entityType: entity!.entityType,
+      omcBrand: highway.omcBrand,
+      hasGstin: Boolean(entity!.gstin),
+    }),
+    syncChecklistForOutlet({
+      organizationId: org!.id,
+      businessEntityId: entity!.id,
+      outletId: city.id,
+      entityType: entity!.entityType,
+      omcBrand: city.omcBrand,
+      hasGstin: Boolean(entity!.gstin),
+    }),
+  ]);
 
   const suresh = await upsertUser({
     name: "Suresh P.",
