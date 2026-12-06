@@ -1,5 +1,78 @@
-import type { BusinessEntity, EntityType, FuelId, VerificationStatus } from "@/types/domain";
+import type {
+  BusinessEntity,
+  DocStatus,
+  EntityType,
+  FuelId,
+  VerificationStatus,
+} from "@/types/domain";
 import { apiFetch } from "./client";
+
+export interface MismatchFlagDto {
+  field: "pan" | "gstin" | "legalName" | "address" | "pincode";
+  severity: "warning" | "critical";
+  expectedMasked: string;
+  extractedMasked: string;
+  message: string;
+}
+
+export interface ApiDocumentVersionDto {
+  id: string;
+  versionNumber: number;
+  originalFilename: string;
+  mimeType: string;
+  byteSize: number;
+  sha256Checksum: string;
+  ocrConfidence: number | null;
+  ocrExtractedJson: Record<string, unknown> | null;
+  mismatchFlags: MismatchFlagDto[];
+  createdAt: string;
+}
+
+export interface ApiDocumentReviewDto {
+  id: string;
+  versionId: string;
+  decision: "approved" | "rejected" | "resubmission_requested" | "escalated";
+  notes: string | null;
+  reviewerName: string;
+  createdAt: string;
+}
+
+export interface ApiDocumentDto {
+  id: string;
+  organizationId: string;
+  businessEntityId: string;
+  outletId: string;
+  docCode: string;
+  title: string;
+  category: string;
+  requirementLevel: "mandatory" | "conditional" | "optional";
+  status: DocStatus;
+  needsReviewer: boolean;
+  activeVersionId: string | null;
+  expiresAt: string | null;
+  rejectionReason: string | null;
+  versionCount: number;
+  activeVersion: ApiDocumentVersionDto | null;
+  updatedAt: string;
+}
+
+export interface ApiDocumentDetailDto {
+  document: {
+    id: string;
+    outletId: string;
+    docCode: string;
+    title: string;
+    category: string;
+    requirementLevel: "mandatory" | "conditional" | "optional";
+    status: DocStatus;
+    needsReviewer: boolean;
+    activeVersionId: string | null;
+    expiresAt: string | null;
+    rejectionReason: string | null;
+  };
+  versions: ApiDocumentVersionDto[];
+  reviews: ApiDocumentReviewDto[];
+}
 
 export interface ApiOutletDto {
   id: string;
@@ -90,4 +163,73 @@ export function updateOutletApi(
     method: "PATCH",
     body: JSON.stringify(input),
   });
+}
+
+export function listOutletDocumentsApi(outletId: string) {
+  return apiFetch<ApiDocumentDto[]>(
+    `/api/v1/outlets/${encodeURIComponent(outletId)}/documents`,
+  );
+}
+
+export function getOutletDocumentDetailApi(outletId: string, docId: string) {
+  return apiFetch<ApiDocumentDetailDto>(
+    `/api/v1/outlets/${encodeURIComponent(outletId)}/documents/${encodeURIComponent(docId)}`,
+  );
+}
+
+export function requestDocumentUploadUrlApi(
+  outletId: string,
+  docId: string,
+  input: { filename: string; mimeType: "application/pdf" | "image/jpeg" | "image/png"; byteSize: number },
+) {
+  return apiFetch<{
+    uploadUrl: string;
+    storageKey: string;
+    expectedVersion: number;
+    expiresInSeconds: number;
+  }>(
+    `/api/v1/outlets/${encodeURIComponent(outletId)}/documents/${encodeURIComponent(docId)}/upload-url`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function confirmDocumentUploadApi(
+  outletId: string,
+  docId: string,
+  input: {
+    storageKey: string;
+    filename: string;
+    mimeType: "application/pdf" | "image/jpeg" | "image/png";
+    expiresAt?: string | null;
+  },
+) {
+  return apiFetch<{
+    document: {
+      id: string;
+      status: DocStatus;
+      activeVersionId: string | null;
+      expiresAt: string | null;
+      outletVerificationStatus: VerificationStatus;
+    };
+    version: ApiDocumentVersionDto;
+  }>(
+    `/api/v1/outlets/${encodeURIComponent(outletId)}/documents/${encodeURIComponent(docId)}/confirm-upload`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function getDocumentDownloadUrlApi(docId: string, versionId?: string) {
+  const qs = versionId ? `?versionId=${encodeURIComponent(versionId)}` : "";
+  return apiFetch<{
+    downloadUrl: string;
+    expiresInSeconds: number;
+    filename: string;
+    versionNumber: number;
+  }>(`/api/v1/documents/${encodeURIComponent(docId)}/download-url${qs}`);
 }

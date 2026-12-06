@@ -13,8 +13,9 @@ import {
   type AdminOutletRow,
 } from "@/lib/api/admin.api";
 import { ApiClientError } from "@/lib/api/client";
+import { ReviewQueue } from "./ReviewQueue";
 
-type DirectoryTab = "organizations" | "outlets";
+type DirectoryTab = "organizations" | "outlets" | "reviews";
 
 const VERIFICATION_LABEL: Record<AdminOutletRow["verificationStatus"], { label: string; tone: "t" | "a" | "r" | "s" }> = {
   verified: { label: "Verified", tone: "t" },
@@ -50,6 +51,7 @@ export function AdminDirectory() {
   }, [searchInput]);
 
   const fetchDirectory = useCallback(async () => {
+    if (tab === "reviews") return;
     if (tab === "organizations") {
       const res = await listAdminOrganizationsApi({ q: query, page, limit: 20 });
       setOrgs({ items: res.items, total: res.total, limit: res.limit });
@@ -60,6 +62,7 @@ export function AdminDirectory() {
   }, [tab, query, page]);
 
   useEffect(() => {
+    if (tab === "reviews") return;
     let active = true;
     const start = setTimeout(() => {
       if (!active) return;
@@ -79,7 +82,7 @@ export function AdminDirectory() {
       active = false;
       clearTimeout(start);
     };
-  }, [fetchDirectory]);
+  }, [tab, fetchDirectory]);
 
   const loadData = () => {
     setLoading(true);
@@ -110,26 +113,31 @@ export function AdminDirectory() {
           tabs={[
             { id: "organizations", label: "Organizations" },
             { id: "outlets", label: "Outlets" },
+            { id: "reviews", label: "Compliance queue" },
           ]}
         />
-        <div className="search grow" style={{ maxWidth: 420 }}>
-          <Icon name="search" size={18} />
-          <input
-            className="input"
-            type="search"
-            placeholder={
-              tab === "organizations"
-                ? "Search organization, owner name, email or mobile"
-                : "Search outlet, city, state, pincode or OMC"
-            }
-            aria-label="Search directory"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-        </div>
+        {tab !== "reviews" ? (
+          <div className="search grow" style={{ maxWidth: 420 }}>
+            <Icon name="search" size={18} />
+            <input
+              className="input"
+              type="search"
+              placeholder={
+                tab === "organizations"
+                  ? "Search organization, owner name, email or mobile"
+                  : "Search outlet, city, state, pincode or OMC"
+              }
+              aria-label="Search directory"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+          </div>
+        ) : null}
       </div>
 
-      {loading ? (
+      {tab === "reviews" ? (
+        <ReviewQueue />
+      ) : loading ? (
         <Skeleton rows={4} height={52} />
       ) : error ? (
         <ErrorState text={error} onRetry={loadData} />
@@ -254,7 +262,7 @@ export function AdminDirectory() {
         </div>
       )}
 
-      {totalPages > 1 ? (
+      {tab !== "reviews" && totalPages > 1 ? (
         <div className="wrap" style={{ justifyContent: "space-between", alignItems: "center" }}>
           <span className="meta">
             Page {page} of {totalPages} · {currentTotal} total

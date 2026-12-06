@@ -82,7 +82,18 @@ export interface AvailabilityLogItem {
   clock: number;
 }
 
-export type DocStatus = "verified" | "manual" | "processing" | "resubmit" | "rejected" | "expired" | "missing";
+export type DocStatus =
+  | "verified"
+  | "manual"
+  | "manual_review"
+  | "uploaded"
+  | "processing"
+  | "registry_matched"
+  | "partially_verified"
+  | "resubmit"
+  | "rejected"
+  | "expired"
+  | "missing";
 export const DOC_STAGES = ["Uploaded", "OCR read", "Registry match", "Reviewer", "Verified"] as const;
 export interface OutletDocument {
   id: string;

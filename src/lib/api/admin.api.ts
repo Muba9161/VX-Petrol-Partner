@@ -1,5 +1,6 @@
-import type { EntityType, VerificationStatus } from "@/types/domain";
+import type { DocStatus, EntityType, VerificationStatus } from "@/types/domain";
 import { apiFetch } from "./client";
+import type { ApiDocumentVersionDto } from "./portal.api";
 
 export interface AdminOrgRow {
   id: string;
@@ -55,4 +56,65 @@ export function listAdminOutletsApi(params: { q: string; page: number; limit?: n
     limit: String(params.limit ?? 20),
   });
   return apiFetch<PaginatedResult<AdminOutletRow>>(`/api/v1/admin/outlets?${qs.toString()}`);
+}
+
+export interface AdminReviewRow {
+  documentId: string;
+  docCode: string;
+  title: string;
+  category: string;
+  requirementLevel: "mandatory" | "conditional" | "optional";
+  status: DocStatus;
+  needsReviewer: boolean;
+  expiresAt: string | null;
+  rejectionReason: string | null;
+  updatedAt: string;
+  outletId: string;
+  outletName: string;
+  outletCity: string;
+  omcBrand: string;
+  organizationId: string;
+  organizationName: string;
+  entityLegalName: string;
+  entityType: EntityType;
+  entityPanMasked: string;
+  activeVersion: ApiDocumentVersionDto | null;
+}
+
+export function listAdminReviewsApi(params: {
+  q: string;
+  status: string;
+  page: number;
+  limit?: number;
+}) {
+  const qs = new URLSearchParams({
+    q: params.q,
+    status: params.status,
+    page: String(params.page),
+    limit: String(params.limit ?? 20),
+  });
+  return apiFetch<PaginatedResult<AdminReviewRow>>(`/api/v1/admin/reviews?${qs.toString()}`);
+}
+
+export function decideAdminReviewApi(
+  docId: string,
+  input: {
+    decision: "approved" | "rejected" | "resubmission_requested" | "escalated";
+    notes?: string | null;
+    expiresAt?: string | null;
+  },
+) {
+  return apiFetch<{
+    review: { id: string; decision: string; notes: string | null; createdAt: string };
+    document: {
+      id: string;
+      status: DocStatus;
+      rejectionReason: string | null;
+      expiresAt: string | null;
+      outletVerificationStatus: VerificationStatus;
+    };
+  }>(`/api/v1/admin/reviews/${encodeURIComponent(docId)}/decide`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }
