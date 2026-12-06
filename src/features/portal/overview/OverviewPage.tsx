@@ -21,9 +21,10 @@ import {
   type FuelAvailabilityItemDto,
   type OutletSaarthiStatusDto,
 } from "@/lib/api/availability.api";
+import { getBillingSummaryApi, type BillingSummaryDto } from "@/lib/api/billing.api";
 import { ApiClientError } from "@/lib/api/client";
 import { updateOutletApi } from "@/lib/api/portal.api";
-import { greeting } from "@/lib/format";
+import { greeting, inr } from "@/lib/format";
 import type { AvailabilityStatus, FuelId, OutletDocument, TicketStatus } from "@/types/domain";
 import { PortalPage } from "../PortalPage";
 import { ConditionList } from "../shared/ConditionList";
@@ -49,6 +50,7 @@ export default function OverviewPage() {
     undefined,
   );
   const [saarthiStatus, setSaarthiStatus] = useState<OutletSaarthiStatusDto | null>(null);
+  const [billingSummary, setBillingSummary] = useState<BillingSummaryDto | null>(null);
   const [busyFuel, setBusyFuel] = useState<FuelId | null>(null);
   const [confirmingAll, setConfirmingAll] = useState(false);
 
@@ -61,12 +63,14 @@ export default function OverviewPage() {
   }, []);
 
   const loadLiveCards = useCallback(async (outletId: string) => {
-    const [availRes, saarthiRes] = await Promise.all([
+    const [availRes, saarthiRes, billingRes] = await Promise.all([
       getOutletAvailabilityApi(outletId).catch(() => null),
       getSaarthiStatusApi(outletId).catch(() => null),
+      getBillingSummaryApi().catch(() => null),
     ]);
     if (availRes) setAvailabilityFuels(availRes.fuels);
     if (saarthiRes) setSaarthiStatus(saarthiRes);
+    if (billingRes) setBillingSummary(billingRes);
   }, []);
 
   useEffect(() => {
@@ -97,6 +101,10 @@ export default function OverviewPage() {
 
   const firstName = state.authUser?.name.split(/\s+/)[0] ?? "Owner";
   const hasKnownFuel = (availabilityFuels ?? []).some((f) => f.state !== "unknown");
+  const dueBillingInvoices = (billingSummary?.invoices ?? []).filter(
+    (inv) => inv.status === "issued" || inv.status === "draft",
+  );
+  const dueBillingPaise = dueBillingInvoices.reduce((acc, inv) => acc + inv.totalPaise, 0);
 
   const handlePickFuel = async (fuel: FuelId, status: AvailabilityStatus) => {
     if (!outlet.id) return;
@@ -150,6 +158,19 @@ export default function OverviewPage() {
           : `${outlet.label} needs ${remaining} more ${remaining === 1 ? "condition" : "conditions"} before it can go live on Saarthi.`
       }
     >
+      {billingSummary &&
+      (dueBillingInvoices.length > 0 || billingSummary.subscription?.status !== "active") ? (
+        <div className="banner banner-a" role="status" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+          <span>
+            {dueBillingInvoices.length > 0
+              ? `Billing notice: ${inr(dueBillingPaise)} due across ${dueBillingInvoices.length} ${dueBillingInvoices.length === 1 ? "invoice" : "invoices"}.`
+              : "Subscription inactive — activate your plan to enable Saarthi listing."}
+          </span>
+          <Link href="/portal/billing" className="btn btn-ghost btn-sm">
+            Open billing
+          </Link>
+        </div>
+      ) : null}
       <div className="bento">
         <article className="glass lift tile span-3 rise" style={{ animationDelay: ".05s" }}>
           <div className="wrap" style={{ alignItems: "center", justifyContent: "space-between", gap: 12 }}>
