@@ -1,13 +1,16 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { closeDbPool, getDb } from "./index";
 import {
+  availabilityLogs,
   businessEntities,
   leaveRequests,
   maintenanceTickets,
   organizations,
   outletEquipment,
+  outletFuelAvailability,
   outletMemberships,
   outlets,
+  saarthiSyncLogs,
   staffInvites,
   staffShifts,
   users,
@@ -415,6 +418,116 @@ export async function runSeed(): Promise<void> {
       reason: "Family ceremony",
       status: "pending",
     });
+  }
+
+  const [existingAvailability] = await db
+    .select()
+    .from(outletFuelAvailability)
+    .where(eq(outletFuelAvailability.outletId, highway.id))
+    .limit(1);
+
+  if (!existingAvailability) {
+    const now = new Date();
+    const tenMinutesAgo = new Date(now.getTime() - 10 * 60_000);
+    const thirtyFiveMinutesAgo = new Date(now.getTime() - 35 * 60_000);
+
+    await db.insert(outletFuelAvailability).values([
+      {
+        organizationId: org!.id,
+        outletId: highway.id,
+        fuelCode: "petrol",
+        state: "available",
+        updatedByUserId: suresh.id,
+        updateSource: "owner_portal",
+        note: "All MS nozzles operational",
+        reportedAt: tenMinutesAgo,
+        updatedAt: tenMinutesAgo,
+      },
+      {
+        organizationId: org!.id,
+        outletId: highway.id,
+        fuelCode: "diesel",
+        state: "available",
+        updatedByUserId: suresh.id,
+        updateSource: "owner_portal",
+        note: "High-speed diesel tanks full",
+        reportedAt: tenMinutesAgo,
+        updatedAt: tenMinutesAgo,
+      },
+      {
+        organizationId: org!.id,
+        outletId: city.id,
+        fuelCode: "petrol",
+        state: "available",
+        updatedByUserId: vikram.id,
+        updateSource: "attendant_app",
+        reportedAt: thirtyFiveMinutesAgo,
+        updatedAt: thirtyFiveMinutesAgo,
+      },
+      {
+        organizationId: org!.id,
+        outletId: city.id,
+        fuelCode: "diesel",
+        state: "limited",
+        updatedByUserId: vikram.id,
+        updateSource: "attendant_app",
+        note: "Tanker scheduled at 6:00 pm",
+        reportedAt: thirtyFiveMinutesAgo,
+        updatedAt: thirtyFiveMinutesAgo,
+      },
+    ]);
+
+    await db.insert(availabilityLogs).values([
+      {
+        organizationId: org!.id,
+        outletId: highway.id,
+        fuelCode: "petrol",
+        previousState: null,
+        newState: "available",
+        updatedByUserId: suresh.id,
+        updateSource: "owner_portal",
+        note: "All MS nozzles operational",
+        createdAt: tenMinutesAgo,
+      },
+      {
+        organizationId: org!.id,
+        outletId: city.id,
+        fuelCode: "diesel",
+        previousState: "available",
+        newState: "limited",
+        updatedByUserId: vikram.id,
+        updateSource: "attendant_app",
+        note: "Tanker scheduled at 6:00 pm",
+        createdAt: thirtyFiveMinutesAgo,
+      },
+    ]);
+
+    await db.insert(saarthiSyncLogs).values([
+      {
+        organizationId: org!.id,
+        outletId: highway.id,
+        syncType: "availability_update",
+        eligible: true,
+        payloadSnapshot: {
+          outlet_id: highway.id,
+          public_name: highway.name,
+          saarthi_visibility_eligibility: true,
+        },
+        status: "delivered",
+      },
+      {
+        organizationId: org!.id,
+        outletId: city.id,
+        syncType: "availability_update",
+        eligible: false,
+        payloadSnapshot: {
+          outlet_id: city.id,
+          public_name: city.name,
+          saarthi_visibility_eligibility: false,
+        },
+        status: "skipped",
+      },
+    ]);
   }
 }
 

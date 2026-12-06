@@ -116,6 +116,42 @@ export const ticketStatusEnum = pgEnum("ticket_status", [
   "resolved",
 ]);
 
+export const fuelCodeEnum = pgEnum("fuel_code", [
+  "petrol",
+  "diesel",
+  "cng",
+  "ev",
+  "premium_petrol",
+  "premium_diesel",
+]);
+
+export const availabilityStateEnum = pgEnum("availability_state", [
+  "available",
+  "limited",
+  "unavailable",
+  "unknown",
+]);
+
+export const availabilitySourceEnum = pgEnum("availability_source", [
+  "owner_portal",
+  "attendant_app",
+  "system_expiry",
+]);
+
+export const saarthiSyncTypeEnum = pgEnum("saarthi_sync_type", [
+  "eligibility_change",
+  "availability_update",
+  "profile_update",
+  "outbound_push",
+]);
+
+export const saarthiSyncStatusEnum = pgEnum("saarthi_sync_status", [
+  "delivered",
+  "queued",
+  "failed",
+  "skipped",
+]);
+
 export type SystemRole = (typeof systemRoleEnum.enumValues)[number];
 export type AccountStatus = (typeof accountStatusEnum.enumValues)[number];
 export type EntityType = (typeof entityTypeEnum.enumValues)[number];
@@ -132,3 +168,8 @@ export type EquipmentCategory = (typeof equipmentCategoryEnum.enumValues)[number
 export type EquipmentStatus = (typeof equipmentStatusEnum.enumValues)[number];
 export type TicketPriority = (typeof ticketPriorityEnum.enumValues)[number];
 export type TicketStatus = (typeof ticketStatusEnum.enumValues)[number];
+export type FuelCode = (typeof fuelCodeEnum.enumValues)[number];
+export type AvailabilityState = (typeof availabilityStateEnum.enumValues)[number];
+export type AvailabilitySource = (typeof availabilitySourceEnum.enumValues)[number];
+export type SaarthiSyncType = (typeof saarthiSyncTypeEnum.enumValues)[number];
+export type SaarthiSyncStatus = (typeof saarthiSyncStatusEnum.enumValues)[number];

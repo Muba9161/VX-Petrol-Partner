@@ -1,6 +1,11 @@
 import { relations } from "drizzle-orm";
 import { auditLogs } from "./audit";
 import { sessions, users } from "./auth";
+import {
+  availabilityLogs,
+  outletFuelAvailability,
+  saarthiSyncLogs,
+} from "./availability";
 import { documentReviews, documentVersions, outletDocuments } from "./documents";
 import {
   attendanceLogs,
@@ -23,6 +28,7 @@ export * from "./auth";
 export * from "./tenants";
 export * from "./documents";
 export * from "./operations";
+export * from "./availability";
 export * from "./audit";
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -207,4 +213,42 @@ export const maintenanceTicketsRelations = relations(maintenanceTickets, ({ one 
     fields: [maintenanceTickets.assignedToUserId],
     references: [users.id],
   }),
+}));
+
+export const outletFuelAvailabilityRelations = relations(
+  outletFuelAvailability,
+  ({ one }) => ({
+    organization: one(organizations, {
+      fields: [outletFuelAvailability.organizationId],
+      references: [organizations.id],
+    }),
+    outlet: one(outlets, {
+      fields: [outletFuelAvailability.outletId],
+      references: [outlets.id],
+    }),
+    updatedBy: one(users, {
+      fields: [outletFuelAvailability.updatedByUserId],
+      references: [users.id],
+    }),
+  }),
+);
+
+export const availabilityLogsRelations = relations(availabilityLogs, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [availabilityLogs.organizationId],
+    references: [organizations.id],
+  }),
+  outlet: one(outlets, { fields: [availabilityLogs.outletId], references: [outlets.id] }),
+  updatedBy: one(users, {
+    fields: [availabilityLogs.updatedByUserId],
+    references: [users.id],
+  }),
+}));
+
+export const saarthiSyncLogsRelations = relations(saarthiSyncLogs, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [saarthiSyncLogs.organizationId],
+    references: [organizations.id],
+  }),
+  outlet: one(outlets, { fields: [saarthiSyncLogs.outletId], references: [outlets.id] }),
 }));

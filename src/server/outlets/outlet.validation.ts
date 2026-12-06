@@ -1,7 +1,14 @@
 import { z } from "zod";
 
 export const OMC_BRANDS = ["IOCL", "BPCL", "HPCL", "Nayara", "Jio-bp", "Shell", "Other"] as const;
-export const FUEL_IDS = ["petrol", "diesel", "cng"] as const;
+export const FUEL_IDS = [
+  "petrol",
+  "diesel",
+  "cng",
+  "ev",
+  "premium_petrol",
+  "premium_diesel",
+] as const;
 export const PINCODE_RE = /^[1-9][0-9]{5}$/;
 
 export const createOutletSchema = z.object({

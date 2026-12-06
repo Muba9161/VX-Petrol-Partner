@@ -1,5 +1,5 @@
 export type OutletId = string;
-export type FuelId = "petrol" | "diesel" | "cng";
+export type FuelId = "petrol" | "diesel" | "cng" | "ev" | "premium_petrol" | "premium_diesel";
 export type AvailabilityStatus = "available" | "limited" | "unavailable";
 export type EntityType = "proprietorship" | "partnership" | "llp" | "pvt_ltd" | "public_ltd";
 export type SystemRole = "USER" | "VORLDX_ADMIN" | "COMPLIANCE_REVIEWER";

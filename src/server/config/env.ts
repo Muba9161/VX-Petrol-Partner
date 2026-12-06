@@ -34,6 +34,7 @@ const serverEnvSchema = z.object({
   CASHFREE_ENV: z.enum(["sandbox", "production"]).default("sandbox"),
   FEATURE_WAY2API_ENABLED: z.enum(["true", "false"]).default("false"),
   FEATURE_DIGILOCKER_ENABLED: z.enum(["true", "false"]).default("false"),
+  SAARTHI_API_KEY: emptyToUndefined(z.string().min(16)),
   NEXT_PUBLIC_APP_URL: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z.string().url().default("http://localhost:3000"),
