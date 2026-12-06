@@ -13,6 +13,16 @@ import { logoutApi, type AuthSessionPayload } from "@/lib/api/auth.api";
 import { mapApiOutletToDomain } from "@/lib/api/mappers";
 import type { ApiOutletDto } from "@/lib/api/portal.api";
 import { useApp } from "@/state/AppStore";
+import type { Role } from "@/types/domain";
+
+const PORTAL_ACCESS_ROLES = new Set<Role>([
+  "Owner",
+  "General manager",
+  "Outlet manager",
+  "Supervisor",
+  "HR",
+  "Accountant",
+]);
 
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/attendant", label: "Availability", icon: "pump" },
@@ -53,6 +63,13 @@ export function AttendantFrame({
     initialSession.organization?.name ??
     "No outlet assigned";
 
+  const activeMemberships =
+    state.memberships.length > 0 ? state.memberships : initialSession.memberships;
+  const canAccessPortal =
+    initialSession.user.systemRole === "VORLDX_ADMIN" ||
+    initialSession.user.systemRole === "COMPLIANCE_REVIEWER" ||
+    activeMemberships.some((m) => PORTAL_ACCESS_ROLES.has(m.role));
+
   const handleLogout = async () => {
     try {
       await logoutApi();
@@ -88,15 +105,17 @@ export function AttendantFrame({
             <ThemeToggle variant="mini" />
           </header>
           {children}
-          <div className="wrap g16" style={{ justifyContent: "center" }}>
-            <Link
-              href="/portal"
-              className="textbtn"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-            >
-              <Icon name="back" size={16} />
-              Owner portal
-            </Link>
+          <div className="wrap g16 attendant-footer" style={{ justifyContent: "center" }}>
+            {canAccessPortal ? (
+              <Link
+                href="/portal"
+                className="textbtn"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              >
+                <Icon name="back" size={16} />
+                Owner portal
+              </Link>
+            ) : null}
             <button
               type="button"
               className="textbtn"

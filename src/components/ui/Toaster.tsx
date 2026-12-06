@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { useApp } from "@/state/AppStore";
 import { Icon } from "./Icon";
 
@@ -26,8 +27,13 @@ function ToastItem({ id, title, note, tone }: { id: number; title: string; note?
 
 export function Toaster() {
   const { state } = useApp();
+  const pathname = usePathname();
+  const isAttendant = pathname?.startsWith("/attendant");
   return (
-    <div className="toaster" aria-live="polite">
+    <div
+      className={isAttendant ? "toaster toaster-attendant" : "toaster"}
+      aria-live="polite"
+    >
       {state.toasts.map((t) => <ToastItem key={t.id} {...t} />)}
     </div>
   );

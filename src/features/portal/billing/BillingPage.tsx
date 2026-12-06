@@ -5,10 +5,13 @@ import { PlanCalculator } from "@/components/domain/PlanCalculator";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Modal } from "@/components/ui/Modal";
+import { PermissionState } from "@/components/ui/States";
 import { GST_RATE, inr } from "@/lib/format";
 import { useApp } from "@/state/AppStore";
-import type { Invoice } from "@/types/domain";
+import type { Invoice, Role } from "@/types/domain";
 import { PortalPage } from "../PortalPage";
+
+const BILLING_VIEW_ROLES = new Set<Role>(["Owner", "General manager", "Accountant"]);
 
 const withGst = (base: number) => Math.round(base * (1 + GST_RATE));
 
@@ -21,10 +24,32 @@ function downloadInvoice(i: Invoice) {
   URL.revokeObjectURL(url);
 }
 
-export default function BillingPage() {
+export default function BillingPage({ canView = true }: { canView?: boolean }) {
   const { state, dispatch, toast } = useApp();
   const [paying, setPaying] = useState<Invoice | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const isPlatformBillingAdmin = state.authUser?.systemRole === "VORLDX_ADMIN";
+  const hasBillingRole =
+    state.memberships.length === 0
+      ? canView
+      : isPlatformBillingAdmin || state.memberships.some((m) => BILLING_VIEW_ROLES.has(m.role));
+
+  if (!canView || !hasBillingRole) {
+    return (
+      <PortalPage
+        kicker="Billing"
+        title="Plan and invoices"
+        outlets={false}
+        summary="One simple price per outlet. GST is shown before you pay."
+      >
+        <section className="glass tile">
+          <PermissionState who="your outlet owner" />
+        </section>
+      </PortalPage>
+    );
+  }
+
   const due = state.invoices.filter((i) => i.status === "Due");
   const dueTotal = due.reduce((s, i) => s + withGst(i.basePaise), 0);
 
