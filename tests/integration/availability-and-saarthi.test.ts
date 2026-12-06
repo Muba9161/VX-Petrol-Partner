@@ -127,7 +127,10 @@ function resetMem() {
   mem.availabilityLogs.length = 0;
   mem.saarthiSyncLogs.length = 0;
   mem.redis.clear();
-  setSubscriptionEntitlementChecker(null);
+  setSubscriptionEntitlementChecker(async () => ({
+    active: true,
+    detail: "Subscription active",
+  }));
 }
 
 vi.mock("@/server/redis/client", () => ({
