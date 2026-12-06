@@ -307,11 +307,18 @@ vi.mock("@/server/entities/entity.repository", () => ({
   }),
 }));
 
+vi.mock("@/server/documents/document.service", () => ({
+  syncChecklistForOutlet: vi.fn(async () => undefined),
+}));
+
 vi.mock("@/server/outlets/outlet.repository", () => ({
   listOutletsByOrg: vi.fn(async (orgId: string, permittedIds: string[] | null) =>
     mem.outlets.filter(
       (o) => o.organizationId === orgId && (permittedIds === null || permittedIds.includes(o.id)),
     ),
+  ),
+  listOutletsByEntityInOrg: vi.fn(async (orgId: string, entityId: string) =>
+    mem.outlets.filter((o) => o.organizationId === orgId && o.businessEntityId === entityId),
   ),
   findOutletById: vi.fn(async (outletId: string) =>
     mem.outlets.find((o) => o.id === outletId) ?? null,
