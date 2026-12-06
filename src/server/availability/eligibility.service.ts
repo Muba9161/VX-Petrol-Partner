@@ -1,4 +1,5 @@
 import type { AccountStatus, VerificationStatus } from "@/db/schema/enums";
+import { findSubscriptionByOrgId } from "@/server/billing/billing.repository";
 
 export type EligibilityConditionKey =
   | "org_active"
@@ -29,10 +30,27 @@ export type SubscriptionEntitlementChecker = (
   organizationId: string,
 ) => Promise<SubscriptionEntitlement>;
 
-const defaultSubscriptionChecker: SubscriptionEntitlementChecker = async () => ({
-  active: true,
-  detail: "Subscription active",
-});
+const defaultSubscriptionChecker: SubscriptionEntitlementChecker = async (
+  organizationId: string,
+) => {
+  const sub = await findSubscriptionByOrgId(organizationId);
+  if (!sub) {
+    return {
+      active: false,
+      detail: "Activate a plan in Billing to go live on Saarthi",
+    };
+  }
+  if (sub.status === "active" || sub.status === "trialing") {
+    return {
+      active: true,
+      detail: sub.planCode === "founding_100" ? "Active (Founding 100 plan)" : "Subscription active",
+    };
+  }
+  return {
+    active: false,
+    detail: `Subscription ${sub.status.replace(/_/g, " ")}`,
+  };
+};
 
 let activeSubscriptionChecker: SubscriptionEntitlementChecker = defaultSubscriptionChecker;
 
