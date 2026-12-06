@@ -89,9 +89,6 @@ export default function OutletsPage() {
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
-        <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
-          Add outlet
-        </Button>
       </div>
       {list.length === 0 ? (
         <EmptyState

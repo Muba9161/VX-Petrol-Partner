@@ -29,3 +29,6 @@ out/
 *.log
 *.tmp
 .DS_Store
+
+# Local document upload fallback storage & generated sample PDFs
+.local-storage/

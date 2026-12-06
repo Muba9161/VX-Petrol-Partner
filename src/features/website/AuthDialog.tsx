@@ -360,8 +360,8 @@ export function AuthDialog({
           <form onSubmit={submit} noValidate className={`stack g14${shake ? " shake" : ""}`}>
             {signup ? (
               <>
-                <TextField label="Full name" name="name" placeholder="As on your PAN card" autoComplete="name" error={errors.name} />
-                <TextField label="Email" name="email" type="email" placeholder="you@example.com" autoComplete="email" error={errors.email} />
+                <TextField key="signup-name" label="Full name" name="name" placeholder="As on your PAN card" autoComplete="name" error={errors.name} />
+                <TextField key="signup-email" label="Email" name="email" type="email" placeholder="you@example.com" autoComplete="email" error={errors.email} />
                 <div className="field">
                   <label className="label" htmlFor="auth-mobile">Mobile number</label>
                   <div style={{ display: "flex", gap: 8 }}>
@@ -417,6 +417,7 @@ export function AuthDialog({
             ) : signinMethod === "password" ? (
               <>
                 <TextField
+                  key="signin-identity"
                   label="Email or mobile number"
                   name="identity"
                   autoComplete="username"
@@ -462,6 +463,7 @@ export function AuthDialog({
             ) : (
               <>
                 <TextField
+                  key="otp-email"
                   label="Email address"
                   name="email"
                   type="email"
@@ -474,6 +476,7 @@ export function AuthDialog({
                 {otpSentTo ? (
                   <>
                     <TextField
+                      key="otp-code"
                       label="6-digit verification code"
                       name="code"
                       inputMode="numeric"
