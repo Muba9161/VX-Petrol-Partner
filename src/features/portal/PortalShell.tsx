@@ -51,6 +51,13 @@ export function PortalShell({
     initialSession.user.systemRole === "VORLDX_ADMIN" ||
     initialSession.user.systemRole === "COMPLIANCE_REVIEWER";
 
+  const activeRoles = new Set(
+    (state.memberships.length > 0 ? state.memberships : initialSession.memberships).map((m) => m.role),
+  );
+  const visibleNav = isPlatformAdmin
+    ? PORTAL_NAV
+    : PORTAL_NAV.filter((item) => item.allowedRoles.some((r) => activeRoles.has(r)));
+
   const handleLogout = async () => {
     try {
       await logoutApi();
@@ -70,7 +77,7 @@ export function PortalShell({
         <aside className="glass side">
           <Brand sub="Owner portal" href="/" />
           <nav aria-label="Owner portal" className="stack" style={{ gap: 2 }}>
-            {PORTAL_NAV.map((n) => (
+            {visibleNav.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { DocStatusChip } from "@/components/ui/Chip";
-import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
+import { EmptyState, ErrorState, PermissionState, Skeleton } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
 import { Tabs } from "@/components/ui/Tabs";
 import { VerificationRing } from "@/components/ui/VerificationRing";
@@ -31,6 +31,7 @@ export default function DocumentsPage() {
   const [docs, setDocs] = useState<ApiDocumentDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [forbidden, setForbidden] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [uploadDoc, setUploadDoc] = useState<ApiDocumentDto | null>(null);
   const [historyDoc, setHistoryDoc] = useState<ApiDocumentDto | null>(null);
@@ -47,9 +48,13 @@ export default function DocumentsPage() {
       if (!active) return;
       setLoading(true);
       setError(null);
+      setForbidden(false);
       loadDocuments(outlet.id)
         .catch((err) => {
-          if (active) {
+          if (!active) return;
+          if (err instanceof ApiClientError && err.status === 403) {
+            setForbidden(true);
+          } else {
             setError(err instanceof ApiClientError ? err.message : "Could not load documents.");
           }
         })
@@ -67,9 +72,14 @@ export default function DocumentsPage() {
     if (!outlet.id) return;
     setLoading(true);
     setError(null);
+    setForbidden(false);
     loadDocuments(outlet.id)
       .catch((err) => {
-        setError(err instanceof ApiClientError ? err.message : "Could not load documents.");
+        if (err instanceof ApiClientError && err.status === 403) {
+          setForbidden(true);
+        } else {
+          setError(err instanceof ApiClientError ? err.message : "Could not load documents.");
+        }
       })
       .finally(() => {
         setLoading(false);
@@ -95,7 +105,11 @@ export default function DocumentsPage() {
       summary={`${outlet.name}. Every document goes from upload to approval, with a reviewer on regulatory and OMC records.`}
       onRetry={refresh}
     >
-      {loading ? (
+      {forbidden ? (
+        <section className="glass tile">
+          <PermissionState who="your outlet owner" />
+        </section>
+      ) : loading ? (
         <Skeleton rows={5} height={68} />
       ) : error ? (
         <ErrorState text={error} onRetry={refresh} />

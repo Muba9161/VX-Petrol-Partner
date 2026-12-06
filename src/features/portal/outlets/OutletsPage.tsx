@@ -33,7 +33,10 @@ export default function OutletsPage() {
   const refreshOutlets = async () => {
     dispatch({ type: "setPortalStatus", status: "loading" });
     try {
-      const [outlets, entities] = await Promise.all([listOutletsApi(), listEntitiesApi()]);
+      const [outlets, entities] = await Promise.all([
+        listOutletsApi(),
+        listEntitiesApi().catch(() => []),
+      ]);
       dispatch({
         type: "hydrateTenant",
         authUser: state.authUser,

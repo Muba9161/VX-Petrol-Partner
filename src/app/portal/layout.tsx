@@ -9,6 +9,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { PortalShell } from "@/features/portal/PortalShell";
 import { serializeMePayload } from "@/server/auth/auth.service";
 import { getServerAuthContext } from "@/server/auth/guards";
+import { hasOrgPermission } from "@/server/auth/permissions";
 import { listEntities } from "@/server/entities/entity.service";
 import { listOutlets } from "@/server/outlets/outlet.service";
 
@@ -62,7 +63,10 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   }
 
   const [initialOutlets, initialEntities] = ctx.organization
-    ? await Promise.all([listOutlets(ctx), listEntities(ctx)])
+    ? await Promise.all([
+        listOutlets(ctx),
+        hasOrgPermission(ctx, "entities:read") ? listEntities(ctx) : Promise.resolve([]),
+      ])
     : [[], []];
 
   return (
