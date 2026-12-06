@@ -1,5 +1,7 @@
 import type { outlets } from "@/db/schema";
 import { recordAudit } from "@/server/audit/audit.service";
+import { invalidateSaarthiCache } from "@/server/availability/saarthi.cache";
+import { recordSaarthiSyncForOutlet } from "@/server/availability/saarthi.service";
 import type { AuthContext } from "@/server/auth/auth.types";
 import {
   getPermittedOutletIds,
@@ -218,6 +220,24 @@ export async function updateOutlet(
     metadata: { updatedFields: Object.keys(patch) },
     ipAddress: meta.ipAddress,
   });
+
+  const isEligibilityTrigger =
+    input.isOpen !== undefined || input.saarthiVisibilityEnabled !== undefined;
+  try {
+    await recordSaarthiSyncForOutlet({
+      outletId: updated.id,
+      syncType: isEligibilityTrigger ? "eligibility_change" : "profile_update",
+      outlet: updated,
+    });
+  } catch (err) {
+    await invalidateSaarthiCache(updated.id);
+    if (process.env.NODE_ENV !== "test") {
+      console.warn(
+        "[saarthi-sync] skipped on outlet update:",
+        err instanceof Error ? err.message : "unknown error",
+      );
+    }
+  }
 
   return toSafeOutlet(updated);
 }

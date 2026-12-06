@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import type { DbTransaction } from "@/db";
 import type { DocumentStatus, EntityType, ReviewDecision } from "@/db/schema/enums";
 import { recordAudit } from "@/server/audit/audit.service";
+import { invalidateSaarthiCache } from "@/server/availability/saarthi.cache";
+import { recordSaarthiSyncForOutlet } from "@/server/availability/saarthi.service";
 import type { AuthContext } from "@/server/auth/auth.types";
 import { assertOutletPermission } from "@/server/auth/permissions";
 import { requireSystemRole } from "@/server/auth/guards";
@@ -331,6 +333,21 @@ export async function confirmDocumentUpload(
     finalOutletStatus = persisted.outletVerificationStatus;
   }
 
+  try {
+    await recordSaarthiSyncForOutlet({
+      outletId,
+      syncType: "eligibility_change",
+    });
+  } catch (err) {
+    await invalidateSaarthiCache(outletId);
+    if (process.env.NODE_ENV !== "test") {
+      console.warn(
+        "[saarthi-sync] skipped after document upload:",
+        err instanceof Error ? err.message : "unknown error",
+      );
+    }
+  }
+
   return {
     document: {
       id: finalDoc.id,
@@ -403,6 +420,21 @@ export async function createDocumentDownloadUrl(
     },
     ipAddress: meta.ipAddress,
   });
+
+  try {
+    await recordSaarthiSyncForOutlet({
+      outletId: found.doc.outletId,
+      syncType: "eligibility_change",
+    });
+  } catch (err) {
+    await invalidateSaarthiCache(found.doc.outletId);
+    if (process.env.NODE_ENV !== "test") {
+      console.warn(
+        "[saarthi-sync] skipped after document review:",
+        err instanceof Error ? err.message : "unknown error",
+      );
+    }
+  }
 
   return {
     downloadUrl,
@@ -527,6 +559,21 @@ export async function decideDocumentReview(
     },
     ipAddress: meta.ipAddress,
   });
+
+  try {
+    await recordSaarthiSyncForOutlet({
+      outletId: found.doc.outletId,
+      syncType: "eligibility_change",
+    });
+  } catch (err) {
+    await invalidateSaarthiCache(found.doc.outletId);
+    if (process.env.NODE_ENV !== "test") {
+      console.warn(
+        "[saarthi-sync] skipped after document review:",
+        err instanceof Error ? err.message : "unknown error",
+      );
+    }
+  }
 
   return {
     review: {
