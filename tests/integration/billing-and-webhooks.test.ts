@@ -729,6 +729,21 @@ describe("Phase 5 Billing, Subscriptions, Webhooks & Gate 2 Saarthi Integration"
     expect(pendingBody.subscription.status).toBe("incomplete");
     expect(pendingBody.subscription.foundingDiscountCyclesRemaining).toBe(12);
 
+    // Repeating identical checkout while open issued invoice exists returns the same invoice (no duplicate VX-INV-...)
+    const repeatCheckoutRes = await checkoutPost(
+      new Request("http://localhost:3000/api/v1/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+        body: JSON.stringify({ outletCount: 1 }),
+      }),
+    );
+    expect(repeatCheckoutRes.status).toBe(200);
+    const { data: repeatBody } = await repeatCheckoutRes.json();
+    expect(repeatBody.reused).toBe(true);
+    expect(repeatBody.invoice.id).toBe(pendingBody.invoice.id);
+    expect(repeatBody.invoice.invoiceNumber).toBe(pendingBody.invoice.invoiceNumber);
+    expect(mem.invoices).toHaveLength(1);
+
     const successPayload = JSON.stringify({
       event_id: "evt_cf_unique_001",
       type: "PAYMENT_SUCCESS_WEBHOOK",

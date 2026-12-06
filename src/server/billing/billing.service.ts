@@ -224,19 +224,48 @@ export async function createCheckoutOrRenew(
     outletState: profile.primaryOutletState,
   });
 
+  const targetPlanCode: BillingPlanCode = applyFoundingDiscount ? "founding_100" : "standard";
+  const now = new Date();
+  if (
+    existingSub &&
+    existingSub.outletQuantity === outletQuantity &&
+    existingSub.planCode === targetPlanCode &&
+    existingSub.currentPeriodEnd > now &&
+    (existingSub.status === "active" || existingSub.status === "incomplete")
+  ) {
+    const recentInvoices = await listInvoicesByOrgId(org.id, 10);
+    const openIssued = recentInvoices.find(
+      (inv) =>
+        inv.status === "issued" &&
+        inv.outletCount === outletQuantity &&
+        (inv.discountPaise > 0 ? "founding_100" : "standard") === targetPlanCode &&
+        inv.billingPeriodEnd > now,
+    );
+    if (openIssued) {
+      return {
+        reused: true,
+        mode: existingSub.status === "active" ? ("settled" as const) : ("pending" as const),
+        paymentSessionId: null,
+        gatewayOrderId: openIssued.invoiceNumber,
+        subscription: toSafeSubscription(existingSub),
+        invoice: toSafeInvoice(openIssued),
+      };
+    }
+  }
+
   const pricing = calculateInvoiceBreakdown({
     outletCount: outletQuantity,
     applyFoundingDiscount,
     buyerStateCode,
   });
 
-  const periodStart = new Date();
+  const periodStart = now;
   const periodEnd = new Date(periodStart.getTime() + 30 * 24 * 60 * 60 * 1000);
   const adapter = getPaymentGatewayAdapter();
 
   const { subscription, invoice } = await createSubscriptionAndInvoiceTx({
     organizationId: org.id,
-    planCode: applyFoundingDiscount ? "founding_100" : "standard",
+    planCode: targetPlanCode,
     initialSubStatus: existingSub?.status ?? "incomplete",
     outletQuantity,
     unitPricePaise: STANDARD_OUTLET_PAISE,
@@ -308,6 +337,7 @@ export async function createCheckoutOrRenew(
   await syncOrgSaarthiEntitlement(org.id);
 
   return {
+    reused: false,
     mode: paymentResult.mode,
     paymentSessionId: paymentResult.paymentSessionId ?? null,
     gatewayOrderId: paymentResult.gatewayOrderId,

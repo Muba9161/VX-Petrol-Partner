@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     const result = await createCheckoutOrRenew(ctx, body, {
       ipAddress: getClientIp(req),
     });
-    return ok(result, 201);
+    return ok(result, result.reused ? 200 : 201);
   } catch (err) {
     return handleApiError(err);
   }
