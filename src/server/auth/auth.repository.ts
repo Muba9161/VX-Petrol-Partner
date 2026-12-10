@@ -9,6 +9,7 @@ import {
   users,
 } from "@/db/schema";
 import type { MembershipRole } from "@/db/schema/enums";
+import type { InviteAcceptAccount } from "./auth.types";
 
 export async function findUserByEmail(email: string) {
   const db = getDb();
@@ -196,7 +197,7 @@ export async function acceptInviteTx(params: {
   name: string;
   mobile: string;
   role: MembershipRole;
-  passwordHash: string;
+  account: InviteAcceptAccount;
 }) {
   const db = getDb();
   return db.transaction(async (tx) => {
@@ -207,32 +208,35 @@ export async function acceptInviteTx(params: {
       .where(eq(users.mobile, params.mobile))
       .limit(1);
 
-    let userRecord = existingUser;
-    if (!userRecord) {
+    // The caller proved ownership of one specific account, or that none existed. If the account
+    // on this mobile changed since, accept nothing rather than attach an unverified account.
+    let userRecord: typeof users.$inferSelect;
+    if (params.account.kind === "existing") {
+      if (!existingUser || existingUser.id !== params.account.userId) return null;
+      const [updated] = await tx
+        .update(users)
+        .set({
+          mobileVerifiedAt: existingUser.mobileVerifiedAt ?? now,
+          updatedAt: now,
+        })
+        .where(eq(users.id, existingUser.id))
+        .returning();
+      userRecord = updated!;
+    } else {
+      if (existingUser) return null;
       const [inserted] = await tx
         .insert(users)
         .values({
           name: params.name,
           email: null,
           mobile: params.mobile,
-          passwordHash: params.passwordHash,
+          passwordHash: params.account.passwordHash,
           systemRole: "USER",
           mobileVerifiedAt: now,
           status: "active",
         })
         .returning();
       userRecord = inserted!;
-    } else {
-      const [updated] = await tx
-        .update(users)
-        .set({
-          passwordHash: params.passwordHash,
-          mobileVerifiedAt: userRecord.mobileVerifiedAt ?? now,
-          updatedAt: now,
-        })
-        .where(eq(users.id, userRecord.id))
-        .returning();
-      userRecord = updated!;
     }
 
     const membershipWhere = params.outletId

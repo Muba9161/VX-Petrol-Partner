@@ -23,6 +23,7 @@ export function InviteAcceptView({ token }: { token: string }) {
   const [errors, setErrors] = useState<{ password?: string; confirm?: string; _form?: string }>({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ destination: string } | null>(null);
+  const existingAccount = preview?.hasExistingAccount === true;
 
   useEffect(() => {
     let active = true;
@@ -48,8 +49,12 @@ export function InviteAcceptView({ token }: { token: string }) {
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const errs: typeof errors = {};
-    if (password.length < 8) errs.password = "Use at least 8 characters.";
-    if (confirm !== password) errs.confirm = "Passwords do not match.";
+    if (existingAccount) {
+      if (!password) errs.password = "Enter your password.";
+    } else {
+      if (password.length < 8) errs.password = "Use at least 8 characters.";
+      if (confirm !== password) errs.confirm = "Passwords do not match.";
+    }
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
@@ -108,7 +113,7 @@ export function InviteAcceptView({ token }: { token: string }) {
                 <path className="draw" d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
             </span>
-            <h1 className="h2">Password set</h1>
+            <h1 className="h2">{existingAccount ? "Invite accepted" : "Password set"}</h1>
             <p className="lead lead-sm">
               Welcome to {preview.organizationName}. Your {preview.role} access is now active.
             </p>
@@ -120,7 +125,9 @@ export function InviteAcceptView({ token }: { token: string }) {
           <form onSubmit={submit} noValidate className="stack g16">
             <div className="stack g6">
               <span className="kicker">{preview.organizationName}</span>
-              <h1 className="h2">Set up your account, {preview.inviteeName}</h1>
+              <h1 className="h2">
+                {existingAccount ? "Sign in to join" : "Set up your account"}, {preview.inviteeName}
+              </h1>
               <p className="lead lead-sm">
                 Role: <b>{preview.role}</b>
                 {preview.outletName ? ` · ${preview.outletName}` : " · All outlets"} · {preview.maskedMobile}
@@ -135,17 +142,19 @@ export function InviteAcceptView({ token }: { token: string }) {
             ) : null}
 
             <div className="field">
-              <label className="label" htmlFor="invite-pw">Create password</label>
+              <label className="label" htmlFor="invite-pw">
+                {existingAccount ? "Your existing Petrol Partner password" : "Create password"}
+              </label>
               <div style={{ position: "relative" }}>
                 <input
                   id="invite-pw"
                   type={showPw ? "text" : "password"}
                   className="input"
                   style={{ paddingRight: 54 }}
-                  placeholder="At least 8 characters"
+                  placeholder={existingAccount ? "Enter your current password" : "At least 8 characters"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="new-password"
+                  autoComplete={existingAccount ? "current-password" : "new-password"}
                   aria-invalid={!!errors.password}
                 />
                 <button
@@ -161,23 +170,27 @@ export function InviteAcceptView({ token }: { token: string }) {
               {errors.password ? <span className="errtext" role="alert">{errors.password}</span> : null}
             </div>
 
-            <div className="field">
-              <label className="label" htmlFor="invite-pw-confirm">Confirm password</label>
-              <input
-                id="invite-pw-confirm"
-                type={showPw ? "text" : "password"}
-                className="input"
-                placeholder="Re-enter password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                autoComplete="new-password"
-                aria-invalid={!!errors.confirm}
-              />
-              {errors.confirm ? <span className="errtext" role="alert">{errors.confirm}</span> : null}
-            </div>
+            {existingAccount ? null : (
+              <div className="field">
+                <label className="label" htmlFor="invite-pw-confirm">Confirm password</label>
+                <input
+                  id="invite-pw-confirm"
+                  type={showPw ? "text" : "password"}
+                  className="input"
+                  placeholder="Re-enter password"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  autoComplete="new-password"
+                  aria-invalid={!!errors.confirm}
+                />
+                {errors.confirm ? <span className="errtext" role="alert">{errors.confirm}</span> : null}
+              </div>
+            )}
 
             <Button variant="primary" type="submit" busy={busy} style={{ width: "100%" }}>
-              {busy ? "Activating account…" : "Set password and continue"}
+              {existingAccount
+                ? (busy ? "Joining…" : "Sign in and join")
+                : (busy ? "Activating account…" : "Set password and continue")}
             </Button>
           </form>
         )}

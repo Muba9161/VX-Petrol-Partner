@@ -33,6 +33,7 @@ import {
 import type {
   AuthContext,
   AuthSessionResult,
+  InviteAcceptAccount,
   InvitePreview,
   SafeMembership,
   SafeOrganization,
@@ -352,7 +353,25 @@ export async function getInvitePreview(rawToken: string): Promise<InvitePreview>
     role: found.invite.role,
     maskedMobile: maskMobile(found.invite.mobile),
     inviteeName: found.invite.name,
+    hasExistingAccount: (await findUserByMobile(found.invite.mobile)) !== null,
   };
+}
+
+/**
+ * The raw invite link is returned to the inviter, so holding it proves nothing about who owns the
+ * mobile number. An existing account may join only with its own password, which is never changed here.
+ */
+async function resolveInviteAccount(mobile: string, password: string): Promise<InviteAcceptAccount> {
+  const existingUser = await findUserByMobile(mobile);
+  if (!existingUser) {
+    return { kind: "new", passwordHash: await hashPassword(password) };
+  }
+  if (!existingUser.passwordHash || !(await verifyPassword(password, existingUser.passwordHash))) {
+    throw new UnauthorizedError(
+      "This mobile number already has a Petrol Partner account. Enter that account's password to accept the invite.",
+    );
+  }
+  return { kind: "existing", userId: existingUser.id };
 }
 
 export async function acceptStaffInvite(
@@ -370,7 +389,6 @@ export async function acceptStaffInvite(
     throw new ValidationError("This invite link has expired. Ask your outlet owner for a new invite.");
   }
 
-  const passwordHash = await hashPassword(input.password);
   const user = await acceptInviteTx({
     inviteId: found.invite.id,
     organizationId: found.invite.organizationId,
@@ -378,8 +396,11 @@ export async function acceptStaffInvite(
     name: found.invite.name,
     mobile: found.invite.mobile,
     role: found.invite.role,
-    passwordHash,
+    account: await resolveInviteAccount(found.invite.mobile, input.password),
   });
+  if (!user) {
+    throw new ConflictError("The account for this mobile number changed. Open the invite link again.");
+  }
 
   if (user.status !== "active") {
     throw new ForbiddenError("Your account has been suspended. Contact VorldX support.");

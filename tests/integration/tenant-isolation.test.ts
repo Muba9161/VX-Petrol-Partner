@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { InviteAcceptAccount } from "@/server/auth/auth.types";
 import { resetServerEnvCache } from "@/server/config/env";
 import { hashToken } from "@/server/lib/crypto";
 
@@ -245,17 +246,22 @@ vi.mock("@/server/auth/auth.repository", () => ({
     name: string;
     mobile: string;
     role: StoreMembership["role"];
-    passwordHash: string;
+    account: InviteAcceptAccount;
   }) => {
     const now = new Date();
-    let user = mem.users.find((u) => u.mobile === params.mobile);
-    if (!user) {
+    const existing = mem.users.find((u) => u.mobile === params.mobile);
+    let user: StoreUser;
+    if (params.account.kind === "existing") {
+      if (!existing || existing.id !== params.account.userId) return null;
+      user = existing;
+    } else {
+      if (existing) return null;
       user = {
         id: crypto.randomUUID(),
         name: params.name,
         email: null,
         mobile: params.mobile,
-        passwordHash: params.passwordHash,
+        passwordHash: params.account.passwordHash,
         systemRole: "USER",
         emailVerifiedAt: null,
         mobileVerifiedAt: now,
@@ -264,8 +270,6 @@ vi.mock("@/server/auth/auth.repository", () => ({
         updatedAt: now,
       };
       mem.users.push(user);
-    } else {
-      user.passwordHash = params.passwordHash;
     }
     mem.memberships.push({
       id: crypto.randomUUID(),
@@ -405,7 +409,10 @@ import { POST as registerPost } from "@/app/api/v1/auth/register/route";
 import { POST as loginPost } from "@/app/api/v1/auth/login/route";
 import { POST as logoutPost } from "@/app/api/v1/auth/logout/route";
 import { GET as meGet } from "@/app/api/v1/auth/me/route";
-import { POST as inviteAcceptPost } from "@/app/api/v1/auth/invite/accept/route";
+import {
+  GET as invitePreviewGet,
+  POST as inviteAcceptPost,
+} from "@/app/api/v1/auth/invite/accept/route";
 import { GET as entitiesGet, POST as entitiesPost } from "@/app/api/v1/entities/route";
 import { GET as outletsGet, POST as outletsPost } from "@/app/api/v1/outlets/route";
 import { GET as outletGet, PATCH as outletPatch } from "@/app/api/v1/outlets/[outletId]/route";
@@ -712,6 +719,12 @@ describe("Cross-tenant isolation, RBAC & admin gating integration", () => {
       createdAt: new Date(),
     });
 
+    const previewRes = await invitePreviewGet(
+      jsonRequest(`http://localhost/api/v1/auth/invite/accept?token=${rawInviteToken}`, "GET"),
+    );
+    expect(previewRes.status).toBe(200);
+    expect((await previewRes.json()).data.hasExistingAccount).toBe(false);
+
     const acceptRes = await inviteAcceptPost(
       jsonRequest("http://localhost/api/v1/auth/invite/accept", "POST", {
         token: rawInviteToken,
@@ -763,5 +776,83 @@ describe("Cross-tenant isolation, RBAC & admin gating integration", () => {
       jsonRequest("http://localhost/api/v1/auth/me", "GET", undefined, staffCookie),
     );
     expect(meAfter.status).toBe(401);
+  });
+
+  it("never lets an invite link take over an existing account on the invited mobile", async () => {
+    await registerPost(
+      jsonRequest("http://localhost/api/v1/auth/register", "POST", {
+        name: "Victim Owner",
+        email: "victim@example.in",
+        mobile: "9811011114",
+        password: "VictimPass@2026",
+        termsAccepted: true,
+      }),
+    );
+    const victim = mem.users[0]!;
+    const victimHash = victim.passwordHash;
+
+    await registerPost(
+      jsonRequest("http://localhost/api/v1/auth/register", "POST", {
+        name: "Attacker Owner",
+        email: "attacker@example.in",
+        mobile: "9822022225",
+        password: "Password@123",
+        termsAccepted: true,
+      }),
+    );
+    const attackerOrg = mem.orgs[1]!;
+
+    // The inviter holds the raw link, so the attacker can open an invite aimed at the victim's mobile.
+    const rawToken = "invite-secret-token-for-takeover-001";
+    mem.invites.push({
+      id: crypto.randomUUID(),
+      organizationId: attackerOrg.id,
+      outletId: null,
+      name: "Victim Owner",
+      mobile: victim.mobile,
+      role: "HR",
+      tokenHash: hashToken(rawToken),
+      invitedByUserId: attackerOrg.ownerUserId,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      acceptedAt: null,
+      createdAt: new Date(),
+    });
+
+    const previewRes = await invitePreviewGet(
+      jsonRequest(`http://localhost/api/v1/auth/invite/accept?token=${rawToken}`, "GET"),
+    );
+    expect((await previewRes.json()).data.hasExistingAccount).toBe(true);
+
+    const takeoverRes = await inviteAcceptPost(
+      jsonRequest("http://localhost/api/v1/auth/invite/accept", "POST", {
+        token: rawToken,
+        password: "AttackerChosen@1",
+      }),
+    );
+    expect(takeoverRes.status).toBe(401);
+    expect(takeoverRes.headers.get("set-cookie")).toBeNull();
+    expect(victim.passwordHash).toBe(victimHash);
+    expect(mem.invites[0]!.acceptedAt).toBeNull();
+    expect(mem.memberships.some((m) => m.userId === victim.id && m.organizationId === attackerOrg.id)).toBe(false);
+
+    const attackerLogin = await loginPost(
+      jsonRequest("http://localhost/api/v1/auth/login", "POST", {
+        identity: victim.mobile,
+        password: "AttackerChosen@1",
+      }),
+    );
+    expect(attackerLogin.status).toBe(401);
+
+    // The genuine account holder can still join with their own password, which stays unchanged.
+    const ownerAcceptRes = await inviteAcceptPost(
+      jsonRequest("http://localhost/api/v1/auth/invite/accept", "POST", {
+        token: rawToken,
+        password: "VictimPass@2026",
+      }),
+    );
+    expect(ownerAcceptRes.status).toBe(200);
+    expect(victim.passwordHash).toBe(victimHash);
+    expect(mem.users).toHaveLength(2);
+    expect(mem.memberships.some((m) => m.userId === victim.id && m.organizationId === attackerOrg.id)).toBe(true);
   });
 });

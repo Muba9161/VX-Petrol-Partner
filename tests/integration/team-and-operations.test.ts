@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { InviteAcceptAccount } from "@/server/auth/auth.types";
 import type {
   EquipmentCategory,
   EquipmentStatus,
@@ -302,23 +303,31 @@ vi.mock("@/server/auth/auth.repository", () => ({
     name: string;
     mobile: string;
     role: MembershipRole;
-    passwordHash: string;
+    account: InviteAcceptAccount;
   }) => {
     const now = new Date();
-    const user = {
-      id: crypto.randomUUID(),
-      name: params.name,
-      email: null,
-      mobile: params.mobile,
-      passwordHash: params.passwordHash,
-      systemRole: "USER" as const,
-      emailVerifiedAt: null,
-      mobileVerifiedAt: now,
-      status: "active" as const,
-      createdAt: now,
-      updatedAt: now,
-    };
-    mem.users.push(user);
+    const existing = mem.users.find((u) => u.mobile === params.mobile);
+    let user: (typeof mem.users)[number];
+    if (params.account.kind === "existing") {
+      if (!existing || existing.id !== params.account.userId) return null;
+      user = existing;
+    } else {
+      if (existing) return null;
+      user = {
+        id: crypto.randomUUID(),
+        name: params.name,
+        email: null,
+        mobile: params.mobile,
+        passwordHash: params.account.passwordHash,
+        systemRole: "USER" as const,
+        emailVerifiedAt: null,
+        mobileVerifiedAt: now,
+        status: "active" as const,
+        createdAt: now,
+        updatedAt: now,
+      };
+      mem.users.push(user);
+    }
     mem.memberships.push({
       id: crypto.randomUUID(),
       organizationId: params.organizationId,

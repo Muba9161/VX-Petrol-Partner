@@ -46,4 +46,11 @@ export interface InvitePreview {
   role: MembershipRole;
   maskedMobile: string;
   inviteeName: string;
+  /** The invited mobile already has an account, so accepting needs that account's password. */
+  hasExistingAccount: boolean;
 }
+
+/** Who accepts an invite: an account whose password was just verified, or a new account. */
+export type InviteAcceptAccount =
+  | { kind: "existing"; userId: string }
+  | { kind: "new"; passwordHash: string };

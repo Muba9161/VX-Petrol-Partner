@@ -13,6 +13,7 @@ export interface InvitePreviewPayload {
   role: Role;
   maskedMobile: string;
   inviteeName: string;
+  hasExistingAccount: boolean;
 }
 
 export function registerApi(input: {
