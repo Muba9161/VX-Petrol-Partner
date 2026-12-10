@@ -3,6 +3,7 @@ import { recordAudit } from "@/server/audit/audit.service";
 import type { AuthContext } from "@/server/auth/auth.types";
 import { getPermittedOutletIds, ORG_WIDE_ROLES } from "@/server/auth/guards";
 import {
+  assertOrgWidePermission,
   assertOutletPermission,
   getInvitableRolesForCaller,
   requireOrgPermission,
@@ -81,6 +82,8 @@ export async function inviteStaffMember(
   if (targetOutletId) {
     const outlet = await findOutletById(targetOutletId);
     assertOutletPermission(ctx, outlet, "team:invite");
+  } else {
+    assertOrgWidePermission(ctx, "team:invite");
   }
 
   const mobile = normalizeIndianMobile(input.mobile);
@@ -150,15 +153,24 @@ export async function updateTeamMembership(
 
   if (target.outletId) {
     assertOutletPermission(ctx, { id: target.outletId, organizationId: org.id }, "team:manage");
+  } else {
+    assertOrgWidePermission(ctx, "team:manage");
   }
 
   const isOwner = callerIsOwner(ctx, org.id);
-  if (
-    !isOwner &&
-    (RESTRICTED_TARGET_ROLES.has(target.role) ||
-      (input.role && RESTRICTED_TARGET_ROLES.has(input.role)))
-  ) {
-    throw new ForbiddenError("Only the organization owner can assign or modify Owner or General manager roles.");
+  if (!isOwner) {
+    if (target.userId === ctx.user.id) {
+      throw new ForbiddenError("You cannot change your own role or access.");
+    }
+    if (
+      RESTRICTED_TARGET_ROLES.has(target.role) ||
+      (input.role && RESTRICTED_TARGET_ROLES.has(input.role))
+    ) {
+      throw new ForbiddenError("Only the organization owner can assign or modify Owner or General manager roles.");
+    }
+    if (input.role && !getInvitableRolesForCaller(ctx).includes(input.role)) {
+      throw new ForbiddenError(`Your role cannot assign the ${input.role} role.`);
+    }
   }
 
   if (
