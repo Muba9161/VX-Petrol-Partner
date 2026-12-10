@@ -128,6 +128,51 @@ describe("Redis email-only OTP challenge store", () => {
     ).toBe(false);
   });
 
+  it("never compares more than 5 guesses when verifies run in parallel", async () => {
+    const redis = createMemoryRedis();
+    const email = "arjun@example.in";
+    const { code } = await createOtpChallenge({ purpose: "password_reset", email }, redis);
+    const wrongCode = code === "000000" ? "111111" : "000000";
+    // The correct code is the 6th guess of one burst, so it must be refused by the cap.
+    const burst = [...Array<string>(5).fill(wrongCode), code];
+
+    const results = await Promise.all(
+      burst.map((guess) =>
+        verifyOtpChallenge({ purpose: "password_reset", email, code: guess }, redis),
+      ),
+    );
+
+    expect(results).toEqual(burst.map(() => false));
+    expect(await verifyOtpChallenge({ purpose: "password_reset", email, code }, redis)).toBe(false);
+  });
+
+  it("lets only one of several parallel verifies use a correct code", async () => {
+    const redis = createMemoryRedis();
+    const email = "arjun@example.in";
+    const { code } = await createOtpChallenge({ purpose: "password_reset", email }, redis);
+
+    const results = await Promise.all(
+      [1, 2, 3].map(() => verifyOtpChallenge({ purpose: "password_reset", email, code }, redis)),
+    );
+
+    expect(results.filter(Boolean)).toHaveLength(1);
+  });
+
+  it("gives a re-issued code a fresh attempt budget", async () => {
+    const redis = createMemoryRedis();
+    const email = "arjun@example.in";
+    const first = await createOtpChallenge({ purpose: "login", email }, redis);
+    const wrongCode = first.code === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 5; i += 1) {
+      await verifyOtpChallenge({ purpose: "login", email, code: wrongCode }, redis);
+    }
+
+    await redis.del("otp:rl:cd:login:arjun@example.in");
+    const second = await createOtpChallenge({ purpose: "login", email }, redis);
+
+    expect(await verifyOtpChallenge({ purpose: "login", email, code: second.code }, redis)).toBe(true);
+  });
+
   it("enforces resend cooldown and hourly cap", async () => {
     const redis = createMemoryRedis();
     await createOtpChallenge({ purpose: "login", email: "arjun@example.in" }, redis);

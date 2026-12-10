@@ -3,12 +3,12 @@ import { EMAIL_RE } from "@/lib/format";
 import { getServerEnv } from "@/server/config/env";
 import { RateLimitError, ValidationError } from "@/server/lib/http";
 import { getRedis } from "./client";
+import { countFixedWindowHit } from "./rate-limit";
 
 export type OtpPurpose = "login" | "password_reset";
 
 export interface OtpChallengeRecord {
   codeHash: string;
-  attempts: number;
   createdAt: number;
 }
 
@@ -53,6 +53,10 @@ function otpIpKey(ip: string): string {
   return `otp:rl:ip:${ip}`;
 }
 
+function otpAttemptsKey(purpose: OtpPurpose, email: string): string {
+  return `otp:att:${purpose}:${email.trim().toLowerCase()}`;
+}
+
 export function hashOtpCode(purpose: OtpPurpose, email: string, code: string, pepper?: string): string {
   const secret = pepper ?? getServerEnv().OTP_PEPPER;
   return crypto
@@ -88,17 +92,13 @@ export async function createOtpChallenge(
     );
   }
 
-  const hrKey = otpHourlyKey(purpose, email);
-  const hrCount = await redis.incr(hrKey);
-  if (hrCount === 1) await redis.expire(hrKey, 3600);
+  const hrCount = await countFixedWindowHit(redis, otpHourlyKey(purpose, email), 3600);
   if (hrCount > MAX_REQUESTS_PER_HOUR) {
     throw new RateLimitError("Too many OTP requests for this email. Try again in an hour.");
   }
 
   if (ipAddress) {
-    const ipKey = otpIpKey(ipAddress);
-    const ipCount = await redis.incr(ipKey);
-    if (ipCount === 1) await redis.expire(ipKey, 900);
+    const ipCount = await countFixedWindowHit(redis, otpIpKey(ipAddress), 900);
     if (ipCount > MAX_IP_REQUESTS_15M) {
       throw new RateLimitError("Too many OTP requests from this network. Please try again later.");
     }
@@ -107,11 +107,12 @@ export async function createOtpChallenge(
   const code = generateOtpCode();
   const record: OtpChallengeRecord = {
     codeHash: hashOtpCode(purpose, email, code),
-    attempts: 0,
     createdAt: Date.now(),
   };
 
   await redis.set(otpChallengeKey(purpose, email), JSON.stringify(record), "EX", OTP_TTL_SECONDS);
+  // Reset only after the new code replaces the old one, so each issued code gets its own budget.
+  await redis.del(otpAttemptsKey(purpose, email));
   await redis.set(cdKey, "1", "EX", RESEND_COOLDOWN_SECONDS);
 
   return { code, expiresInSeconds: OTP_TTL_SECONDS };
@@ -134,29 +135,20 @@ export async function verifyOtpChallenge(
     return false;
   }
 
-  if (record.attempts >= MAX_VERIFY_ATTEMPTS) {
-    await redis.del(key);
-    return false;
-  }
+  // The attempt is counted before the code is compared, so parallel verifies cannot exceed the cap.
+  const attempt = await countFixedWindowHit(
+    redis,
+    otpAttemptsKey(params.purpose, email),
+    OTP_TTL_SECONDS,
+  );
+  if (attempt > MAX_VERIFY_ATTEMPTS) return false;
 
   const expectedHash = hashOtpCode(params.purpose, email, params.code);
   if (constantTimeHexEqual(record.codeHash, expectedHash)) {
-    await redis.del(key);
-    return true;
+    // Only the verify that actually deletes the challenge may use it, so a code works once.
+    return (await redis.del(key)) === 1;
   }
 
-  const nextAttempts = record.attempts + 1;
-  if (nextAttempts >= MAX_VERIFY_ATTEMPTS) {
-    await redis.del(key);
-  } else {
-    const remainingTtl = await redis.ttl(key);
-    const ttl = remainingTtl > 0 ? remainingTtl : OTP_TTL_SECONDS;
-    await redis.set(
-      key,
-      JSON.stringify({ ...record, attempts: nextAttempts }),
-      "EX",
-      ttl,
-    );
-  }
+  if (attempt === MAX_VERIFY_ATTEMPTS) await redis.del(key);
   return false;
 }
