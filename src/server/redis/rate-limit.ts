@@ -6,6 +6,11 @@ export interface FixedWindowCounterDeps {
   expire(key: string, seconds: number): Promise<number>;
 }
 
+interface LoginAttemptReleaseDeps {
+  del(key: string): Promise<number>;
+  decr(key: string): Promise<number>;
+}
+
 const LOGIN_WINDOW_SECONDS = 900; // 15 minutes
 const MAX_LOGIN_ATTEMPTS_PER_IDENTITY = 5;
 const MAX_LOGIN_ATTEMPTS_PER_IP = 15;
@@ -56,4 +61,16 @@ export async function assertPasswordLoginAllowed(
   if (identityHits > MAX_LOGIN_ATTEMPTS_PER_IDENTITY) {
     throw new RateLimitError(LOGIN_RATE_LIMIT_MESSAGE);
   }
+}
+
+/**
+ * Call after a successful sign-in: only failures should use up the limits, so staff who share
+ * one outlet network at shift change are not locked out by each other's sign-ins.
+ */
+export async function releasePasswordLoginAttempt(
+  params: { normalizedIdentity: string; ipAddress: string | null },
+  redis: LoginAttemptReleaseDeps = getRedis(),
+): Promise<void> {
+  await redis.del(loginIdentityKey(params.normalizedIdentity));
+  if (params.ipAddress) await redis.decr(loginIpKey(params.ipAddress));
 }

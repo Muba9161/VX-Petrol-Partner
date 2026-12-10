@@ -36,6 +36,14 @@ vi.mock("@/server/redis/client", () => ({
       mem.redis.set(key, String(next));
       return next;
     },
+    async decr(key: string) {
+      const next = Number(mem.redis.get(key) ?? 0) - 1;
+      mem.redis.set(key, String(next));
+      return next;
+    },
+    async del(key: string) {
+      return mem.redis.delete(key) ? 1 : 0;
+    },
     async expire() {
       return 1;
     },
@@ -124,18 +132,32 @@ describe("Password sign-in rate limits", () => {
     expect(await errorBody(unknown)).toEqual(await errorBody(known));
   });
 
-  it("blocks a client IP after 15 attempts across different identities", async () => {
+  it("blocks a client IP after 15 failed attempts across different identities", async () => {
     const ip = "203.0.113.7";
     const ok = await loginPost(loginRequest("owner@example.in", PASSWORD, ip));
     expect(ok.status).toBe(200);
 
-    for (let i = 1; i <= 14; i += 1) {
+    for (let i = 1; i <= 15; i += 1) {
       const res = await loginPost(loginRequest(`user${i}@example.in`, "WrongPass@1", ip));
       expect(res.status).toBe(401);
     }
 
     const blocked = await loginPost(loginRequest("owner@example.in", PASSWORD, ip));
     expect(blocked.status).toBe(429);
+  });
+
+  it("does not let successful sign-ins use up the limits for staff sharing one network", async () => {
+    const ip = "203.0.113.9";
+    for (let i = 1; i <= 20; i += 1) {
+      const res = await loginPost(loginRequest("owner@example.in", PASSWORD, ip));
+      expect(res.status).toBe(200);
+    }
+
+    for (let i = 1; i <= 4; i += 1) {
+      await loginPost(loginRequest("owner@example.in", "WrongPass@1", ip));
+    }
+    const afterFailures = await loginPost(loginRequest("owner@example.in", PASSWORD, ip));
+    expect(afterFailures.status).toBe(200);
   });
 
   it("limits by the proxy-added address and ignores a spoofed leftmost X-Forwarded-For", async () => {

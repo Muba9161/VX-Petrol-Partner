@@ -17,7 +17,7 @@ import {
   ValidationError,
 } from "@/server/lib/http";
 import { createOtpChallenge, verifyOtpChallenge } from "@/server/redis/otp.store";
-import { assertPasswordLoginAllowed } from "@/server/redis/rate-limit";
+import { assertPasswordLoginAllowed, releasePasswordLoginAttempt } from "@/server/redis/rate-limit";
 import { cacheActiveSession, markSessionRevokedInCache } from "@/server/redis/session.cache";
 import {
   acceptInviteTx,
@@ -220,6 +220,10 @@ export async function loginWithPassword(
   if (user.status !== "active") {
     throw new ForbiddenError("Your account has been suspended. Contact VorldX support.");
   }
+  await releasePasswordLoginAttempt({
+    normalizedIdentity: identity.normalized,
+    ipAddress: meta.ipAddress,
+  });
 
   const tenant = await loadUserTenantContext(user.id);
   const result = await createSessionForUser({
