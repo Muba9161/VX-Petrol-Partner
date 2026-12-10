@@ -156,6 +156,11 @@ vi.mock("@/server/redis/session.cache", () => ({
   }),
 }));
 
+// Sign-in rate limits are covered in auth-rate-limits.test.ts; every attempt here is the first.
+vi.mock("@/server/redis/client", () => ({
+  getRedis: () => ({ incr: async () => 1, expire: async () => 1 }),
+}));
+
 vi.mock("@/server/auth/auth.repository", () => ({
   findUserByEmail: vi.fn(async (email: string) =>
     mem.users.find((u) => u.email?.toLowerCase() === email.toLowerCase()) ?? null,

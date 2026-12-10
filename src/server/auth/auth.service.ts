@@ -17,6 +17,7 @@ import {
   ValidationError,
 } from "@/server/lib/http";
 import { createOtpChallenge, verifyOtpChallenge } from "@/server/redis/otp.store";
+import { assertPasswordLoginAllowed } from "@/server/redis/rate-limit";
 import { cacheActiveSession, markSessionRevokedInCache } from "@/server/redis/session.cache";
 import {
   acceptInviteTx,
@@ -88,7 +89,12 @@ export function toSafeMembership(row: MembershipRow): SafeMembership {
   };
 }
 
-function resolveIdentity(identity: string): { channel: "email" | "sms"; normalized: string } {
+interface ResolvedIdentity {
+  channel: "email" | "sms";
+  normalized: string;
+}
+
+function resolveIdentity(identity: string): ResolvedIdentity {
   const trimmed = identity.trim();
   if (trimmed.includes("@")) {
     return { channel: "email", normalized: trimmed.toLowerCase() };
@@ -96,8 +102,7 @@ function resolveIdentity(identity: string): { channel: "email" | "sms"; normaliz
   return { channel: "sms", normalized: normalizeIndianMobile(trimmed) };
 }
 
-async function findUserByIdentity(identity: string): Promise<UserRow | null> {
-  const { channel, normalized } = resolveIdentity(identity);
+async function findUserByIdentity({ channel, normalized }: ResolvedIdentity): Promise<UserRow | null> {
   return channel === "email" ? findUserByEmail(normalized) : findUserByMobile(normalized);
 }
 
@@ -196,7 +201,13 @@ export async function loginWithPassword(
   input: LoginInput,
   meta: { userAgent: string | null; ipAddress: string | null },
 ): Promise<AuthSessionResult> {
-  const user = await findUserByIdentity(input.identity);
+  const identity = resolveIdentity(input.identity);
+  await assertPasswordLoginAllowed({
+    normalizedIdentity: identity.normalized,
+    ipAddress: meta.ipAddress,
+  });
+
+  const user = await findUserByIdentity(identity);
   if (!user || !user.passwordHash) {
     throw new UnauthorizedError("Incorrect email/mobile or password.");
   }

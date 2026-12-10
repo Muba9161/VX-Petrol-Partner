@@ -1,6 +1,22 @@
+import { RateLimitError } from "@/server/lib/http";
+import { getRedis } from "./client";
+
 export interface FixedWindowCounterDeps {
   incr(key: string): Promise<number>;
   expire(key: string, seconds: number): Promise<number>;
+}
+
+const LOGIN_WINDOW_SECONDS = 900; // 15 minutes
+const MAX_LOGIN_ATTEMPTS_PER_IDENTITY = 5;
+const MAX_LOGIN_ATTEMPTS_PER_IP = 15;
+const LOGIN_RATE_LIMIT_MESSAGE = "Too many sign-in attempts. Please try again in 15 minutes.";
+
+function loginIdentityKey(identity: string): string {
+  return `login:rl:id:${identity}`;
+}
+
+function loginIpKey(ip: string): string {
+  return `login:rl:ip:${ip}`;
 }
 
 /**
@@ -15,4 +31,29 @@ export async function countFixedWindowHit(
   const hits = await redis.incr(key);
   if (hits === 1) await redis.expire(key, windowSeconds);
   return hits;
+}
+
+/**
+ * Call before the password is checked: every attempt counts, including those for unknown
+ * accounts, so parallel guesses cannot outrun the limit and a 429 reveals nothing.
+ */
+export async function assertPasswordLoginAllowed(
+  params: { normalizedIdentity: string; ipAddress: string | null },
+  redis: FixedWindowCounterDeps = getRedis(),
+): Promise<void> {
+  if (params.ipAddress) {
+    const ipHits = await countFixedWindowHit(redis, loginIpKey(params.ipAddress), LOGIN_WINDOW_SECONDS);
+    if (ipHits > MAX_LOGIN_ATTEMPTS_PER_IP) {
+      throw new RateLimitError(LOGIN_RATE_LIMIT_MESSAGE);
+    }
+  }
+
+  const identityHits = await countFixedWindowHit(
+    redis,
+    loginIdentityKey(params.normalizedIdentity),
+    LOGIN_WINDOW_SECONDS,
+  );
+  if (identityHits > MAX_LOGIN_ATTEMPTS_PER_IDENTITY) {
+    throw new RateLimitError(LOGIN_RATE_LIMIT_MESSAGE);
+  }
 }
