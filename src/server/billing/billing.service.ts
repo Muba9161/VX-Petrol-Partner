@@ -447,10 +447,11 @@ export async function processCashfreeWebhook(params: {
   const cfPaymentId = payload.data.payment?.cf_payment_id
     ? String(payload.data.payment.cf_payment_id)
     : null;
+  // Only signed content may form the dedup key: an unsigned header would let a captured
+  // webhook be replayed under a fresh key.
   const gatewayEventId =
     payload.event_id ??
-    params.headers.get("x-idempotency-key") ??
-    `${payload.type}:${orderId}:${cfPaymentId ?? "no-payment-id"}`;
+    `sha256:${crypto.createHash("sha256").update(params.rawBody).digest("hex")}`;
 
   const sanitizedPayload = {
     type: payload.type,

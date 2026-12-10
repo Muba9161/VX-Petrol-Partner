@@ -301,6 +301,11 @@ export async function settleInvoiceAndRecordEventTx(params: {
   });
 }
 
+/**
+ * Records a failed payment and marks the subscription past_due only when the invoice is still
+ * unpaid and is the subscription's latest invoice. A failure that arrives after the invoice was
+ * settled or superseded is recorded but changes nothing, and reports `deduplicated: true`.
+ */
 export async function recordFailedPaymentAndMarkPastDueTx(params: {
   organizationId: string;
   invoiceId: string;
@@ -323,10 +328,28 @@ export async function recordFailedPaymentAndMarkPastDueTx(params: {
       return { deduplicated: true };
     }
 
-    await tx
-      .update(subscriptions)
-      .set({ status: "past_due", updatedAt: new Date() })
-      .where(eq(subscriptions.id, params.subscriptionId));
+    // The row lock makes a concurrent success webhook settle either before this read or after commit.
+    const [inv] = await tx
+      .select({ status: invoices.status })
+      .from(invoices)
+      .where(and(eq(invoices.id, params.invoiceId), eq(invoices.organizationId, params.organizationId)))
+      .limit(1)
+      .for("update");
+
+    if (!inv) {
+      throw new Error("INVOICE_NOT_FOUND");
+    }
+
+    const [latestInvoice] = await tx
+      .select({ id: invoices.id })
+      .from(invoices)
+      .where(eq(invoices.subscriptionId, params.subscriptionId))
+      .orderBy(desc(invoices.createdAt), desc(invoices.invoiceNumber))
+      .limit(1);
+
+    const isCurrentUnpaidInvoice =
+      inv.status === "issued" && latestInvoice?.id === params.invoiceId;
+    const alreadySettled = inv.status === "paid" || inv.status === "void";
 
     await tx.insert(paymentEvents).values({
       organizationId: params.organizationId,
@@ -335,9 +358,22 @@ export async function recordFailedPaymentAndMarkPastDueTx(params: {
       gatewayEventId: params.gatewayEventId,
       eventType: params.eventType,
       amountPaise: params.amountPaise,
-      status: "failed",
+      status: isCurrentUnpaidInvoice
+        ? "failed"
+        : alreadySettled
+          ? "ignored_already_settled"
+          : "ignored_not_current",
       rawPayloadSanitized: params.rawPayloadSanitized,
     });
+
+    if (!isCurrentUnpaidInvoice) {
+      return { deduplicated: true };
+    }
+
+    await tx
+      .update(subscriptions)
+      .set({ status: "past_due", updatedAt: new Date() })
+      .where(eq(subscriptions.id, params.subscriptionId));
 
     return { deduplicated: false };
   });

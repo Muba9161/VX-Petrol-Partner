@@ -373,11 +373,16 @@ vi.mock("@/server/billing/billing.repository", () => ({
     if (mem.paymentEvents.some((e) => e.gatewayEventId === params.gatewayEventId)) {
       return { deduplicated: true };
     }
-    const sub = mem.subscriptions.find((s) => s.id === params.subscriptionId);
-    if (sub) {
-      sub.status = "past_due";
-      sub.updatedAt = new Date();
-    }
+    // Mirrors the repository: only the subscription's latest, still-unpaid invoice can lapse it.
+    const inv = mem.invoices.find((i) => i.id === params.invoiceId);
+    const latest = mem.invoices
+      .filter((i) => i.subscriptionId === params.subscriptionId)
+      .sort(
+        (a, b) =>
+          b.createdAt.getTime() - a.createdAt.getTime() ||
+          b.invoiceNumber.localeCompare(a.invoiceNumber),
+      )[0];
+    const isCurrentUnpaidInvoice = inv?.status === "issued" && latest?.id === inv.id;
     mem.paymentEvents.push({
       id: crypto.randomUUID(),
       organizationId: params.organizationId,
@@ -386,10 +391,18 @@ vi.mock("@/server/billing/billing.repository", () => ({
       gatewayEventId: params.gatewayEventId,
       eventType: params.eventType,
       amountPaise: params.amountPaise,
-      status: "failed",
+      status: isCurrentUnpaidInvoice ? "failed" : "ignored",
       rawPayloadSanitized: params.rawPayloadSanitized,
       createdAt: new Date(),
     });
+    if (!isCurrentUnpaidInvoice) {
+      return { deduplicated: true };
+    }
+    const sub = mem.subscriptions.find((s) => s.id === params.subscriptionId);
+    if (sub) {
+      sub.status = "past_due";
+      sub.updatedAt = new Date();
+    }
     return { deduplicated: false };
   },
 }));
@@ -802,12 +815,23 @@ describe("Phase 5 Billing, Subscriptions, Webhooks & Gate 2 Saarthi Integration"
     expect(doublePay.status).toBe(409);
 
     // Failed renewal webhook transitions subscription to past_due and fails Gate 2
+    const renewalRes = await checkoutPost(
+      new Request("http://localhost:3000/api/v1/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+        body: JSON.stringify({ outletCount: 1 }),
+      }),
+    );
+    expect(renewalRes.status).toBe(201);
+    const { data: renewalBody } = await renewalRes.json();
+    expect(renewalBody.invoice.invoiceNumber).not.toBe(pendingBody.invoice.invoiceNumber);
+
     mem.redis.set("saarthi:outlets:public", "cached");
     const failPayload = JSON.stringify({
       event_id: "evt_cf_fail_002",
       type: "PAYMENT_FAILED_WEBHOOK",
       data: {
-        order: { order_id: pendingBody.invoice.invoiceNumber },
+        order: { order_id: renewalBody.invoice.invoiceNumber },
         payment: { cf_payment_id: "pay_992", payment_status: "FAILED" },
       },
     });
