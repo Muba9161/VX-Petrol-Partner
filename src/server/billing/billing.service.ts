@@ -29,7 +29,7 @@ import {
   cashfreeWebhookSchema,
   type CheckoutInput,
 } from "./billing.validation";
-import { getPaymentGatewayAdapter } from "./gateway.adapter";
+import { getPaymentGatewayAdapter, getPaymentGatewayProvider } from "./gateway.adapter";
 import {
   calculateInvoiceBreakdown,
   FOUNDING_MAX_CYCLES,
@@ -174,11 +174,9 @@ export async function getBillingSummary(ctx: AuthContext): Promise<BillingSummar
     buyerStateCode,
   });
 
-  const adapter = getPaymentGatewayAdapter();
-
   return {
     canManageBilling,
-    gatewayProvider: adapter.provider,
+    gatewayProvider: getPaymentGatewayProvider(),
     foundingOfferClaimed: foundingClaimed,
     foundingOfferEligible,
     foundingCyclesRemaining,

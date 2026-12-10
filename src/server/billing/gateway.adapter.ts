@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { BillingGateway } from "@/db/schema/enums";
-import { getServerEnv } from "@/server/config/env";
+import { getServerEnv, type ServerEnv } from "@/server/config/env";
+import { ServiceUnavailableError } from "@/server/lib/http";
 
 export interface GatewayPaymentResult {
   mode: "settled" | "pending";
@@ -176,22 +177,44 @@ export function setPaymentGatewayAdapter(adapter: PaymentGatewayAdapter | null):
   customGatewayAdapter = adapter;
 }
 
+function readCashfreeConfig(): ConstructorParameters<typeof CashfreeBillingAdapter>[0] | null {
+  let env: ServerEnv;
+  try {
+    env = getServerEnv();
+  } catch (err) {
+    // Local runs and unit tests may lack a full server env; production must surface it.
+    if (process.env.NODE_ENV === "production") throw err;
+    return null;
+  }
+  if (
+    !isRealCashfreeCredential(env.CASHFREE_CLIENT_ID) ||
+    !isRealCashfreeCredential(env.CASHFREE_CLIENT_SECRET)
+  ) {
+    return null;
+  }
+  return {
+    clientId: env.CASHFREE_CLIENT_ID,
+    clientSecret: env.CASHFREE_CLIENT_SECRET,
+    env: env.CASHFREE_ENV,
+  };
+}
+
+/** The gateway payments would go through, for display only. Never throws when none is configured. */
+export function getPaymentGatewayProvider(): BillingGateway {
+  if (customGatewayAdapter) return customGatewayAdapter.provider;
+  return readCashfreeConfig() ? "cashfree" : "mock";
+}
+
 export function getPaymentGatewayAdapter(): PaymentGatewayAdapter {
   if (customGatewayAdapter) return customGatewayAdapter;
-  try {
-    const env = getServerEnv();
-    if (
-      isRealCashfreeCredential(env.CASHFREE_CLIENT_ID) &&
-      isRealCashfreeCredential(env.CASHFREE_CLIENT_SECRET)
-    ) {
-      return new CashfreeBillingAdapter({
-        clientId: env.CASHFREE_CLIENT_ID,
-        clientSecret: env.CASHFREE_CLIENT_SECRET,
-        env: env.CASHFREE_ENV,
-      });
-    }
-  } catch {
-    // Fallback to mock adapter when full server env is absent
+  const cashfreeConfig = readCashfreeConfig();
+  if (cashfreeConfig) return new CashfreeBillingAdapter(cashfreeConfig);
+  // The mock adapter settles invoices without collecting money, so production must never use it.
+  if (process.env.NODE_ENV === "production") {
+    throw new ServiceUnavailableError(
+      "PAYMENT_GATEWAY_UNCONFIGURED",
+      "Online payments are not configured yet. Contact VorldX support.",
+    );
   }
   return new MockBillingAdapter();
 }

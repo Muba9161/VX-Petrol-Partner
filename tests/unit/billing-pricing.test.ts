@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getPaymentGatewayAdapter,
+  getPaymentGatewayProvider,
   isRealCashfreeCredential,
 } from "@/server/billing/gateway.adapter";
 import { resetServerEnvCache } from "@/server/config/env";
+import { ServiceUnavailableError } from "@/server/lib/http";
 import {
   calculateInvoiceBreakdown,
   FOUNDING_DISCOUNT_PAISE,
@@ -102,5 +104,48 @@ describe("billing pricing & exact integer GST math", () => {
     if (prevSecret === undefined) delete process.env.CASHFREE_CLIENT_SECRET;
     else process.env.CASHFREE_CLIENT_SECRET = prevSecret;
     resetServerEnvCache();
+  });
+});
+
+describe("payment gateway selection in production", () => {
+  function stubProductionEnv(cashfree: { clientId: string; clientSecret: string }) {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/test");
+    vi.stubEnv("REDIS_URL", "redis://localhost:6379");
+    vi.stubEnv("JWT_SECRET", "test-jwt-secret-key-at-least-32-chars-long");
+    vi.stubEnv("OTP_PEPPER", "test-otp-pepper-at-least-16-chars");
+    vi.stubEnv("CASHFREE_CLIENT_ID", cashfree.clientId);
+    vi.stubEnv("CASHFREE_CLIENT_SECRET", cashfree.clientSecret);
+    resetServerEnvCache();
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetServerEnvCache();
+  });
+
+  it("refuses the mock gateway when Cashfree keys are placeholders, so no invoice settles unpaid", () => {
+    stubProductionEnv({ clientId: "replace-with-access-key", clientSecret: "replace-with-secret-key" });
+    expect(() => getPaymentGatewayAdapter()).toThrow(ServiceUnavailableError);
+    expect(() => getPaymentGatewayAdapter()).toThrow(/not configured/);
+    expect(getPaymentGatewayProvider()).toBe("mock");
+  });
+
+  it("refuses the mock gateway when Cashfree keys are missing", () => {
+    stubProductionEnv({ clientId: "", clientSecret: "" });
+    expect(() => getPaymentGatewayAdapter()).toThrow(ServiceUnavailableError);
+  });
+
+  it("surfaces an invalid server environment instead of falling back to the mock gateway", () => {
+    stubProductionEnv({ clientId: "CF12345REALKEY", clientSecret: "CFREALSECRET987" });
+    vi.stubEnv("JWT_SECRET", "too-short");
+    resetServerEnvCache();
+    expect(() => getPaymentGatewayAdapter()).toThrow(/Invalid server environment configuration/);
+  });
+
+  it("uses Cashfree when real keys are configured", () => {
+    stubProductionEnv({ clientId: "CF12345REALKEY", clientSecret: "CFREALSECRET987" });
+    expect(getPaymentGatewayAdapter().provider).toBe("cashfree");
+    expect(getPaymentGatewayProvider()).toBe("cashfree");
   });
 });
