@@ -107,10 +107,11 @@ export async function parseOptionalJsonBody(req: Request): Promise<unknown> {
 }
 
 export function getClientIp(req: Request): string | null {
+  // Assumes one trusted proxy appends the real peer as the rightmost entry; earlier ones are client-controlled.
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first.slice(0, 64);
+    const nearestHop = forwarded.split(",").at(-1)?.trim();
+    if (nearestHop) return nearestHop.slice(0, 64);
   }
   const realIp = req.headers.get("x-real-ip")?.trim();
   return realIp ? realIp.slice(0, 64) : null;
