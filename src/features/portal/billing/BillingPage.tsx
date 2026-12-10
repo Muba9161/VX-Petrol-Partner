@@ -237,6 +237,7 @@ export default function BillingPage({ canView = true }: { canView?: boolean }) {
           <article className="span-3">
             <PlanCalculator
               initialOutlets={Math.max(1, summary.outletCount)}
+              minOutlets={summary.outletCount}
               initialFounding={summary.foundingOfferEligible}
               cta={(selection) =>
                 summary.canManageBilling ? (
