@@ -18,29 +18,79 @@ function Shell({ id, label, error, hint, right, children }: FieldShell & { id: s
   );
 }
 
-export function TextField({ label, error, hint, right, ...rest }: FieldShell & InputHTMLAttributes<HTMLInputElement>) {
+export function TextField({
+  label,
+  error,
+  hint,
+  right,
+  value,
+  onChange,
+  ...rest
+}: FieldShell & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
+  const valueProps =
+    onChange !== undefined
+      ? { value: value ?? "", onChange }
+      : value !== undefined
+        ? { value }
+        : {};
   return (
     <Shell id={id} label={label} error={error} hint={hint} right={right}>
-      <input id={id} className="input" aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined} {...rest} />
+      <input
+        id={id}
+        className="input"
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-err` : undefined}
+        {...rest}
+        {...valueProps}
+      />
     </Shell>
   );
 }
 
-export function SelectField({ label, error, hint, children, ...rest }: FieldShell & SelectHTMLAttributes<HTMLSelectElement>) {
+export function SelectField({
+  label,
+  error,
+  hint,
+  children,
+  value,
+  onChange,
+  ...rest
+}: FieldShell & SelectHTMLAttributes<HTMLSelectElement>) {
   const id = useId();
+  const valueProps =
+    onChange !== undefined
+      ? { value: value ?? "", onChange }
+      : value !== undefined
+        ? { value }
+        : {};
   return (
     <Shell id={id} label={label} error={error} hint={hint}>
-      <select id={id} className="input select" aria-invalid={!!error} {...rest}>{children}</select>
+      <select id={id} className="input select" aria-invalid={!!error} {...rest} {...valueProps}>
+        {children}
+      </select>
     </Shell>
   );
 }
 
-export function TextArea({ label, error, hint, ...rest }: FieldShell & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function TextArea({
+  label,
+  error,
+  hint,
+  value,
+  onChange,
+  ...rest
+}: FieldShell & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const id = useId();
+  const valueProps =
+    onChange !== undefined
+      ? { value: value ?? "", onChange }
+      : value !== undefined
+        ? { value }
+        : {};
   return (
     <Shell id={id} label={label} error={error} hint={hint}>
-      <textarea id={id} className="input" aria-invalid={!!error} {...rest} />
+      <textarea id={id} className="input" aria-invalid={!!error} {...rest} {...valueProps} />
     </Shell>
   );
 }

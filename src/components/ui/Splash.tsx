@@ -14,10 +14,10 @@ export function Splash({ tagline, allowSkip, replayKey = 0, onDone, storageKey =
     let seen = false;
     try { seen = sessionStorage.getItem(storageKey) === "1" && replayKey === 0; } catch { /* ignore */ }
     if (reduced || seen) { onDone?.(); return; }
-    setPhase("in");
+    const start = setTimeout(() => setPhase("in"), 0);
     const a = setTimeout(() => setPhase("out"), 2500);
     const b = setTimeout(() => { setPhase("off"); try { sessionStorage.setItem(storageKey, "1"); } catch { /* ignore */ } onDone?.(); }, 3100);
-    return () => { clearTimeout(a); clearTimeout(b); };
+    return () => { clearTimeout(start); clearTimeout(a); clearTimeout(b); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replayKey]);
 

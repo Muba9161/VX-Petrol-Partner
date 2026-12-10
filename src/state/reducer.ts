@@ -1,5 +1,6 @@
 import type { Action, AppState } from "./types";
 import type { FuelEntry, OutletDocument } from "@/types/domain";
+import { blankDocuments } from "@/data/documents";
 import { FUEL_NAMES } from "@/data/outlets";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -23,6 +24,63 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, clock: state.clock + 1 };
     case "setOutlet":
       return { ...state, activeOutlet: action.id };
+    case "setPortalStatus":
+      return {
+        ...state,
+        portalStatus: action.status,
+        portalError: action.error ?? null,
+      };
+    case "addEntity":
+      return { ...state, entities: [...state.entities, action.entity] };
+    case "clearAuth":
+      return {
+        ...state,
+        authUser: null,
+        organization: null,
+        memberships: [],
+        entities: [],
+        outlets: [],
+        activeOutlet: "",
+        portalStatus: "idle",
+        portalError: null,
+      };
+    case "hydrateTenant": {
+      const nextVisible: Record<string, boolean> = {};
+      const nextAvailability = { ...state.availability };
+      const existingDocOutletIds = new Set(state.docs.map((d) => d.outletId));
+      const addedDocs: OutletDocument[] = [];
+
+      for (const o of action.outlets) {
+        nextVisible[o.id] = o.saarthiVisibilityEnabled ?? state.visible[o.id] ?? false;
+        if (!nextAvailability[o.id]) {
+          const avail: Record<string, FuelEntry> = {};
+          o.fuels.forEach((f) => {
+            avail[f] = { status: null, age: null, atClock: state.clock };
+          });
+          nextAvailability[o.id] = avail;
+        }
+        if (!existingDocOutletIds.has(o.id)) {
+          addedDocs.push(...blankDocuments(o.id));
+        }
+      }
+
+      const activeStillExists = action.outlets.some((o) => o.id === state.activeOutlet);
+      return {
+        ...state,
+        authUser: action.authUser,
+        organization: action.organization,
+        memberships: action.memberships,
+        entities: action.entities,
+        outlets: action.outlets,
+        activeOutlet: activeStillExists ? state.activeOutlet : (action.outlets[0]?.id ?? ""),
+        visible: nextVisible,
+        availability: nextAvailability,
+        docs: addedDocs.length > 0 ? [...state.docs, ...addedDocs] : state.docs,
+        founding: action.organization?.foundingOfferClaimed ?? state.founding,
+        portalStatus: "ready",
+        portalError: null,
+      };
+    }
     case "setFuel": {
       const entry: FuelEntry = { status: action.status, age: 0, atClock: state.clock };
       return {

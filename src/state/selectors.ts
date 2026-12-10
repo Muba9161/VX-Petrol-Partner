@@ -15,15 +15,20 @@ export interface Condition { label: string; detail: string; ok: boolean }
 export function eligibility(s: AppState, outletId: OutletId): Condition[] {
   const outlet = s.outlets.find((o) => o.id === outletId);
   const { verified, total, docs } = docCounts(s, outletId);
-  const peso = docs.find((d) => d.name === "PESO licence");
+  const peso = docs.find((d) => d.name === "PESO licence" || d.name.includes("PESO"));
   const visible = !!s.visible[outletId];
   return [
-    { label: "Owner account active", detail: "Arjun R.", ok: true },
+    { label: "Owner account active", detail: s.authUser?.name ?? s.organization?.name ?? "Owner", ok: true },
     { label: "Subscription active", detail: "Paid through next month", ok: true },
     { label: "Outlet verified", detail: `${verified} of ${total} documents`, ok: verified === total && total > 0 },
     {
       label: "Regulatory clearance",
-      detail: peso?.status === "verified" ? "PESO licence approved" : peso?.status === "manual" || peso?.status === "processing" ? "PESO licence in review" : "PESO licence needed",
+      detail:
+        peso?.status === "verified"
+          ? "PESO licence approved"
+          : peso?.status === "manual" || peso?.status === "manual_review" || peso?.status === "processing"
+            ? "PESO licence in review"
+            : "PESO licence needed",
       ok: peso?.status === "verified",
     },
     { label: "Visibility switched on", detail: visible ? "On" : "Off", ok: visible },

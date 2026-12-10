@@ -6,6 +6,12 @@ import { TEAM, TICKETS, LEAVES, SHIFTS, INVOICES, NOTICES, CHECKLIST, ATTENDANCE
 export function initialState(): AppState {
   return {
     clock: 0,
+    authUser: null,
+    organization: null,
+    memberships: [],
+    entities: [],
+    portalStatus: "idle",
+    portalError: null,
     outlets: OUTLETS,
     activeOutlet: "highway",
     visible: { highway: true, city: true },

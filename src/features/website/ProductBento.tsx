@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/ui/Avatar";
-import { Chip, DocStatusChip, Tag } from "@/components/ui/Chip";
+import { DocStatusChip, Tag } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
 import { SegmentedAvailability } from "@/components/ui/FuelControl";
 import { useReducedMotion } from "@/hooks/useReducedMotion";

@@ -2,8 +2,13 @@
 # See CLAUDE.md → "Generated Documents". Never commit this folder.
 local-docs/
 
-# Personal Claude Code settings: machine-specific permissions and server details. Never commit.
+# Personal Claude Code & local Antigravity machine/scratch files. Never commit.
 .claude/settings.local.json
+.agent/*.local.*
+.agent/tmp/
+
+# Test coverage
+coverage/
 
 # Dependencies and build output
 node_modules/
@@ -24,3 +29,6 @@ out/
 *.log
 *.tmp
 .DS_Store
+
+# Local document upload fallback storage & generated sample PDFs
+.local-storage/
