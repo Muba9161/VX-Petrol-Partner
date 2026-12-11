@@ -20,9 +20,12 @@ Configure all values in `.env` (never commit `.env` to Git; reference `.env.exam
 - `DATA_ENCRYPTION_KEY` — Optional 32+ character key for encrypting entity PAN at rest (falls back cleanly to `JWT_SECRET`-derived AES-256-GCM key when unset)
 - `FEATURE_WAY2API_ENABLED`, `FEATURE_DIGILOCKER_ENABLED` (`"true"` | `"false"`) — Optional verification adapters
 
+### First VorldX Admin (One-off, Required Once)
+- `VORLDX_ADMIN_EMAIL`, `VORLDX_ADMIN_MOBILE`, `VORLDX_ADMIN_PASSWORD` — Credentials for the first VorldX admin, read only by `src/db/create-admin.ts` (see section 2). The password must be at least 12 characters. Remove `VORLDX_ADMIN_PASSWORD` from `.env` once the admin exists.
+
 ---
 
-## 2. Database Schema & Seed Commands
+## 2. Database Schema & First Admin
 
 ```bash
 # Install dependencies
@@ -31,9 +34,13 @@ npm ci
 # Push Drizzle PostgreSQL schema (tables, enums, constraints, indexes)
 npx drizzle-kit push
 
-# Optional: seed initial admin, compliance reviewer, demo owner, outlets, shifts & billing data
-npx tsx --env-file=.env src/db/seed.ts
+# Create the first VorldX admin from VORLDX_ADMIN_EMAIL, VORLDX_ADMIN_MOBILE and VORLDX_ADMIN_PASSWORD
+npx tsx --env-file=.env src/db/create-admin.ts
 ```
+
+- The admin script creates one active VorldX admin and no demo data. It stops without changing anything if a variable is missing, the email or mobile is invalid, the password is shorter than 12 characters, or the email or mobile already belongs to an account that is not an admin. Re-running it for an existing admin changes nothing, so it never resets a password, and it never prints one.
+- The VorldX admin can use every admin review endpoint (`/api/v1/admin/reviews` and `/api/v1/admin/reviews/[docId]/decide`), so production does not need a separate compliance reviewer account.
+- **Never run the demo seed (`src/db/seed.ts`, `npm run db:seed`) against a production database.** It creates demo owners, outlets, operations and billing data, plus admin and reviewer accounts whose passwords are in the source code. It refuses to run when `NODE_ENV=production`; use it for local development only.
 
 ---
 

@@ -15,43 +15,14 @@ import {
   staffInvites,
   staffShifts,
   subscriptions,
-  users,
 } from "./schema";
 import { calculateInvoiceBreakdown } from "@/server/billing/pricing";
-import type { EntityType, MembershipRole, SystemRole } from "./schema/enums";
+import type { EntityType, MembershipRole } from "./schema/enums";
+import { upsertUser } from "./upsert-user";
 import { syncChecklistForOutlet } from "@/server/documents/document.service";
-import { encryptPan, hashPan, hashPassword, hashToken, maskPan } from "@/server/lib/crypto";
+import { encryptPan, hashPan, hashToken, maskPan } from "@/server/lib/crypto";
 import { getTodayIstDateString } from "@/server/operations/date-utils";
 import type { FuelId } from "@/types/domain";
-
-async function upsertUser(params: {
-  name: string;
-  email: string | null;
-  mobile: string;
-  passwordPlain: string;
-  systemRole: SystemRole;
-}) {
-  const db = getDb();
-  const [existing] = await db.select().from(users).where(eq(users.mobile, params.mobile)).limit(1);
-  if (existing) return existing;
-
-  const passwordHash = await hashPassword(params.passwordPlain);
-  const now = new Date();
-  const [created] = await db
-    .insert(users)
-    .values({
-      name: params.name,
-      email: params.email,
-      mobile: params.mobile,
-      passwordHash,
-      systemRole: params.systemRole,
-      emailVerifiedAt: params.email ? now : null,
-      mobileVerifiedAt: now,
-      status: "active",
-    })
-    .returning();
-  return created!;
-}
 
 async function ensureMembership(params: {
   organizationId: string;
@@ -138,7 +109,18 @@ async function ensureOutlet(params: {
   return created!;
 }
 
+/**
+ * Seeds demo data for local development: accounts with published passwords, a demo owner,
+ * outlets, operations and billing records. It must never touch a production database;
+ * create the first production admin with `src/db/create-admin.ts` instead.
+ */
 export async function runSeed(): Promise<void> {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "The demo seed refuses to run when NODE_ENV=production. Use src/db/create-admin.ts to create the first VorldX admin.",
+    );
+  }
+
   const db = getDb();
 
   await upsertUser({
