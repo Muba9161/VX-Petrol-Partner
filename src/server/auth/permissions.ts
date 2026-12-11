@@ -208,6 +208,28 @@ export function assertOutletPermission(
   return org;
 }
 
+/**
+ * Requires `permission` from an org-wide membership (one not scoped to an outlet). Use it for
+ * resources that span every outlet, which outlet-scoped roles must not touch.
+ */
+export function assertOrgWidePermission(
+  ctx: AuthContext,
+  permission: Permission,
+): SafeOrganization {
+  const org = requireOrgContext(ctx);
+  const granted = ctx.memberships.some(
+    (m) =>
+      m.organizationId === org.id &&
+      m.status === "active" &&
+      m.outletId === null &&
+      roleHasPermission(m.role, permission),
+  );
+  if (!granted) {
+    throw new ForbiddenError("This action needs organization-wide access.");
+  }
+  return org;
+}
+
 export function getInvitableRolesForCaller(ctx: AuthContext): MembershipRole[] {
   const org = requireOrgContext(ctx);
   const roles = ctx.memberships
