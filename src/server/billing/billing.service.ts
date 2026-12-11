@@ -200,7 +200,16 @@ export async function createCheckoutOrRenew(
     findOrgBillingProfile(org.id),
   ]);
 
-  const outletQuantity = input.outletCount ?? Math.max(1, actualOutletCount);
+  // Every outlet in the organization goes live on Saarthi once the plan is active,
+  // so checkout may pay ahead for more outlets but never for fewer than exist.
+  const billableOutletCount = Math.max(1, actualOutletCount);
+  if (input.outletCount !== undefined && input.outletCount < billableOutletCount) {
+    throw new ValidationError(
+      `Your organization has ${billableOutletCount} outlets. Checkout must cover all of them.`,
+      { outletCount: `Must be at least ${billableOutletCount}.` },
+    );
+  }
+  const outletQuantity = input.outletCount ?? billableOutletCount;
   const orgClaimed = profile.organization?.foundingOfferClaimed ?? org.foundingOfferClaimed;
 
   let applyFoundingDiscount = false;

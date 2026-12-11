@@ -690,6 +690,45 @@ describe("Phase 5 Billing, Subscriptions, Webhooks & Gate 2 Saarthi Integration"
     expect(crossReceipt.status).toBe(404);
   });
 
+  it("refuses a checkout for fewer outlets than the organization has, but allows paying ahead", async () => {
+    const f = seedFixture();
+    const ownerCookie = await sessionCookie(f.ownerId);
+    const firstOutlet = mem.outlets[0]!;
+    mem.outlets.push(
+      { ...firstOutlet, id: crypto.randomUUID(), name: "Kanpur City Outlet" },
+      { ...firstOutlet, id: crypto.randomUUID(), name: "Agra Bypass Outlet" },
+    );
+    const checkout = (body: Record<string, unknown>) =>
+      checkoutPost(
+        new Request("http://localhost:3000/api/v1/billing/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+          body: JSON.stringify(body),
+        }),
+      );
+
+    // Paying for 1 of 3 outlets is refused before any invoice or founding claim is written
+    const underpaid = await checkout({ outletCount: 1, claimFoundingOffer: true });
+    expect(underpaid.status).toBe(400);
+    const { error } = await underpaid.json();
+    expect(error.fieldErrors.outletCount).toBe("Must be at least 3.");
+    expect(mem.invoices).toHaveLength(0);
+    expect(mem.subscriptions).toHaveLength(0);
+    expect(mem.orgs[0]!.foundingOfferClaimed).toBe(false);
+
+    // Without a count, every outlet is billed
+    const defaulted = await checkout({ claimFoundingOffer: false });
+    expect(defaulted.status).toBe(201);
+    expect((await defaulted.json()).data.invoice.outletCount).toBe(3);
+
+    // Paying ahead for more outlets than exist is allowed
+    const ahead = await checkout({ outletCount: 5, claimFoundingOffer: false });
+    expect(ahead.status).toBe(201);
+    const { data: aheadBody } = await ahead.json();
+    expect(aheadBody.invoice.outletCount).toBe(5);
+    expect(aheadBody.subscription.outletQuantity).toBe(5);
+  });
+
   it("verifies webhook HMAC signature, deduplicates replay events, and toggles Gate 2 on failure", async () => {
     const f = seedFixture();
     const ownerCookie = await sessionCookie(f.ownerId);

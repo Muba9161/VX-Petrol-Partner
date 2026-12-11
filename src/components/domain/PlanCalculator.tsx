@@ -8,22 +8,26 @@ import { FOUNDING_DISCOUNT_PAISE, PRICE_PER_OUTLET_PAISE, inr, monthlyTotalPaise
 /** Monthly plan estimator. Used on the website pricing section and in portal billing. */
 export function PlanCalculator({
   initialOutlets = 1,
+  minOutlets = 1,
   initialFounding = true,
   cta,
   onChangePlan,
 }: {
   initialOutlets?: number;
+  /** Lowest selectable outlet count, e.g. the outlets an owner already has. */
+  minOutlets?: number;
   initialFounding?: boolean;
   cta?: ReactNode | ((selection: { outlets: number; founding: boolean }) => ReactNode);
   onChangePlan?: (selection: { outlets: number; founding: boolean }) => void;
 }) {
-  const [outlets, setOutlets] = useState(Math.max(1, initialOutlets));
+  const floor = Math.max(1, minOutlets);
+  const [outlets, setOutlets] = useState(Math.max(floor, initialOutlets));
   const [founding, setFounding] = useState(initialFounding);
   const extra = Math.max(0, outlets - 1);
   const total = monthlyTotalPaise(outlets, founding);
 
   const handleOutlets = (next: number) => {
-    const clamped = Math.max(1, next);
+    const clamped = Math.max(floor, next);
     setOutlets(clamped);
     onChangePlan?.({ outlets: clamped, founding });
   };
@@ -43,6 +47,7 @@ export function PlanCalculator({
         </span>
         <Stepper
           value={outlets}
+          min={floor}
           onChange={handleOutlets}
           labelMinus="Remove an outlet"
           labelPlus="Add an outlet"
