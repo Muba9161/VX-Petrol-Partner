@@ -11,6 +11,7 @@ import {
 } from "@/db/schema";
 import type { DocumentStatus, ReviewDecision, VerificationStatus } from "@/db/schema/enums";
 import type { MismatchFlag } from "@/server/integrations/verification.types";
+import { ConflictError } from "@/server/lib/http";
 import type { ChecklistRuleItem } from "./checklist.rules";
 
 export async function syncOutletDocumentsTx(
@@ -226,6 +227,15 @@ export async function createDocumentVersionTx(params: {
 }) {
   const db = getDb();
   return db.transaction(async (tx) => {
+    const [existingByKey] = await tx
+      .select({ id: documentVersions.id })
+      .from(documentVersions)
+      .where(eq(documentVersions.storageKey, params.storageKey))
+      .limit(1);
+    if (existingByKey) {
+      throw new ConflictError("This uploaded storage key has already been confirmed.");
+    }
+
     const [maxRow] = await tx
       .select({ maxVer: sql<number>`coalesce(max(${documentVersions.versionNumber}), 0)::int` })
       .from(documentVersions)
@@ -339,6 +349,16 @@ export async function findVersionForDocument(versionId: string, documentId: stri
   return row ?? null;
 }
 
+export async function findVersionByStorageKey(storageKey: string) {
+  const db = getDb();
+  const [row] = await db
+    .select()
+    .from(documentVersions)
+    .where(eq(documentVersions.storageKey, storageKey))
+    .limit(1);
+  return row ?? null;
+}
+
 export async function queryAdminReviews(params: {
   q: string;
   status: string;
@@ -417,18 +437,6 @@ export async function applyReviewerDecisionTx(params: {
 }) {
   const db = getDb();
   return db.transaction(async (tx) => {
-    const [review] = await tx
-      .insert(documentReviews)
-      .values({
-        documentId: params.documentId,
-        versionId: params.versionId,
-        organizationId: params.organizationId,
-        reviewerUserId: params.reviewerUserId,
-        decision: params.decision,
-        notes: params.notes,
-      })
-      .returning();
-
     const rejectionReason =
       params.decision === "rejected" || params.decision === "resubmission_requested"
         ? params.notes
@@ -446,11 +454,30 @@ export async function applyReviewerDecisionTx(params: {
         and(
           eq(outletDocuments.id, params.documentId),
           eq(outletDocuments.organizationId, params.organizationId),
+          eq(outletDocuments.activeVersionId, params.versionId),
         ),
       )
       .returning();
 
+    if (!doc) {
+      throw new ConflictError(
+        "A newer version of this document was uploaded. Refresh and review the latest version.",
+      );
+    }
+
+    const [review] = await tx
+      .insert(documentReviews)
+      .values({
+        documentId: params.documentId,
+        versionId: params.versionId,
+        organizationId: params.organizationId,
+        reviewerUserId: params.reviewerUserId,
+        decision: params.decision,
+        notes: params.notes,
+      })
+      .returning();
+
     const outletVerificationStatus = await recomputeOutletVerificationStatus(params.outletId, tx);
-    return { review: review!, doc: doc!, outletVerificationStatus };
+    return { review: review!, doc, outletVerificationStatus };
   });
 }

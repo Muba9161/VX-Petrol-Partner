@@ -13,7 +13,7 @@ import {
 import { useApp } from "@/state/AppStore";
 
 const MAX_MB = 5;
-const OK_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;
+const OK_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
 type AllowedMime = (typeof OK_TYPES)[number];
 
 const RENEWABLE_CODES = new Set([
@@ -61,7 +61,7 @@ export function UploadDialog({
     if (!f) return setFile(null);
     if (!OK_TYPES.includes(f.type as AllowedMime)) {
       setFile(null);
-      return setError("Use a PDF, JPG or PNG file.");
+      return setError("Use a PDF, JPG, PNG or WebP file.");
     }
     if (f.size > MAX_MB * 1024 * 1024) {
       setFile(null);
@@ -144,13 +144,13 @@ export function UploadDialog({
         <span className="meta">
           {file
             ? `${(file.size / 1024).toFixed(0)} KB`
-            : `PDF, JPG or PNG · up to ${MAX_MB} MB`}
+            : `PDF, JPG, PNG or WebP · up to ${MAX_MB} MB`}
         </span>
       </button>
       <input
         ref={input}
         type="file"
-        accept=".pdf,.jpg,.jpeg,.png"
+        accept=".pdf,.jpg,.jpeg,.png,.webp"
         className="sr-only"
         tabIndex={-1}
         aria-label={`File for ${label}`}

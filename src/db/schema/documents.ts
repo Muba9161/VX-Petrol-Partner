@@ -77,6 +77,7 @@ export const documentVersions = pgTable(
   },
   (table) => [
     uniqueIndex("document_versions_doc_version_uq").on(table.documentId, table.versionNumber),
+    uniqueIndex("document_versions_storage_key_uq").on(table.storageKey),
     index("document_versions_org_id_idx").on(table.organizationId),
   ],
 );

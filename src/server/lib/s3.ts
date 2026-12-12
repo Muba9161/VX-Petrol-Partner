@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -10,6 +11,11 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { getServerEnv } from "@/server/config/env";
 import {
+  ALLOWED_DOC_MIMES,
+  MAX_DOC_BYTES,
+  type AllowedDocMime,
+} from "@/server/documents/file-validation";
+import {
   ForbiddenError,
   NotFoundError,
   ServiceUnavailableError,
@@ -17,11 +23,14 @@ import {
 } from "./http";
 
 let cachedS3: S3Client | null = null;
+let cachedS3Key: string | null = null;
 
 const PLACEHOLDER_KEYS = new Set([
   "replace-with-access-key",
   "replace-with-secret-key",
 ]);
+
+const INLINE_SAFE_MIMES = new Set<string>(ALLOWED_DOC_MIMES);
 
 export function getLocalStorageRoot(): string {
   return path.resolve(process.cwd(), ".local-storage");
@@ -29,16 +38,20 @@ export function getLocalStorageRoot(): string {
 
 export function isS3Configured(): boolean {
   const env = getServerEnv();
-  if (!env.S3_BUCKET || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY) {
-    return false;
+  const configured = Boolean(
+    env.S3_BUCKET &&
+      env.S3_ACCESS_KEY_ID &&
+      env.S3_SECRET_ACCESS_KEY &&
+      !PLACEHOLDER_KEYS.has(env.S3_ACCESS_KEY_ID) &&
+      !PLACEHOLDER_KEYS.has(env.S3_SECRET_ACCESS_KEY),
+  );
+  if (!configured && env.NODE_ENV === "production") {
+    throw new ServiceUnavailableError(
+      "STORAGE_UNCONFIGURED",
+      "Object storage (S3) must be configured in production.",
+    );
   }
-  if (
-    PLACEHOLDER_KEYS.has(env.S3_ACCESS_KEY_ID) ||
-    PLACEHOLDER_KEYS.has(env.S3_SECRET_ACCESS_KEY)
-  ) {
-    return false;
-  }
-  return true;
+  return configured;
 }
 
 export function resolveLocalStoragePath(key: string): string {
@@ -83,23 +96,69 @@ function parseExpiry(expParam: string | null): number {
   return exp;
 }
 
+function sanitizeDisplayFilename(filename: string): string {
+  return filename.replace(/[\r\n\0\x00-\x1f\x7f/\\]+/g, "_").trim() || "document";
+}
+
+function encodeRfc5987(value: string): string {
+  return encodeURIComponent(value).replace(
+    /['()*!]/g,
+    (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
+/**
+ * Formats an ASCII-safe Content-Disposition header with RFC 5987 UTF-8 filename*
+ * so non-Latin-1 filenames never fail header encoding or cause browser MIME sniffing.
+ */
+export function buildSafeContentDisposition(filename: string, contentType: string): string {
+  const cleaned = sanitizeDisplayFilename(filename);
+  const dotIdx = cleaned.lastIndexOf(".");
+  const ext = dotIdx > 0 ? cleaned.slice(dotIdx).replace(/[^a-zA-Z0-9.]/g, "") : "";
+  const stem = dotIdx > 0 ? cleaned.slice(0, dotIdx) : cleaned;
+  const asciiStem = stem
+    .replace(/["\\;]/g, "_")
+    .replace(/[^\x20-\x7e]/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  const asciiFallback = `${asciiStem || "document"}${ext}`;
+  const dispositionType = INLINE_SAFE_MIMES.has(contentType.toLowerCase())
+    ? "inline"
+    : "attachment";
+
+  return `${dispositionType}; filename="${asciiFallback}"; filename*=UTF-8''${encodeRfc5987(cleaned)}`;
+}
+
+export function resolveSafeDownloadContentType(contentType: string | undefined, key: string): string {
+  const candidate = (contentType ?? contentTypeForLocalKey(key)).toLowerCase();
+  return INLINE_SAFE_MIMES.has(candidate) ? candidate : "application/octet-stream";
+}
+
 export function verifyLocalUploadRequest(params: {
   key: string | null;
   contentType: string | null;
+  contentLength: string | null;
   exp: string | null;
   sig: string | null;
-}): { key: string; contentType: string; filePath: string } {
-  const { key, contentType, exp, sig } = params;
-  if (!key || !contentType) {
+}): { key: string; contentType: string; contentLength: number; filePath: string } {
+  const { key, contentType, contentLength, exp, sig } = params;
+  if (!key || !contentType || !contentLength) {
     throw new ValidationError("Missing required storage parameters.");
+  }
+  if (!ALLOWED_DOC_MIMES.includes(contentType as AllowedDocMime)) {
+    throw new ValidationError("Unsupported file MIME type for upload.");
+  }
+  const expectedLength = Number(contentLength);
+  if (!Number.isInteger(expectedLength) || expectedLength <= 0 || expectedLength > MAX_DOC_BYTES) {
+    throw new ValidationError("Invalid signed upload Content-Length.");
   }
   const filePath = resolveLocalStoragePath(key);
   const validExp = parseExpiry(exp);
-  const payload = `upload:${key}:${contentType}:${validExp}`;
+  const payload = `upload:${key}:${contentType}:${expectedLength}:${validExp}`;
   if (!verifyLocalSignature(payload, sig)) {
     throw new ForbiddenError("Invalid upload signature.");
   }
-  return { key, contentType, filePath };
+  return { key, contentType, contentLength: expectedLength, filePath };
 }
 
 export function verifyLocalDownloadRequest(params: {
@@ -112,7 +171,7 @@ export function verifyLocalDownloadRequest(params: {
   if (!key || !filename) {
     throw new ValidationError("Missing required storage parameters.");
   }
-  const safeFilename = filename.replace(/["\r\n]/g, "_");
+  const safeFilename = sanitizeDisplayFilename(filename);
   const filePath = resolveLocalStoragePath(key);
   const validExp = parseExpiry(exp);
   const payload = `download:${key}:${safeFilename}:${validExp}`;
@@ -120,6 +179,20 @@ export function verifyLocalDownloadRequest(params: {
     throw new ForbiddenError("Invalid download signature.");
   }
   return { key, filename: safeFilename, filePath };
+}
+
+export async function deleteLocalObjectBytes(params: { key: string }): Promise<void> {
+  const filePath = resolveLocalStoragePath(params.key);
+  try {
+    await fs.unlink(filePath);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return;
+    throw new ServiceUnavailableError(
+      "STORAGE_DELETE_FAILED",
+      "Could not remove invalid object from local storage.",
+    );
+  }
 }
 
 export async function writeLocalObjectBytes(params: {
@@ -166,6 +239,7 @@ export function contentTypeForLocalKey(key: string): string {
   if (ext === ".pdf") return "application/pdf";
   if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
   if (ext === ".png") return "image/png";
+  if (ext === ".webp") return "image/webp";
   return "application/octet-stream";
 }
 
@@ -173,14 +247,17 @@ export interface S3StorageAdapter {
   createPresignedUploadUrl(params: {
     key: string;
     contentType: string;
+    contentLength: number;
     expiresInSeconds?: number;
   }): Promise<{ uploadUrl: string; key: string }>;
   createPresignedDownloadUrl(params: {
     key: string;
     filename: string;
+    contentType?: string;
     expiresInSeconds?: number;
   }): Promise<string>;
   readObjectBytes(params: { key: string; maxBytes: number }): Promise<Buffer>;
+  deleteObject(params: { key: string }): Promise<void>;
 }
 
 export function getS3Client(): { client: S3Client; bucket: string } {
@@ -191,7 +268,8 @@ export function getS3Client(): { client: S3Client; bucket: string } {
       "Object storage credentials are not configured.",
     );
   }
-  if (!cachedS3) {
+  const cacheKey = `${env.S3_REGION}|${env.S3_ENDPOINT ?? ""}|${env.S3_BUCKET}|${env.S3_ACCESS_KEY_ID}`;
+  if (!cachedS3 || cachedS3Key !== cacheKey) {
     cachedS3 = new S3Client({
       region: env.S3_REGION,
       ...(env.S3_ENDPOINT ? { endpoint: env.S3_ENDPOINT } : {}),
@@ -201,19 +279,34 @@ export function getS3Client(): { client: S3Client; bucket: string } {
       },
       forcePathStyle: Boolean(env.S3_ENDPOINT && !env.S3_ENDPOINT.includes("amazonaws.com")),
     });
+    cachedS3Key = cacheKey;
   }
   return { client: cachedS3, bucket: env.S3_BUCKET };
 }
 
 const defaultS3Adapter: S3StorageAdapter = {
   async createPresignedUploadUrl(params) {
+    if (!ALLOWED_DOC_MIMES.includes(params.contentType as AllowedDocMime)) {
+      throw new ValidationError("Unsupported file MIME type for upload.");
+    }
+    if (
+      !Number.isInteger(params.contentLength) ||
+      params.contentLength <= 0 ||
+      params.contentLength > MAX_DOC_BYTES
+    ) {
+      throw new ValidationError("File size must be between 1 byte and 5 MB.");
+    }
+
     if (!isS3Configured()) {
       const exp = Math.floor(Date.now() / 1000) + (params.expiresInSeconds ?? 300);
-      const sig = signLocalPayload(`upload:${params.key}:${params.contentType}:${exp}`);
+      const sig = signLocalPayload(
+        `upload:${params.key}:${params.contentType}:${params.contentLength}:${exp}`,
+      );
       const uploadUrl =
         `/api/v1/documents/local-upload` +
         `?key=${encodeURIComponent(params.key)}` +
         `&ct=${encodeURIComponent(params.contentType)}` +
+        `&len=${params.contentLength}` +
         `&exp=${exp}` +
         `&sig=${encodeURIComponent(sig)}`;
       return { uploadUrl, key: params.key };
@@ -224,15 +317,21 @@ const defaultS3Adapter: S3StorageAdapter = {
       Bucket: bucket,
       Key: params.key,
       ContentType: params.contentType,
+      ContentLength: params.contentLength,
     });
     const uploadUrl = await getSignedUrl(client, cmd, {
       expiresIn: params.expiresInSeconds ?? 300,
+      signableHeaders: new Set(["content-type", "content-length"]),
+      unhoistableHeaders: new Set(["content-type", "content-length"]),
     });
     return { uploadUrl, key: params.key };
   },
 
   async createPresignedDownloadUrl(params) {
-    const safeFilename = params.filename.replace(/["\r\n]/g, "_");
+    const safeFilename = sanitizeDisplayFilename(params.filename);
+    const resolvedContentType = resolveSafeDownloadContentType(params.contentType, params.key);
+    const contentDisposition = buildSafeContentDisposition(safeFilename, resolvedContentType);
+
     if (!isS3Configured()) {
       const exp = Math.floor(Date.now() / 1000) + (params.expiresInSeconds ?? 60);
       const sig = signLocalPayload(`download:${params.key}:${safeFilename}:${exp}`);
@@ -249,7 +348,8 @@ const defaultS3Adapter: S3StorageAdapter = {
     const cmd = new GetObjectCommand({
       Bucket: bucket,
       Key: params.key,
-      ResponseContentDisposition: `inline; filename="${safeFilename}"`,
+      ResponseContentType: resolvedContentType,
+      ResponseContentDisposition: contentDisposition,
     });
     return getSignedUrl(client, cmd, {
       expiresIn: params.expiresInSeconds ?? 60,
@@ -299,6 +399,21 @@ const defaultS3Adapter: S3StorageAdapter = {
       );
     }
   },
+  async deleteObject(params) {
+    if (!isS3Configured()) {
+      return deleteLocalObjectBytes(params);
+    }
+
+    const { client, bucket } = getS3Client();
+    try {
+      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: params.key }));
+    } catch {
+      throw new ServiceUnavailableError(
+        "STORAGE_DELETE_FAILED",
+        "Could not delete object from storage.",
+      );
+    }
+  },
 };
 
 let activeS3Adapter: S3StorageAdapter = defaultS3Adapter;
@@ -314,6 +429,7 @@ export function getS3StorageAdapter(): S3StorageAdapter {
 export function createPresignedUploadUrl(params: {
   key: string;
   contentType: string;
+  contentLength: number;
   expiresInSeconds?: number;
 }) {
   return activeS3Adapter.createPresignedUploadUrl(params);
@@ -322,6 +438,7 @@ export function createPresignedUploadUrl(params: {
 export function createPresignedDownloadUrl(params: {
   key: string;
   filename: string;
+  contentType?: string;
   expiresInSeconds?: number;
 }) {
   return activeS3Adapter.createPresignedDownloadUrl(params);
@@ -329,4 +446,8 @@ export function createPresignedDownloadUrl(params: {
 
 export function readS3ObjectBytes(params: { key: string; maxBytes: number }) {
   return activeS3Adapter.readObjectBytes(params);
+}
+
+export function deleteS3Object(params: { key: string }) {
+  return activeS3Adapter.deleteObject(params);
 }

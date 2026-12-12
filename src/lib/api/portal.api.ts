@@ -180,7 +180,7 @@ export function getOutletDocumentDetailApi(outletId: string, docId: string) {
 export function requestDocumentUploadUrlApi(
   outletId: string,
   docId: string,
-  input: { filename: string; mimeType: "application/pdf" | "image/jpeg" | "image/png"; byteSize: number },
+  input: { filename: string; mimeType: "application/pdf" | "image/jpeg" | "image/png" | "image/webp"; byteSize: number },
 ) {
   return apiFetch<{
     uploadUrl: string;
@@ -202,7 +202,7 @@ export function confirmDocumentUploadApi(
   input: {
     storageKey: string;
     filename: string;
-    mimeType: "application/pdf" | "image/jpeg" | "image/png";
+    mimeType: "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
     expiresAt?: string | null;
   },
 ) {

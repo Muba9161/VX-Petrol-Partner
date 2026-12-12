@@ -463,6 +463,9 @@ vi.mock("@/server/documents/document.repository", () => ({
   findVersionForDocument: vi.fn(async (versionId: string, documentId: string) =>
     mem.versions.find((v) => v.id === versionId && v.documentId === documentId) ?? null,
   ),
+  findVersionByStorageKey: vi.fn(async (storageKey: string) =>
+    mem.versions.find((v) => v.storageKey === storageKey) ?? null,
+  ),
   queryAdminReviews: vi.fn(async ({ status, page, limit }: { status: string; page: number; limit: number }) => {
     const filtered = mem.docs.filter((d) =>
       status === "all" ? d.status !== "missing" : d.status === status,
@@ -501,6 +504,11 @@ vi.mock("@/server/documents/document.repository", () => ({
     notes: string | null;
     expiresAt?: Date | null;
   }) => {
+    const doc = mem.docs.find((d) => d.id === params.documentId)!;
+    if (doc.activeVersionId !== params.versionId) {
+      const { ConflictError } = await import("@/server/lib/http");
+      throw new ConflictError("A newer version of this document was uploaded.");
+    }
     const review: MemReview = {
       id: crypto.randomUUID(),
       documentId: params.documentId,
@@ -512,7 +520,6 @@ vi.mock("@/server/documents/document.repository", () => ({
       createdAt: new Date(),
     };
     mem.reviews.push(review);
-    const doc = mem.docs.find((d) => d.id === params.documentId)!;
     doc.status = params.nextStatus;
     doc.rejectionReason =
       params.decision === "rejected" || params.decision === "resubmission_requested"
@@ -562,7 +569,10 @@ function jsonReq(url: string, method: string, body?: unknown, cookie?: string): 
   });
 }
 
-const VALID_PDF_BYTES = Buffer.from("%PDF-1.4\n%valid-peso-licence\n", "utf8");
+const VALID_PDF_BYTES = Buffer.from(
+  "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n",
+  "utf8",
+);
 
 beforeAll(() => {
   process.env.DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/test_db";
@@ -582,6 +592,9 @@ beforeAll(() => {
       const buf = mem.s3Objects.get(key);
       if (!buf) throw new Error("NotFound");
       return buf;
+    },
+    async deleteObject({ key }) {
+      mem.s3Objects.delete(key);
     },
   });
 });
@@ -734,8 +747,11 @@ describe("Phase 2 Document Upload, Versioning, Isolation & Admin Review Queue", 
     const up1Data = (await up1.json()).data;
     expect(up1Data.storageKey).toContain(`tenants/${entA.organizationId}/outlets/${outletA.id}/docs/${pesoDocA.id}/v1-`);
 
-    // Reject spoofed file on confirm-upload
-    mem.s3Objects.set(up1Data.storageKey, Buffer.from("<html>not a pdf</html>", "utf8"));
+    // Reject spoofed/polyglot file on confirm-upload AND verify object cleanup in S3
+    mem.s3Objects.set(
+      up1Data.storageKey,
+      Buffer.from("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n<script>alert(1)</script>", "utf8"),
+    );
     const spoofedConfirm = await confirmUploadPost(
       jsonReq(
         `http://localhost/api/v1/outlets/${outletA.id}/documents/${pesoDocA.id}/confirm-upload`,
@@ -746,6 +762,7 @@ describe("Phase 2 Document Upload, Versioning, Isolation & Admin Review Queue", 
       { params: Promise.resolve({ outletId: outletA.id, docId: pesoDocA.id }) },
     );
     expect(spoofedConfirm.status).toBe(400);
+    expect(mem.s3Objects.has(up1Data.storageKey)).toBe(false);
 
     // Upload genuine PDF bytes and confirm -> v1 enters manual_review
     mem.s3Objects.set(up1Data.storageKey, VALID_PDF_BYTES);
@@ -768,6 +785,22 @@ describe("Phase 2 Document Upload, Versioning, Isolation & Admin Review Queue", 
     expect(confirm1Data.version.versionNumber).toBe(1);
     expect(confirm1Data.document.status).toBe("manual_review");
     expect(confirm1Data.document.outletVerificationStatus).toBe("in_review");
+
+    // Replaying confirm-upload with the exact same storageKey must be rejected with 409 Conflict
+    const replayConfirm = await confirmUploadPost(
+      jsonReq(
+        `http://localhost/api/v1/outlets/${outletA.id}/documents/${pesoDocA.id}/confirm-upload`,
+        "POST",
+        {
+          storageKey: up1Data.storageKey,
+          filename: "peso-v1.pdf",
+          mimeType: "application/pdf",
+        },
+        cookieA,
+      ),
+      { params: Promise.resolve({ outletId: outletA.id, docId: pesoDocA.id }) },
+    );
+    expect(replayConfirm.status).toBe(409);
 
     // 2. Cross-tenant isolation: Tenant B cannot list, upload to, or download Tenant A's doc
     expect(
@@ -823,7 +856,7 @@ describe("Phase 2 Document Upload, Versioning, Isolation & Admin Review Queue", 
           jsonReq(
             `http://localhost/api/v1/admin/reviews/${pesoDocA.id}/decide`,
             "POST",
-            { decision: "approved" },
+            { versionId: confirm1Data.version.id, decision: "approved" },
             cookieA,
           ),
           { params: Promise.resolve({ docId: pesoDocA.id }) },
@@ -864,7 +897,7 @@ describe("Phase 2 Document Upload, Versioning, Isolation & Admin Review Queue", 
       jsonReq(
         `http://localhost/api/v1/admin/reviews/${pesoDocA.id}/decide`,
         "POST",
-        { decision: "rejected", notes: "Licence stamp is cropped." },
+        { versionId: confirm1Data.version.id, decision: "rejected", notes: "Licence stamp is cropped." },
         reviewerCookie,
       ),
       { params: Promise.resolve({ docId: pesoDocA.id }) },
@@ -920,12 +953,24 @@ describe("Phase 2 Document Upload, Versioning, Isolation & Admin Review Queue", 
     expect(detail.versions.map((v: { versionNumber: number }) => v.versionNumber)).toEqual([2, 1]);
     expect(detail.reviews).toHaveLength(1);
 
-    // Approve v2
+    // Stale review concurrency check: approving with v1's versionId after v2 was uploaded must return 409 Conflict
+    const staleRes = await adminReviewDecidePost(
+      jsonReq(
+        `http://localhost/api/v1/admin/reviews/${pesoDocA.id}/decide`,
+        "POST",
+        { versionId: confirm1Data.version.id, decision: "approved", notes: "Stale v1 approval attempt." },
+        reviewerCookie,
+      ),
+      { params: Promise.resolve({ docId: pesoDocA.id }) },
+    );
+    expect(staleRes.status).toBe(409);
+
+    // Approve v2 using matching active versionId
     const approveRes = await adminReviewDecidePost(
       jsonReq(
         `http://localhost/api/v1/admin/reviews/${pesoDocA.id}/decide`,
         "POST",
-        { decision: "approved", notes: "PESO Form XIV verified." },
+        { versionId: confirm2Data.version.id, decision: "approved", notes: "PESO Form XIV verified." },
         reviewerCookie,
       ),
       { params: Promise.resolve({ docId: pesoDocA.id }) },
