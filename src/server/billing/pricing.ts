@@ -1,4 +1,5 @@
 import type { InvoiceLineItem } from "@/db/schema/billing";
+import type { BillingPlanCode } from "@/db/schema/enums";
 import { getServerEnv } from "@/server/config/env";
 
 export const STANDARD_OUTLET_PAISE = 149900;
@@ -6,6 +7,19 @@ export const FOUNDING_OUTLET_PAISE = 74950;
 export const FOUNDING_DISCOUNT_PAISE = STANDARD_OUTLET_PAISE - FOUNDING_OUTLET_PAISE;
 export const FOUNDING_MAX_CYCLES = 12;
 export const GST_PERCENT = 18;
+
+export function derivePlanCodeFromInvoice(inv: {
+  discountPaise: number;
+  lineItemsJson?: InvoiceLineItem[];
+}): BillingPlanCode {
+  if (
+    inv.discountPaise > 0 ||
+    inv.lineItemsJson?.some((item) => item.code === "OUTLET_FOUNDING_100")
+  ) {
+    return "founding_100";
+  }
+  return "standard";
+}
 
 const STATE_NAME_TO_GST_CODE: Record<string, string> = {
   "jammu and kashmir": "01",

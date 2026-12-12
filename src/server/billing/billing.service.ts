@@ -22,6 +22,7 @@ import {
   findSubscriptionByOrgId,
   listInvoicesByOrgId,
   listOutletIdsInOrg,
+  markSubscriptionExpiredIfElapsed,
   recordFailedPaymentAndMarkPastDueTx,
   settleInvoiceAndRecordEventTx,
 } from "./billing.repository";
@@ -32,6 +33,7 @@ import {
 import { getPaymentGatewayAdapter, getPaymentGatewayProvider } from "./gateway.adapter";
 import {
   calculateInvoiceBreakdown,
+  derivePlanCodeFromInvoice,
   FOUNDING_MAX_CYCLES,
   resolveBuyerGstStateCode,
   STANDARD_OUTLET_PAISE,
@@ -141,16 +143,33 @@ export async function syncOrgSaarthiEntitlement(organizationId: string): Promise
   );
 }
 
+async function reconcileSubscriptionExpiry(
+  subscription: typeof subscriptions.$inferSelect | null,
+  now = new Date(),
+): Promise<typeof subscriptions.$inferSelect | null> {
+  if (!subscription) return null;
+  if (
+    (subscription.status === "active" || subscription.status === "trialing") &&
+    subscription.currentPeriodEnd.getTime() <= now.getTime()
+  ) {
+    const expiredRow = await markSubscriptionExpiredIfElapsed(subscription.id, now);
+    await syncOrgSaarthiEntitlement(subscription.organizationId);
+    return expiredRow ?? { ...subscription, status: "expired", updatedAt: now };
+  }
+  return subscription;
+}
+
 export async function getBillingSummary(ctx: AuthContext): Promise<BillingSummaryDto> {
   const org = requireOrgPermission(ctx, "billing:read");
   const canManageBilling = hasOrgPermission(ctx, "billing:manage");
 
-  const [subscription, invoiceRows, outletCount, profile] = await Promise.all([
+  const [rawSubscription, invoiceRows, outletCount, profile] = await Promise.all([
     findSubscriptionByOrgId(org.id),
     listInvoicesByOrgId(org.id, 25),
     countOutletsInOrg(org.id),
     findOrgBillingProfile(org.id),
   ]);
+  const subscription = await reconcileSubscriptionExpiry(rawSubscription);
 
   const effectiveOutlets = Math.max(1, outletCount);
   const foundingClaimed = profile.organization?.foundingOfferClaimed ?? org.foundingOfferClaimed;
@@ -194,11 +213,13 @@ export async function createCheckoutOrRenew(
 ) {
   const org = requireOrgPermission(ctx, "billing:manage");
 
-  const [existingSub, actualOutletCount, profile] = await Promise.all([
+  const [rawSub, actualOutletCount, profile] = await Promise.all([
     findSubscriptionByOrgId(org.id),
     countOutletsInOrg(org.id),
     findOrgBillingProfile(org.id),
   ]);
+  const now = new Date();
+  const existingSub = await reconcileSubscriptionExpiry(rawSub, now);
 
   // Every outlet in the organization goes live on Saarthi once the plan is active,
   // so checkout may pay ahead for more outlets but never for fewer than exist.
@@ -214,16 +235,19 @@ export async function createCheckoutOrRenew(
 
   let applyFoundingDiscount = false;
   let initialCycles = 0;
-  let claimFoundingOnOrg = false;
 
   if (existingSub) {
-    initialCycles = existingSub.foundingDiscountCyclesRemaining;
-    applyFoundingDiscount =
-      existingSub.foundingDiscountCyclesRemaining > 0 && input.claimFoundingOffer !== false;
+    if (existingSub.status === "incomplete" && !orgClaimed && input.claimFoundingOffer !== false) {
+      applyFoundingDiscount = true;
+      initialCycles = FOUNDING_MAX_CYCLES;
+    } else {
+      initialCycles = existingSub.foundingDiscountCyclesRemaining;
+      applyFoundingDiscount =
+        existingSub.foundingDiscountCyclesRemaining > 0 && input.claimFoundingOffer !== false;
+    }
   } else if (!orgClaimed && input.claimFoundingOffer !== false) {
     applyFoundingDiscount = true;
     initialCycles = FOUNDING_MAX_CYCLES;
-    claimFoundingOnOrg = true;
   }
 
   const buyerStateCode = resolveBuyerGstStateCode({
@@ -232,26 +256,26 @@ export async function createCheckoutOrRenew(
   });
 
   const targetPlanCode: BillingPlanCode = applyFoundingDiscount ? "founding_100" : "standard";
-  const now = new Date();
   if (
     existingSub &&
-    existingSub.outletQuantity === outletQuantity &&
-    existingSub.planCode === targetPlanCode &&
-    existingSub.currentPeriodEnd > now &&
-    (existingSub.status === "active" || existingSub.status === "incomplete")
+    (existingSub.status === "active" ||
+      existingSub.status === "trialing" ||
+      existingSub.status === "incomplete" ||
+      existingSub.status === "expired" ||
+      existingSub.status === "past_due")
   ) {
     const recentInvoices = await listInvoicesByOrgId(org.id, 10);
     const openIssued = recentInvoices.find(
       (inv) =>
         inv.status === "issued" &&
         inv.outletCount === outletQuantity &&
-        (inv.discountPaise > 0 ? "founding_100" : "standard") === targetPlanCode &&
+        derivePlanCodeFromInvoice(inv) === targetPlanCode &&
         inv.billingPeriodEnd > now,
     );
     if (openIssued) {
       return {
         reused: true,
-        mode: existingSub.status === "active" ? ("settled" as const) : ("pending" as const),
+        mode: "pending" as const,
         paymentSessionId: null,
         gatewayOrderId: openIssued.invoiceNumber,
         subscription: toSafeSubscription(existingSub),
@@ -289,7 +313,7 @@ export async function createCheckoutOrRenew(
     igstPaise: pricing.igstPaise,
     totalPaise: pricing.totalPaise,
     lineItems: pricing.lineItems,
-    claimFoundingOnOrg,
+    claimFoundingOnOrg: false,
   });
 
   const paymentResult = await adapter.createInvoicePayment({
@@ -383,7 +407,7 @@ export async function payInvoice(
   });
 
   let updatedInvoice = invoice;
-  let updatedSub = await findSubscriptionByOrgId(org.id);
+  let updatedSub = await reconcileSubscriptionExpiry(await findSubscriptionByOrgId(org.id));
 
   if (paymentResult.mode === "settled") {
     const settled = await settleInvoiceAndRecordEventTx({

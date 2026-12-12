@@ -1,4 +1,4 @@
-import { and, desc, eq, like, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, like, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   businessEntities,
@@ -15,6 +15,11 @@ import type {
   InvoiceStatus,
   SubscriptionStatus,
 } from "@/db/schema/enums";
+import {
+  derivePlanCodeFromInvoice,
+  FOUNDING_MAX_CYCLES,
+  STANDARD_OUTLET_PAISE,
+} from "./pricing";
 
 export async function findSubscriptionByOrgId(organizationId: string) {
   const db = getDb();
@@ -24,6 +29,25 @@ export async function findSubscriptionByOrgId(organizationId: string) {
     .where(eq(subscriptions.organizationId, organizationId))
     .limit(1);
   return row ?? null;
+}
+
+export async function markSubscriptionExpiredIfElapsed(
+  subscriptionId: string,
+  now = new Date(),
+) {
+  const db = getDb();
+  const [updated] = await db
+    .update(subscriptions)
+    .set({ status: "expired", updatedAt: now })
+    .where(
+      and(
+        eq(subscriptions.id, subscriptionId),
+        inArray(subscriptions.status, ["active", "trialing"]),
+        lte(subscriptions.currentPeriodEnd, now),
+      ),
+    )
+    .returning();
+  return updated ?? null;
 }
 
 export async function listInvoicesByOrgId(organizationId: string, limit = 25) {
@@ -136,31 +160,26 @@ export async function createSubscriptionAndInvoiceTx(params: {
     const lastSeq = latest ? Number(latest.invoiceNumber.slice(prefix.length)) || 0 : 0;
     const invoiceNumber = `${prefix}${String(lastSeq + 1).padStart(4, "0")}`;
 
-    if (params.claimFoundingOnOrg) {
-      await tx
-        .update(organizations)
-        .set({ foundingOfferClaimed: true, updatedAt: new Date() })
-        .where(eq(organizations.id, params.organizationId));
-    }
+    let [subscription] = await tx
+      .select()
+      .from(subscriptions)
+      .where(eq(subscriptions.organizationId, params.organizationId))
+      .limit(1);
 
-    const [subscription] = await tx
-      .insert(subscriptions)
-      .values({
-        organizationId: params.organizationId,
-        planCode: params.planCode,
-        status: params.initialSubStatus,
-        outletQuantity: params.outletQuantity,
-        unitPricePaise: params.unitPricePaise,
-        foundingDiscountCyclesRemaining: params.foundingDiscountCyclesRemaining,
-        currentPeriodStart: params.periodStart,
-        currentPeriodEnd: params.periodEnd,
-        gatewayProvider: params.gatewayProvider,
-        gatewaySubscriptionId: params.gatewaySubscriptionId,
-      })
-      .onConflictDoUpdate({
-        target: subscriptions.organizationId,
-        set: {
+    if (!subscription) {
+      if (params.claimFoundingOnOrg) {
+        await tx
+          .update(organizations)
+          .set({ foundingOfferClaimed: true, updatedAt: new Date() })
+          .where(eq(organizations.id, params.organizationId));
+      }
+
+      const [createdSub] = await tx
+        .insert(subscriptions)
+        .values({
+          organizationId: params.organizationId,
           planCode: params.planCode,
+          status: params.initialSubStatus,
           outletQuantity: params.outletQuantity,
           unitPricePaise: params.unitPricePaise,
           foundingDiscountCyclesRemaining: params.foundingDiscountCyclesRemaining,
@@ -168,10 +187,10 @@ export async function createSubscriptionAndInvoiceTx(params: {
           currentPeriodEnd: params.periodEnd,
           gatewayProvider: params.gatewayProvider,
           gatewaySubscriptionId: params.gatewaySubscriptionId,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
+        })
+        .returning();
+      subscription = createdSub!;
+    }
 
     const [invoice] = await tx
       .insert(invoices)
@@ -264,19 +283,39 @@ export async function settleInvoiceAndRecordEventTx(params: {
       .where(eq(subscriptions.id, inv.subscriptionId))
       .limit(1);
 
-    const nextCyclesRemaining =
-      sub && inv.discountPaise > 0 && sub.foundingDiscountCyclesRemaining > 0
-        ? sub.foundingDiscountCyclesRemaining - 1
-        : (sub?.foundingDiscountCyclesRemaining ?? 0);
+    const [org] = await tx
+      .select({ foundingOfferClaimed: organizations.foundingOfferClaimed })
+      .from(organizations)
+      .where(eq(organizations.id, inv.organizationId))
+      .limit(1);
+
+    const appliedPlanCode = derivePlanCodeFromInvoice(inv);
+    let nextCyclesRemaining = sub?.foundingDiscountCyclesRemaining ?? 0;
+    if (inv.discountPaise > 0) {
+      if (sub && sub.foundingDiscountCyclesRemaining > 0) {
+        nextCyclesRemaining = sub.foundingDiscountCyclesRemaining - 1;
+      } else if (org && !org.foundingOfferClaimed) {
+        nextCyclesRemaining = FOUNDING_MAX_CYCLES - 1;
+      } else {
+        nextCyclesRemaining = 0;
+      }
+      await tx
+        .update(organizations)
+        .set({ foundingOfferClaimed: true, updatedAt: now })
+        .where(eq(organizations.id, inv.organizationId));
+    }
 
     const [updatedSub] = await tx
       .update(subscriptions)
       .set({
         status: "active",
+        planCode: appliedPlanCode,
         outletQuantity: inv.outletCount,
+        unitPricePaise: STANDARD_OUTLET_PAISE,
         currentPeriodStart: inv.billingPeriodStart,
         currentPeriodEnd: inv.billingPeriodEnd,
         foundingDiscountCyclesRemaining: nextCyclesRemaining,
+        gatewayProvider: params.gatewayProvider,
         updatedAt: now,
       })
       .where(eq(subscriptions.id, inv.subscriptionId))
