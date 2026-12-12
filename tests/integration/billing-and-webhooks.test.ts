@@ -15,6 +15,15 @@ import {
   signWebhookPayload,
   type PaymentGatewayAdapter,
 } from "@/server/billing/gateway.adapter";
+import {
+  calculateInvoiceBreakdown,
+  derivePlanCodeFromInvoice,
+  FOUNDING_COUPON_CODE,
+  FOUNDING_MAX_CYCLES,
+  FOUNDING_MAX_PLACES,
+  STANDARD_OUTLET_PAISE,
+} from "@/server/billing/pricing";
+import { ConflictError } from "@/server/lib/http";
 import { signSessionJwt } from "@/server/auth/jwt";
 import { resetServerEnvCache } from "@/server/config/env";
 import { hashToken } from "@/server/lib/crypto";
@@ -124,11 +133,23 @@ const mem = {
     igstPaise: number;
     totalPaise: number;
     currency: string;
+    couponCode: string | null;
     status: InvoiceStatus;
+    dueAt: Date | null;
     paidAt: Date | null;
     lineItemsJson: InvoiceLineItem[];
     createdAt: Date;
   }[],
+  foundingClaims: [] as {
+    id: string;
+    organizationId: string;
+    status: "held" | "paid";
+    heldInvoiceId: string | null;
+    heldUntil: Date | null;
+    claimedAt: Date;
+    paidAt: Date | null;
+  }[],
+  foundingPool: { maxPlaces: FOUNDING_MAX_PLACES, heldCount: 0, paidCount: 0 },
   paymentEvents: [] as {
     id: string;
     organizationId: string;
@@ -154,6 +175,8 @@ function resetMem() {
   mem.sessions.length = 0;
   mem.subscriptions.length = 0;
   mem.invoices.length = 0;
+  mem.foundingClaims.length = 0;
+  mem.foundingPool = { maxPlaces: FOUNDING_MAX_PLACES, heldCount: 0, paidCount: 0 };
   mem.paymentEvents.length = 0;
   mem.redis.clear();
   mem.syncCalls.length = 0;
@@ -203,6 +226,27 @@ vi.mock("@/server/availability/saarthi.service", () => ({
   },
 }));
 
+function reconcileMemExpiredHolds(now = new Date()) {
+  for (const inv of mem.invoices) {
+    if (inv.status === "issued" && inv.dueAt && inv.dueAt.getTime() <= now.getTime()) {
+      inv.status = "void";
+    }
+  }
+  const toRelease = mem.foundingClaims.filter(
+    (c) =>
+      c.status === "held" &&
+      ((c.heldUntil && c.heldUntil.getTime() <= now.getTime()) ||
+        (c.heldInvoiceId && mem.invoices.find((i) => i.id === c.heldInvoiceId)?.status === "void")),
+  );
+  for (const rel of toRelease) {
+    const idx = mem.foundingClaims.indexOf(rel);
+    if (idx !== -1) {
+      mem.foundingClaims.splice(idx, 1);
+      mem.foundingPool.heldCount = Math.max(0, mem.foundingPool.heldCount - 1);
+    }
+  }
+}
+
 vi.mock("@/server/billing/billing.repository", () => ({
   findSubscriptionByOrgId: async (orgId: string) =>
     mem.subscriptions.find((s) => s.organizationId === orgId) ?? null,
@@ -217,6 +261,20 @@ vi.mock("@/server/billing/billing.repository", () => ({
     sub.status = "expired";
     sub.updatedAt = now;
     return sub;
+  },
+  reconcileExpiredHoldsAndGetPool: async (orgId: string, now = new Date()) => {
+    reconcileMemExpiredHolds(now);
+    const claim = mem.foundingClaims.find((c) => c.organizationId === orgId);
+    return {
+      pool: {
+        ...mem.foundingPool,
+        placesRemaining: Math.max(
+          0,
+          mem.foundingPool.maxPlaces - mem.foundingPool.heldCount - mem.foundingPool.paidCount,
+        ),
+      },
+      orgClaimStatus: claim?.status ?? null,
+    };
   },
   listInvoicesByOrgId: async (orgId: string, limit = 25) =>
     mem.invoices
@@ -238,46 +296,95 @@ vi.mock("@/server/billing/billing.repository", () => ({
   }),
   createSubscriptionAndInvoiceTx: async (params: {
     organizationId: string;
-    planCode: BillingPlanCode;
-    initialSubStatus: SubscriptionStatus;
     outletQuantity: number;
-    unitPricePaise: number;
-    foundingDiscountCyclesRemaining: number;
+    requestFoundingOffer: boolean;
+    buyerStateCode: string | null;
+    supplierStateCode: string;
     periodStart: Date;
     periodEnd: Date;
+    dueAt: Date;
     gatewayProvider: BillingGateway;
     gatewaySubscriptionId: string | null;
-    subtotalPaise: number;
-    discountPaise: number;
-    taxablePaise: number;
-    cgstPaise: number;
-    sgstPaise: number;
-    igstPaise: number;
-    totalPaise: number;
-    lineItems: InvoiceLineItem[];
-    claimFoundingOnOrg: boolean;
   }) => {
+    reconcileMemExpiredHolds(params.periodStart);
+    const org = mem.orgs.find((o) => o.id === params.organizationId);
+    let sub = mem.subscriptions.find((s) => s.organizationId === params.organizationId);
+    const claim = mem.foundingClaims.find((c) => c.organizationId === params.organizationId);
+    const alreadyPaid = Boolean(org?.foundingOfferClaimed || claim?.status === "paid");
+
+    let applyFoundingDiscount = false;
+    let reserveNewHold = false;
+    let keepExistingHold = false;
+    let releaseExistingHold = false;
+
+    if (alreadyPaid) {
+      applyFoundingDiscount =
+        (sub?.foundingDiscountCyclesRemaining ?? 0) > 0 && params.requestFoundingOffer;
+    } else if (claim?.status === "held") {
+      if (params.requestFoundingOffer) {
+        applyFoundingDiscount = true;
+        keepExistingHold = true;
+      } else {
+        applyFoundingDiscount = false;
+        releaseExistingHold = true;
+      }
+    } else if (
+      params.requestFoundingOffer &&
+      mem.foundingPool.heldCount + mem.foundingPool.paidCount < mem.foundingPool.maxPlaces
+    ) {
+      applyFoundingDiscount = true;
+      reserveNewHold = true;
+    }
+
+    const targetPlanCode: BillingPlanCode = applyFoundingDiscount ? "founding_100" : "standard";
+    if (sub && !releaseExistingHold) {
+      const reusable = mem.invoices.find(
+        (inv) =>
+          inv.organizationId === params.organizationId &&
+          inv.status === "issued" &&
+          inv.outletCount === params.outletQuantity &&
+          derivePlanCodeFromInvoice(inv) === targetPlanCode &&
+          inv.billingPeriodEnd.getTime() > params.periodStart.getTime() &&
+          (!inv.dueAt || inv.dueAt.getTime() > params.periodStart.getTime()),
+      );
+      if (reusable) return { reused: true, subscription: sub, invoice: reusable };
+    }
+
+    if (keepExistingHold && claim?.heldInvoiceId) {
+      const oldInv = mem.invoices.find((i) => i.id === claim.heldInvoiceId && i.status === "issued");
+      if (oldInv) oldInv.status = "void";
+    }
+    if (releaseExistingHold && claim) {
+      if (claim.heldInvoiceId) {
+        const oldInv = mem.invoices.find((i) => i.id === claim.heldInvoiceId && i.status === "issued");
+        if (oldInv) oldInv.status = "void";
+      }
+      mem.foundingClaims.splice(mem.foundingClaims.indexOf(claim), 1);
+      mem.foundingPool.heldCount = Math.max(0, mem.foundingPool.heldCount - 1);
+    }
+
+    const pricing = calculateInvoiceBreakdown({
+      outletCount: params.outletQuantity,
+      applyFoundingDiscount,
+      buyerStateCode: params.buyerStateCode,
+      supplierStateCode: params.supplierStateCode,
+    });
+
     const now = new Date();
     const year = params.periodStart.getUTCFullYear();
     const prefix = `VX-INV-${year}-`;
-    const seq =
-      mem.invoices.filter((i) => i.invoiceNumber.startsWith(prefix)).length + 1;
+    const seq = mem.invoices.filter((i) => i.invoiceNumber.startsWith(prefix)).length + 1;
     const invoiceNumber = `${prefix}${String(seq).padStart(4, "0")}`;
 
-    let sub = mem.subscriptions.find((s) => s.organizationId === params.organizationId);
     if (!sub) {
-      if (params.claimFoundingOnOrg) {
-        const org = mem.orgs.find((o) => o.id === params.organizationId);
-        if (org) org.foundingOfferClaimed = true;
-      }
       sub = {
         id: crypto.randomUUID(),
         organizationId: params.organizationId,
-        planCode: params.planCode,
-        status: params.initialSubStatus,
+        planCode: targetPlanCode,
+        status: "incomplete",
         outletQuantity: params.outletQuantity,
-        unitPricePaise: params.unitPricePaise,
-        foundingDiscountCyclesRemaining: params.foundingDiscountCyclesRemaining,
+        unitPricePaise: STANDARD_OUTLET_PAISE,
+        foundingDiscountCyclesRemaining: applyFoundingDiscount ? FOUNDING_MAX_CYCLES : 0,
         currentPeriodStart: params.periodStart,
         currentPeriodEnd: params.periodEnd,
         gatewayProvider: params.gatewayProvider,
@@ -296,22 +403,62 @@ vi.mock("@/server/billing/billing.repository", () => ({
       billingPeriodStart: params.periodStart,
       billingPeriodEnd: params.periodEnd,
       outletCount: params.outletQuantity,
-      subtotalPaise: params.subtotalPaise,
-      discountPaise: params.discountPaise,
-      taxablePaise: params.taxablePaise,
-      cgstPaise: params.cgstPaise,
-      sgstPaise: params.sgstPaise,
-      igstPaise: params.igstPaise,
-      totalPaise: params.totalPaise,
+      subtotalPaise: pricing.subtotalPaise,
+      discountPaise: pricing.discountPaise,
+      taxablePaise: pricing.taxablePaise,
+      cgstPaise: pricing.cgstPaise,
+      sgstPaise: pricing.sgstPaise,
+      igstPaise: pricing.igstPaise,
+      totalPaise: pricing.totalPaise,
       currency: "INR",
+      couponCode: applyFoundingDiscount ? FOUNDING_COUPON_CODE : null,
       status: "issued" as InvoiceStatus,
+      dueAt: params.dueAt,
       paidAt: null,
-      lineItemsJson: params.lineItems,
+      lineItemsJson: pricing.lineItems,
       createdAt: now,
     };
     mem.invoices.push(invoice);
 
-    return { subscription: sub, invoice };
+    if (reserveNewHold) {
+      mem.foundingClaims.push({
+        id: crypto.randomUUID(),
+        organizationId: params.organizationId,
+        status: "held",
+        heldInvoiceId: invoice.id,
+        heldUntil: params.dueAt,
+        claimedAt: params.periodStart,
+        paidAt: null,
+      });
+      mem.foundingPool.heldCount += 1;
+    } else if (keepExistingHold && claim) {
+      claim.heldInvoiceId = invoice.id;
+      claim.heldUntil = params.dueAt;
+    }
+
+    return { reused: false, subscription: sub, invoice };
+  },
+  voidInvoiceAndReleaseHoldTx: async (params: {
+    organizationId: string;
+    invoiceId: string;
+    now?: Date;
+  }) => {
+    const now = params.now ?? new Date();
+    reconcileMemExpiredHolds(now);
+    const inv = mem.invoices.find(
+      (i) => i.id === params.invoiceId && i.organizationId === params.organizationId,
+    );
+    if (!inv) return { notFound: true as const };
+    if (inv.status === "paid") throw new ConflictError("Paid invoices cannot be voided.");
+    inv.status = "void";
+    const claimIdx = mem.foundingClaims.findIndex(
+      (c) => c.organizationId === params.organizationId && c.heldInvoiceId === inv.id && c.status === "held",
+    );
+    if (claimIdx !== -1) {
+      mem.foundingClaims.splice(claimIdx, 1);
+      mem.foundingPool.heldCount = Math.max(0, mem.foundingPool.heldCount - 1);
+    }
+    return { notFound: false as const, invoice: inv, releasedHold: claimIdx !== -1 };
   },
   settleInvoiceAndRecordEventTx: async (params: {
     organizationId: string;
@@ -325,6 +472,8 @@ vi.mock("@/server/billing/billing.repository", () => ({
     if (mem.paymentEvents.some((e) => e.gatewayEventId === params.gatewayEventId)) {
       return { deduplicated: true as const };
     }
+    const now = new Date();
+    reconcileMemExpiredHolds(now);
     const inv = mem.invoices.find(
       (i) => i.id === params.invoiceId && i.organizationId === params.organizationId,
     );
@@ -333,24 +482,40 @@ vi.mock("@/server/billing/billing.repository", () => ({
       return { deduplicated: true as const };
     }
 
-    const now = new Date();
     inv.status = "paid";
     inv.paidAt = now;
 
     const sub = mem.subscriptions.find((s) => s.id === inv.subscriptionId)!;
     const org = mem.orgs.find((o) => o.id === inv.organizationId);
-    const appliedPlanCode: BillingPlanCode =
-      inv.discountPaise > 0 || inv.lineItemsJson.some((i) => i.code === "OUTLET_FOUNDING_100")
-        ? "founding_100"
-        : "standard";
+    const appliedPlanCode = derivePlanCodeFromInvoice(inv);
 
-    if (inv.discountPaise > 0) {
+    if (appliedPlanCode === "founding_100") {
       if (sub.foundingDiscountCyclesRemaining > 0) {
         sub.foundingDiscountCyclesRemaining -= 1;
       } else if (org && !org.foundingOfferClaimed) {
-        sub.foundingDiscountCyclesRemaining = 11;
+        sub.foundingDiscountCyclesRemaining = FOUNDING_MAX_CYCLES - 1;
       } else {
         sub.foundingDiscountCyclesRemaining = 0;
+      }
+      const existingClaim = mem.foundingClaims.find((c) => c.organizationId === inv.organizationId);
+      if (existingClaim?.status === "held") {
+        existingClaim.status = "paid";
+        existingClaim.heldInvoiceId = null;
+        existingClaim.heldUntil = null;
+        existingClaim.paidAt = now;
+        mem.foundingPool.heldCount = Math.max(0, mem.foundingPool.heldCount - 1);
+        mem.foundingPool.paidCount += 1;
+      } else if (!existingClaim) {
+        mem.foundingClaims.push({
+          id: crypto.randomUUID(),
+          organizationId: inv.organizationId,
+          status: "paid",
+          heldInvoiceId: null,
+          heldUntil: null,
+          claimedAt: now,
+          paidAt: now,
+        });
+        mem.foundingPool.paidCount += 1;
       }
       if (org) org.foundingOfferClaimed = true;
     }

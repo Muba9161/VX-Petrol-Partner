@@ -6,13 +6,18 @@ export const STANDARD_OUTLET_PAISE = 149900;
 export const FOUNDING_OUTLET_PAISE = 74950;
 export const FOUNDING_DISCOUNT_PAISE = STANDARD_OUTLET_PAISE - FOUNDING_OUTLET_PAISE;
 export const FOUNDING_MAX_CYCLES = 12;
+export const FOUNDING_MAX_PLACES = 100;
+export const FOUNDING_COUPON_CODE = "FOUNDING100";
+export const INVOICE_DUE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 export const GST_PERCENT = 18;
 
 export function derivePlanCodeFromInvoice(inv: {
   discountPaise: number;
+  couponCode?: string | null;
   lineItemsJson?: InvoiceLineItem[];
 }): BillingPlanCode {
   if (
+    inv.couponCode === FOUNDING_COUPON_CODE ||
     inv.discountPaise > 0 ||
     inv.lineItemsJson?.some((item) => item.code === "OUTLET_FOUNDING_100")
   ) {

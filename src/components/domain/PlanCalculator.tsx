@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { Chip } from "@/components/ui/Chip";
 import { Stepper } from "@/components/ui/Stepper";
 import { Switch } from "@/components/ui/Switch";
 import { FOUNDING_DISCOUNT_PAISE, PRICE_PER_OUTLET_PAISE, inr, monthlyTotalPaise } from "@/lib/format";
@@ -10,6 +11,8 @@ export function PlanCalculator({
   initialOutlets = 1,
   minOutlets = 1,
   initialFounding = true,
+  lockedFounding = false,
+  autoCouponCode = null,
   cta,
   onChangePlan,
 }: {
@@ -17,14 +20,19 @@ export function PlanCalculator({
   /** Lowest selectable outlet count, e.g. the outlets an owner already has. */
   minOutlets?: number;
   initialFounding?: boolean;
+  /** When true, hides the manual Founding toggle and uses server-determined eligibility. */
+  lockedFounding?: boolean;
+  autoCouponCode?: string | null;
   cta?: ReactNode | ((selection: { outlets: number; founding: boolean }) => ReactNode);
   onChangePlan?: (selection: { outlets: number; founding: boolean }) => void;
 }) {
   const floor = Math.max(1, minOutlets);
   const [outlets, setOutlets] = useState(Math.max(floor, initialOutlets));
-  const [founding, setFounding] = useState(initialFounding);
+  const [foundingState, setFoundingState] = useState(initialFounding);
+  const founding = lockedFounding ? initialFounding : foundingState;
   const extra = Math.max(0, outlets - 1);
   const total = monthlyTotalPaise(outlets, founding);
+  const savingPaise = PRICE_PER_OUTLET_PAISE - FOUNDING_DISCOUNT_PAISE;
 
   const handleOutlets = (next: number) => {
     const clamped = Math.max(floor, next);
@@ -33,7 +41,7 @@ export function PlanCalculator({
   };
 
   const handleFounding = (next: boolean) => {
-    setFounding(next);
+    setFoundingState(next);
     onChangePlan?.({ outlets, founding: next });
   };
 
@@ -53,13 +61,23 @@ export function PlanCalculator({
           labelPlus="Add an outlet"
         />
       </div>
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <span className="stack" style={{ gap: 3 }}>
-          <span style={{ fontWeight: 600 }}>Founding offer</span>
-          <span className="meta">Applies to your first outlet</span>
-        </span>
-        <Switch on={founding} onChange={handleFounding} label="Apply founding offer" />
-      </div>
+      {lockedFounding ? (
+        founding && autoCouponCode ? (
+          <div>
+            <Chip tone="t" dot>
+              Coupon {autoCouponCode} applied · −{inr(savingPaise)}
+            </Chip>
+          </div>
+        ) : null
+      ) : (
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <span className="stack" style={{ gap: 3 }}>
+            <span style={{ fontWeight: 600 }}>Founding offer</span>
+            <span className="meta">Applies to your first outlet</span>
+          </span>
+          <Switch on={founding} onChange={handleFounding} label="Apply founding offer" />
+        </div>
+      )}
       <div className="stack g10" style={{ fontSize: 14.5 }}>
         <div className="wrap" style={{ justifyContent: "space-between", gap: 8 }}>
           <span>First outlet</span>

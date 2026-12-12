@@ -52,7 +52,9 @@ export interface SafeInvoiceDto {
   igstPaise: number;
   totalPaise: number;
   currency: string;
+  couponCode: string | null;
   status: "draft" | "issued" | "paid" | "void";
+  dueAt: string | null;
   paidAt: string | null;
   lineItems: BillingLineItemDto[];
   createdAt: string;
@@ -64,6 +66,10 @@ export interface BillingSummaryDto {
   foundingOfferClaimed: boolean;
   foundingOfferEligible: boolean;
   foundingCyclesRemaining: number;
+  autoCouponCode: string | null;
+  foundingPlacesRemaining: number;
+  foundingPlacesTaken: number;
+  foundingMaxPlaces: number;
   outletCount: number;
   subscription: SafeSubscriptionDto | null;
   currentEstimate: InvoicePricingBreakdownDto;
