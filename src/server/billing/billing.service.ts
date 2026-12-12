@@ -23,8 +23,10 @@ import {
   listInvoicesByOrgId,
   listOutletIdsInOrg,
   markSubscriptionExpiredIfElapsed,
+  reconcileExpiredHoldsAndGetPool,
   recordFailedPaymentAndMarkPastDueTx,
   settleInvoiceAndRecordEventTx,
+  voidInvoiceAndReleaseHoldTx,
 } from "./billing.repository";
 import {
   cashfreeWebhookSchema,
@@ -33,10 +35,11 @@ import {
 import { getPaymentGatewayAdapter, getPaymentGatewayProvider } from "./gateway.adapter";
 import {
   calculateInvoiceBreakdown,
-  derivePlanCodeFromInvoice,
+  FOUNDING_COUPON_CODE,
   FOUNDING_MAX_CYCLES,
+  getSupplierGstStateCode,
+  INVOICE_DUE_WINDOW_MS,
   resolveBuyerGstStateCode,
-  STANDARD_OUTLET_PAISE,
   type InvoicePricingBreakdown,
 } from "./pricing";
 
@@ -66,7 +69,9 @@ export interface SafeInvoiceDto {
   igstPaise: number;
   totalPaise: number;
   currency: string;
+  couponCode: string | null;
   status: InvoiceStatus;
+  dueAt: string | null;
   paidAt: string | null;
   lineItems: typeof invoices.$inferSelect.lineItemsJson;
   createdAt: string;
@@ -78,6 +83,10 @@ export interface BillingSummaryDto {
   foundingOfferClaimed: boolean;
   foundingOfferEligible: boolean;
   foundingCyclesRemaining: number;
+  autoCouponCode: string | null;
+  foundingPlacesRemaining: number;
+  foundingPlacesTaken: number;
+  foundingMaxPlaces: number;
   outletCount: number;
   subscription: SafeSubscriptionDto | null;
   currentEstimate: InvoicePricingBreakdown;
@@ -113,7 +122,9 @@ function toSafeInvoice(row: typeof invoices.$inferSelect): SafeInvoiceDto {
     igstPaise: row.igstPaise,
     totalPaise: row.totalPaise,
     currency: row.currency,
+    couponCode: row.couponCode ?? null,
     status: row.status,
+    dueAt: row.dueAt ? row.dueAt.toISOString() : null,
     paidAt: row.paidAt ? row.paidAt.toISOString() : null,
     lineItems: row.lineItemsJson,
     createdAt: row.createdAt.toISOString(),
@@ -163,24 +174,34 @@ export async function getBillingSummary(ctx: AuthContext): Promise<BillingSummar
   const org = requireOrgPermission(ctx, "billing:read");
   const canManageBilling = hasOrgPermission(ctx, "billing:manage");
 
+  const now = new Date();
+  const { pool, orgClaimStatus } = await reconcileExpiredHoldsAndGetPool(org.id, now);
+
   const [rawSubscription, invoiceRows, outletCount, profile] = await Promise.all([
     findSubscriptionByOrgId(org.id),
     listInvoicesByOrgId(org.id, 25),
     countOutletsInOrg(org.id),
     findOrgBillingProfile(org.id),
   ]);
-  const subscription = await reconcileSubscriptionExpiry(rawSubscription);
+  const subscription = await reconcileSubscriptionExpiry(rawSubscription, now);
 
   const effectiveOutlets = Math.max(1, outletCount);
   const foundingClaimed = profile.organization?.foundingOfferClaimed ?? org.foundingOfferClaimed;
-  const foundingCyclesRemaining = subscription
-    ? subscription.foundingDiscountCyclesRemaining
-    : foundingClaimed
-      ? 0
+
+  let foundingCyclesRemaining = 0;
+  let foundingOfferEligible = false;
+
+  if (foundingClaimed || orgClaimStatus === "paid") {
+    foundingCyclesRemaining = subscription?.foundingDiscountCyclesRemaining ?? 0;
+    foundingOfferEligible = foundingCyclesRemaining > 0;
+  } else if (orgClaimStatus === "held" || pool.placesRemaining > 0) {
+    foundingCyclesRemaining = subscription
+      ? Math.max(subscription.foundingDiscountCyclesRemaining, FOUNDING_MAX_CYCLES)
       : FOUNDING_MAX_CYCLES;
-  const foundingOfferEligible = subscription
-    ? subscription.foundingDiscountCyclesRemaining > 0
-    : !foundingClaimed;
+    foundingOfferEligible = true;
+  }
+
+  const autoCouponCode = foundingOfferEligible ? FOUNDING_COUPON_CODE : null;
 
   const buyerStateCode = resolveBuyerGstStateCode({
     gstin: profile.primaryEntity?.gstin,
@@ -199,6 +220,10 @@ export async function getBillingSummary(ctx: AuthContext): Promise<BillingSummar
     foundingOfferClaimed: foundingClaimed,
     foundingOfferEligible,
     foundingCyclesRemaining,
+    autoCouponCode,
+    foundingPlacesRemaining: pool.placesRemaining,
+    foundingPlacesTaken: pool.heldCount + pool.paidCount,
+    foundingMaxPlaces: pool.maxPlaces,
     outletCount,
     subscription: subscription ? toSafeSubscription(subscription) : null,
     currentEstimate,
@@ -231,90 +256,42 @@ export async function createCheckoutOrRenew(
     );
   }
   const outletQuantity = input.outletCount ?? billableOutletCount;
-  const orgClaimed = profile.organization?.foundingOfferClaimed ?? org.foundingOfferClaimed;
-
-  let applyFoundingDiscount = false;
-  let initialCycles = 0;
-
-  if (existingSub) {
-    if (existingSub.status === "incomplete" && !orgClaimed && input.claimFoundingOffer !== false) {
-      applyFoundingDiscount = true;
-      initialCycles = FOUNDING_MAX_CYCLES;
-    } else {
-      initialCycles = existingSub.foundingDiscountCyclesRemaining;
-      applyFoundingDiscount =
-        existingSub.foundingDiscountCyclesRemaining > 0 && input.claimFoundingOffer !== false;
-    }
-  } else if (!orgClaimed && input.claimFoundingOffer !== false) {
-    applyFoundingDiscount = true;
-    initialCycles = FOUNDING_MAX_CYCLES;
-  }
 
   const buyerStateCode = resolveBuyerGstStateCode({
     gstin: profile.primaryEntity?.gstin,
     outletState: profile.primaryOutletState,
   });
 
-  const targetPlanCode: BillingPlanCode = applyFoundingDiscount ? "founding_100" : "standard";
-  if (
-    existingSub &&
-    (existingSub.status === "active" ||
-      existingSub.status === "trialing" ||
-      existingSub.status === "incomplete" ||
-      existingSub.status === "expired" ||
-      existingSub.status === "past_due")
-  ) {
-    const recentInvoices = await listInvoicesByOrgId(org.id, 10);
-    const openIssued = recentInvoices.find(
-      (inv) =>
-        inv.status === "issued" &&
-        inv.outletCount === outletQuantity &&
-        derivePlanCodeFromInvoice(inv) === targetPlanCode &&
-        inv.billingPeriodEnd > now,
-    );
-    if (openIssued) {
-      return {
-        reused: true,
-        mode: "pending" as const,
-        paymentSessionId: null,
-        gatewayOrderId: openIssued.invoiceNumber,
-        subscription: toSafeSubscription(existingSub),
-        invoice: toSafeInvoice(openIssued),
-      };
-    }
-  }
-
-  const pricing = calculateInvoiceBreakdown({
-    outletCount: outletQuantity,
-    applyFoundingDiscount,
-    buyerStateCode,
-  });
-
   const periodStart = now;
   const periodEnd = new Date(periodStart.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const dueAt = new Date(periodStart.getTime() + INVOICE_DUE_WINDOW_MS);
   const adapter = getPaymentGatewayAdapter();
 
-  const { subscription, invoice } = await createSubscriptionAndInvoiceTx({
+  const txResult = await createSubscriptionAndInvoiceTx({
     organizationId: org.id,
-    planCode: targetPlanCode,
-    initialSubStatus: existingSub?.status ?? "incomplete",
     outletQuantity,
-    unitPricePaise: STANDARD_OUTLET_PAISE,
-    foundingDiscountCyclesRemaining: initialCycles,
+    requestFoundingOffer: input.claimFoundingOffer !== false,
+    buyerStateCode,
+    supplierStateCode: getSupplierGstStateCode(),
     periodStart,
     periodEnd,
+    dueAt,
     gatewayProvider: adapter.provider,
     gatewaySubscriptionId: existingSub?.gatewaySubscriptionId ?? null,
-    subtotalPaise: pricing.subtotalPaise,
-    discountPaise: pricing.discountPaise,
-    taxablePaise: pricing.taxablePaise,
-    cgstPaise: pricing.cgstPaise,
-    sgstPaise: pricing.sgstPaise,
-    igstPaise: pricing.igstPaise,
-    totalPaise: pricing.totalPaise,
-    lineItems: pricing.lineItems,
-    claimFoundingOnOrg: false,
   });
+
+  if (txResult.reused) {
+    return {
+      reused: true,
+      mode: "pending" as const,
+      paymentSessionId: null,
+      gatewayOrderId: txResult.invoice.invoiceNumber,
+      subscription: toSafeSubscription(txResult.subscription),
+      invoice: toSafeInvoice(txResult.invoice),
+    };
+  }
+
+  const { subscription, invoice } = txResult;
 
   const paymentResult = await adapter.createInvoicePayment({
     invoiceId: invoice.id,
@@ -358,6 +335,7 @@ export async function createCheckoutOrRenew(
     resourceId: finalInvoice.id,
     metadata: {
       invoiceNumber: finalInvoice.invoiceNumber,
+      couponCode: finalInvoice.couponCode,
       totalPaise: finalInvoice.totalPaise,
       status: finalInvoice.status,
       provider: adapter.provider,
@@ -383,6 +361,7 @@ export async function payInvoice(
   meta: { ipAddress: string | null },
 ) {
   const org = requireOrgPermission(ctx, "billing:manage");
+  await reconcileExpiredHoldsAndGetPool(org.id);
 
   const invoice = await findInvoiceByIdInOrg(org.id, invoiceId);
   if (!invoice) {
@@ -450,6 +429,42 @@ export async function payInvoice(
     paymentSessionId: paymentResult.paymentSessionId ?? null,
     invoice: toSafeInvoice(updatedInvoice),
     subscription: updatedSub ? toSafeSubscription(updatedSub) : null,
+  };
+}
+
+export async function voidInvoice(
+  ctx: AuthContext,
+  invoiceId: string,
+  meta: { ipAddress: string | null },
+) {
+  const org = requireOrgPermission(ctx, "billing:manage");
+  const result = await voidInvoiceAndReleaseHoldTx({
+    organizationId: org.id,
+    invoiceId,
+  });
+  if (result.notFound) {
+    throw new NotFoundError("Invoice not found.");
+  }
+
+  await recordAudit({
+    organizationId: org.id,
+    actorUserId: ctx.user.id,
+    actorRole: ctx.memberships[0]?.role ?? "Owner",
+    action: "billing.invoice.void",
+    resourceType: "invoice",
+    resourceId: result.invoice.id,
+    metadata: {
+      invoiceNumber: result.invoice.invoiceNumber,
+      releasedHold: result.releasedHold,
+    },
+    ipAddress: meta.ipAddress,
+  });
+
+  await syncOrgSaarthiEntitlement(org.id);
+
+  return {
+    invoice: toSafeInvoice(result.invoice),
+    releasedHold: result.releasedHold,
   };
 }
 
@@ -625,6 +640,10 @@ export async function getInvoiceReceiptHtml(
   const buyerGstin = escapeHtml(profile.primaryEntity?.gstin ?? "Unregistered / Exempt");
   const invNumber = escapeHtml(invoice.invoiceNumber);
   const statusLabel = escapeHtml(invoice.status.toUpperCase());
+  const couponCode =
+    invoice.discountPaise > 0
+      ? escapeHtml(invoice.couponCode ?? FOUNDING_COUPON_CODE)
+      : null;
 
   const rowsHtml = invoice.lineItemsJson
     .map(
@@ -638,6 +657,10 @@ export async function getInvoiceReceiptHtml(
       </tr>`,
     )
     .join("");
+
+  const discountSummaryRow = couponCode
+    ? `<tr style="color: #0f766e; font-weight: 600;"><td colspan="4" class="num">Coupon ${couponCode} applied</td><td class="num">−${escapeHtml(formatInrPaise(invoice.discountPaise))}</td></tr>`
+    : "";
 
   const taxRows =
     invoice.igstPaise > 0
@@ -704,6 +727,8 @@ export async function getInvoiceReceiptHtml(
     </thead>
     <tbody>
       ${rowsHtml}
+      <tr><td colspan="4" class="num">Subtotal</td><td class="num">${escapeHtml(formatInrPaise(invoice.subtotalPaise))}</td></tr>
+      ${discountSummaryRow}
       <tr><td colspan="4" class="num">Taxable Value</td><td class="num">${escapeHtml(formatInrPaise(invoice.taxablePaise))}</td></tr>
       ${taxRows}
       <tr class="total"><td colspan="4" class="num">Total (${escapeHtml(invoice.currency)})</td><td class="num">${escapeHtml(formatInrPaise(invoice.totalPaise))}</td></tr>

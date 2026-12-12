@@ -178,6 +178,11 @@ export const invoiceStatusEnum = pgEnum("invoice_status", [
   "void",
 ]);
 
+export const foundingClaimStatusEnum = pgEnum("founding_claim_status", [
+  "held",
+  "paid",
+]);
+
 export type SystemRole = (typeof systemRoleEnum.enumValues)[number];
 export type AccountStatus = (typeof accountStatusEnum.enumValues)[number];
 export type EntityType = (typeof entityTypeEnum.enumValues)[number];
@@ -203,3 +208,4 @@ export type BillingPlanCode = (typeof billingPlanCodeEnum.enumValues)[number];
 export type SubscriptionStatus = (typeof subscriptionStatusEnum.enumValues)[number];
 export type BillingGateway = (typeof billingGatewayEnum.enumValues)[number];
 export type InvoiceStatus = (typeof invoiceStatusEnum.enumValues)[number];
+export type FoundingClaimStatus = (typeof foundingClaimStatusEnum.enumValues)[number];

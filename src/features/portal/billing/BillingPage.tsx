@@ -15,7 +15,7 @@ import {
   type SafeInvoiceDto,
 } from "@/lib/api/billing.api";
 import { ApiClientError } from "@/lib/api/client";
-import { GST_RATE, inr } from "@/lib/format";
+import { FOUNDING_DISCOUNT_PAISE, GST_RATE, PRICE_PER_OUTLET_PAISE, inr } from "@/lib/format";
 import { useApp } from "@/state/AppStore";
 import type { Role } from "@/types/domain";
 import { PortalPage } from "../PortalPage";
@@ -210,9 +210,17 @@ export default function BillingPage({ canView = true }: { canView?: boolean }) {
                   : "IGST 18% inter-state"}
                 ).{" "}
                 {summary.foundingOfferEligible
-                  ? `Founding 100: ${summary.foundingCyclesRemaining} of 12 discounted months remaining.`
+                  ? `Founding 100 (${summary.foundingPlacesRemaining} of ${summary.foundingMaxPlaces} places remaining): ${summary.foundingCyclesRemaining} of 12 discounted months remaining.`
                   : "Standard monthly rate."}
               </p>
+              {summary.foundingOfferEligible && summary.autoCouponCode ? (
+                <div>
+                  <Chip tone="t" dot>
+                    Coupon {summary.autoCouponCode} applied · −
+                    {inr(PRICE_PER_OUTLET_PAISE - FOUNDING_DISCOUNT_PAISE)}
+                  </Chip>
+                </div>
+              ) : null}
               {sub ? (
                 <span className="meta">
                   Current period: {formatDateIn(sub.currentPeriodStart)} –{" "}
@@ -236,9 +244,12 @@ export default function BillingPage({ canView = true }: { canView?: boolean }) {
 
           <article className="span-3">
             <PlanCalculator
+              key={`${summary.outletCount}-${summary.foundingOfferEligible ? "founding" : "standard"}`}
               initialOutlets={Math.max(1, summary.outletCount)}
               minOutlets={summary.outletCount}
               initialFounding={summary.foundingOfferEligible}
+              lockedFounding
+              autoCouponCode={summary.autoCouponCode}
               cta={(selection) =>
                 summary.canManageBilling ? (
                   <Button
@@ -302,6 +313,13 @@ export default function BillingPage({ canView = true }: { canView?: boolean }) {
                             <div className="meta">
                               {i.outletCount} {i.outletCount === 1 ? "outlet" : "outlets"}
                             </div>
+                            {i.couponCode && i.discountPaise > 0 ? (
+                              <div style={{ marginTop: 4 }}>
+                                <Chip tone="t">
+                                  Coupon {i.couponCode} · −{inr(i.discountPaise)}
+                                </Chip>
+                              </div>
+                            ) : null}
                           </td>
                           <td>
                             {formatDateIn(i.billingPeriodStart)} – {formatDateIn(i.billingPeriodEnd)}
@@ -354,10 +372,23 @@ export default function BillingPage({ canView = true }: { canView?: boolean }) {
               <span>{inr(paying.subtotalPaise)}</span>
             </div>
             {paying.discountPaise > 0 ? (
-              <div className="wrap" style={{ justifyContent: "space-between", color: "var(--t-text)" }}>
-                <span>Founding 100 discount</span>
-                <span>−{inr(paying.discountPaise)}</span>
-              </div>
+              <>
+                {paying.couponCode ? (
+                  <div>
+                    <Chip tone="t" dot>
+                      Coupon {paying.couponCode} applied · −{inr(paying.discountPaise)}
+                    </Chip>
+                  </div>
+                ) : null}
+                <div className="wrap" style={{ justifyContent: "space-between", color: "var(--t-text)" }}>
+                  <span>
+                    {paying.couponCode
+                      ? `Coupon ${paying.couponCode} discount`
+                      : "Founding 100 discount"}
+                  </span>
+                  <span>−{inr(paying.discountPaise)}</span>
+                </div>
+              </>
             ) : null}
             <div className="wrap" style={{ justifyContent: "space-between" }}>
               <span>Taxable value</span>

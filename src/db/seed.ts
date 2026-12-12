@@ -3,6 +3,8 @@ import { closeDbPool, getDb } from "./index";
 import {
   availabilityLogs,
   businessEntities,
+  foundingOfferClaims,
+  foundingOfferPool,
   invoices,
   leaveRequests,
   maintenanceTickets,
@@ -16,7 +18,12 @@ import {
   staffShifts,
   subscriptions,
 } from "./schema";
-import { calculateInvoiceBreakdown } from "@/server/billing/pricing";
+import {
+  calculateInvoiceBreakdown,
+  FOUNDING_COUPON_CODE,
+  FOUNDING_MAX_PLACES,
+  INVOICE_DUE_WINDOW_MS,
+} from "@/server/billing/pricing";
 import type { EntityType, MembershipRole } from "./schema/enums";
 import { upsertUser } from "./upsert-user";
 import { syncChecklistForOutlet } from "@/server/documents/document.service";
@@ -565,7 +572,9 @@ export async function runSeed(): Promise<void> {
         igstPaise: breakdown.igstPaise,
         totalPaise: breakdown.totalPaise,
         currency: "INR",
+        couponCode: FOUNDING_COUPON_CODE,
         status: "paid",
+        dueAt: periodStart,
         paidAt: prevStart,
         lineItemsJson: breakdown.lineItems,
       },
@@ -584,12 +593,38 @@ export async function runSeed(): Promise<void> {
         igstPaise: breakdown.igstPaise,
         totalPaise: breakdown.totalPaise,
         currency: "INR",
+        couponCode: FOUNDING_COUPON_CODE,
         status: "issued",
+        dueAt: new Date(periodStart.getTime() + INVOICE_DUE_WINDOW_MS),
         paidAt: null,
         lineItemsJson: breakdown.lineItems,
       },
     ]);
   }
+
+  const seedNow = new Date();
+  await db
+    .insert(foundingOfferClaims)
+    .values({
+      organizationId: org!.id,
+      status: "paid",
+      heldInvoiceId: null,
+      heldUntil: null,
+      claimedAt: seedNow,
+      paidAt: seedNow,
+    })
+    .onConflictDoNothing({ target: foundingOfferClaims.organizationId });
+
+  await db
+    .insert(foundingOfferPool)
+    .values({
+      id: 1,
+      maxPlaces: FOUNDING_MAX_PLACES,
+      heldCount: 0,
+      paidCount: 1,
+      updatedAt: seedNow,
+    })
+    .onConflictDoNothing({ target: foundingOfferPool.id });
 }
 
 if (require.main === module) {
