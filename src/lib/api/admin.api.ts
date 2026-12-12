@@ -99,6 +99,7 @@ export function listAdminReviewsApi(params: {
 export function decideAdminReviewApi(
   docId: string,
   input: {
+    versionId: string;
     decision: "approved" | "rejected" | "resubmission_requested" | "escalated";
     notes?: string | null;
     expiresAt?: string | null;

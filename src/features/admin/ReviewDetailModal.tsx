@@ -55,9 +55,15 @@ export function ReviewDetailModal({
       return;
     }
 
+    if (!item.activeVersion?.id) {
+      setError("No uploaded document version is available to review.");
+      return;
+    }
+
     setBusy(true);
     try {
       await decideAdminReviewApi(item.documentId, {
+        versionId: item.activeVersion.id,
         decision,
         notes: notes.trim() || null,
         expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,

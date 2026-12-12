@@ -4,7 +4,7 @@ import { ALLOWED_DOC_MIMES, MAX_DOC_BYTES } from "./file-validation";
 export const requestUploadUrlSchema = z.object({
   filename: z.string().trim().min(1, "Enter a file name.").max(200),
   mimeType: z.enum(ALLOWED_DOC_MIMES, {
-    error: "Only PDF, JPG, or PNG files are allowed.",
+    error: "Only PDF, JPG, PNG, or WebP files are allowed.",
   }),
   byteSize: z
     .number()
@@ -17,7 +17,7 @@ export const confirmUploadSchema = z.object({
   storageKey: z.string().trim().min(10, "Invalid storage key.").max(500),
   filename: z.string().trim().min(1).max(200),
   mimeType: z.enum(ALLOWED_DOC_MIMES, {
-    error: "Only PDF, JPG, or PNG files are allowed.",
+    error: "Only PDF, JPG, PNG, or WebP files are allowed.",
   }),
   expiresAt: z
     .string()
@@ -50,6 +50,7 @@ export const adminReviewListQuerySchema = z.object({
 
 export const reviewDecisionSchema = z
   .object({
+    versionId: z.string().uuid("Invalid document version ID."),
     decision: z.enum(["approved", "rejected", "resubmission_requested", "escalated"]),
     notes: z.string().trim().max(500).optional().nullable(),
     expiresAt: z

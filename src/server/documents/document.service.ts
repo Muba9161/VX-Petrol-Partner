@@ -7,10 +7,16 @@ import { recordSaarthiSyncForOutlet } from "@/server/availability/saarthi.servic
 import type { AuthContext } from "@/server/auth/auth.types";
 import { assertOutletPermission } from "@/server/auth/permissions";
 import { requireSystemRole } from "@/server/auth/guards";
-import { ForbiddenError, NotFoundError, ValidationError } from "@/server/lib/http";
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "@/server/lib/http";
 import {
   createPresignedDownloadUrl,
   createPresignedUploadUrl,
+  deleteS3Object,
   readS3ObjectBytes,
 } from "@/server/lib/s3";
 import { findOutletById } from "@/server/outlets/outlet.repository";
@@ -19,6 +25,7 @@ import {
   applyReviewerDecisionTx,
   createDocumentVersionTx,
   findOutletDocumentContextById,
+  findVersionByStorageKey,
   findVersionForDocument,
   getNextVersionNumber,
   listOutletDocumentsByOutlet,
@@ -218,6 +225,7 @@ export async function createDocumentUploadUrl(
   const { uploadUrl } = await createPresignedUploadUrl({
     key: storageKey,
     contentType: input.mimeType,
+    contentLength: input.byteSize,
     expiresInSeconds: 300,
   });
 
@@ -247,15 +255,37 @@ export async function confirmDocumentUpload(
     throw new ValidationError("Storage key does not belong to this document.");
   }
 
-  const bytes = await readS3ObjectBytes({
-    key: input.storageKey,
-    maxBytes: MAX_DOC_BYTES + 1,
-  });
+  const alreadyConfirmed = await findVersionByStorageKey(input.storageKey);
+  if (alreadyConfirmed) {
+    throw new ConflictError(
+      "This uploaded storage key has already been confirmed. Request a new upload URL.",
+    );
+  }
 
-  const validated = validateUploadedFileBytes({
-    bytes,
-    claimedMime: input.mimeType,
-  });
+  let bytes: Buffer;
+  let validated: ReturnType<typeof validateUploadedFileBytes>;
+  try {
+    bytes = await readS3ObjectBytes({
+      key: input.storageKey,
+      maxBytes: MAX_DOC_BYTES + 1,
+    });
+    validated = validateUploadedFileBytes({
+      bytes,
+      claimedMime: input.mimeType,
+    });
+  } catch (err) {
+    if (err instanceof ValidationError) {
+      try {
+        await deleteS3Object({ key: input.storageKey });
+      } catch (cleanupErr) {
+        console.warn(
+          "[storage-cleanup] could not delete invalid upload:",
+          cleanupErr instanceof Error ? cleanupErr.message : "unknown error",
+        );
+      }
+    }
+    throw err;
+  }
 
   const expiresAt =
     input.expiresAt && input.expiresAt.length > 0 ? new Date(input.expiresAt) : null;
@@ -401,6 +431,7 @@ export async function createDocumentDownloadUrl(
   const downloadUrl = await createPresignedDownloadUrl({
     key: version.storageKey,
     filename: version.originalFilename,
+    contentType: version.mimeType,
     expiresInSeconds: 60,
   });
 
@@ -519,6 +550,11 @@ export async function decideDocumentReview(
   if (!found.doc.activeVersionId) {
     throw new ValidationError("Cannot review a document with no uploaded file version.");
   }
+  if (found.doc.activeVersionId !== input.versionId) {
+    throw new ConflictError(
+      "A newer version of this document was uploaded. Refresh and review the latest version.",
+    );
+  }
 
   if (found.doc.organizationId === ctx.organization?.id && ctx.user.systemRole !== "VORLDX_ADMIN") {
     throw new ForbiddenError("Reviewers cannot review documents belonging to their own organization.");
@@ -534,7 +570,7 @@ export async function decideDocumentReview(
   const nextStatus = statusForDecision(input.decision);
   const result = await applyReviewerDecisionTx({
     documentId: found.doc.id,
-    versionId: found.doc.activeVersionId,
+    versionId: input.versionId,
     organizationId: found.doc.organizationId,
     outletId: found.doc.outletId,
     reviewerUserId: ctx.user.id,
