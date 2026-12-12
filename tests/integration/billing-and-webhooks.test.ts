@@ -206,6 +206,18 @@ vi.mock("@/server/availability/saarthi.service", () => ({
 vi.mock("@/server/billing/billing.repository", () => ({
   findSubscriptionByOrgId: async (orgId: string) =>
     mem.subscriptions.find((s) => s.organizationId === orgId) ?? null,
+  markSubscriptionExpiredIfElapsed: async (subId: string, now = new Date()) => {
+    const sub = mem.subscriptions.find(
+      (s) =>
+        s.id === subId &&
+        (s.status === "active" || s.status === "trialing") &&
+        s.currentPeriodEnd.getTime() <= now.getTime(),
+    );
+    if (!sub) return null;
+    sub.status = "expired";
+    sub.updatedAt = now;
+    return sub;
+  },
   listInvoicesByOrgId: async (orgId: string, limit = 25) =>
     mem.invoices
       .filter((i) => i.organizationId === orgId)
@@ -252,13 +264,12 @@ vi.mock("@/server/billing/billing.repository", () => ({
       mem.invoices.filter((i) => i.invoiceNumber.startsWith(prefix)).length + 1;
     const invoiceNumber = `${prefix}${String(seq).padStart(4, "0")}`;
 
-    if (params.claimFoundingOnOrg) {
-      const org = mem.orgs.find((o) => o.id === params.organizationId);
-      if (org) org.foundingOfferClaimed = true;
-    }
-
     let sub = mem.subscriptions.find((s) => s.organizationId === params.organizationId);
     if (!sub) {
+      if (params.claimFoundingOnOrg) {
+        const org = mem.orgs.find((o) => o.id === params.organizationId);
+        if (org) org.foundingOfferClaimed = true;
+      }
       sub = {
         id: crypto.randomUUID(),
         organizationId: params.organizationId,
@@ -275,18 +286,6 @@ vi.mock("@/server/billing/billing.repository", () => ({
         updatedAt: now,
       };
       mem.subscriptions.push(sub);
-    } else {
-      Object.assign(sub, {
-        planCode: params.planCode,
-        outletQuantity: params.outletQuantity,
-        unitPricePaise: params.unitPricePaise,
-        foundingDiscountCyclesRemaining: params.foundingDiscountCyclesRemaining,
-        currentPeriodStart: params.periodStart,
-        currentPeriodEnd: params.periodEnd,
-        gatewayProvider: params.gatewayProvider,
-        gatewaySubscriptionId: params.gatewaySubscriptionId,
-        updatedAt: now,
-      });
     }
 
     const invoice = {
@@ -339,10 +338,29 @@ vi.mock("@/server/billing/billing.repository", () => ({
     inv.paidAt = now;
 
     const sub = mem.subscriptions.find((s) => s.id === inv.subscriptionId)!;
-    sub.status = "active";
-    if (inv.discountPaise > 0 && sub.foundingDiscountCyclesRemaining > 0) {
-      sub.foundingDiscountCyclesRemaining -= 1;
+    const org = mem.orgs.find((o) => o.id === inv.organizationId);
+    const appliedPlanCode: BillingPlanCode =
+      inv.discountPaise > 0 || inv.lineItemsJson.some((i) => i.code === "OUTLET_FOUNDING_100")
+        ? "founding_100"
+        : "standard";
+
+    if (inv.discountPaise > 0) {
+      if (sub.foundingDiscountCyclesRemaining > 0) {
+        sub.foundingDiscountCyclesRemaining -= 1;
+      } else if (org && !org.foundingOfferClaimed) {
+        sub.foundingDiscountCyclesRemaining = 11;
+      } else {
+        sub.foundingDiscountCyclesRemaining = 0;
+      }
+      if (org) org.foundingOfferClaimed = true;
     }
+
+    sub.status = "active";
+    sub.planCode = appliedPlanCode;
+    sub.outletQuantity = inv.outletCount;
+    sub.currentPeriodStart = inv.billingPeriodStart;
+    sub.currentPeriodEnd = inv.billingPeriodEnd;
+    sub.gatewayProvider = params.gatewayProvider;
     sub.updatedAt = now;
 
     mem.paymentEvents.push({
@@ -892,5 +910,137 @@ describe("Phase 5 Billing, Subscriptions, Webhooks & Gate 2 Saarthi Integration"
     });
     expect(lapsedGate.eligible).toBe(false);
     expect(lapsedGate.conditions.find((c) => c.key === "subscription_active")?.ok).toBe(false);
+  });
+
+  it("expires active subscriptions strictly at currentPeriodEnd and applies plan/period/quantity only on settlement", async () => {
+    const f = seedFixture();
+    const ownerCookie = await sessionCookie(f.ownerId);
+
+    const pendingAdapter: PaymentGatewayAdapter = {
+      provider: "cashfree",
+      async createInvoicePayment(params) {
+        return {
+          mode: "pending",
+          gatewayOrderId: params.invoiceNumber,
+          gatewaySubscriptionId: null,
+          paymentSessionId: "sess_upgrade",
+        };
+      },
+      verifyWebhookSignature({ rawBody, headers }) {
+        const ts = headers.get("x-webhook-timestamp") ?? "";
+        const sig = headers.get("x-webhook-signature") ?? "";
+        return (
+          sig.length > 0 &&
+          sig === signWebhookPayload({ timestamp: ts, rawBody, secret: JWT_SECRET })
+        );
+      },
+    };
+
+    // 1. Seed an active subscription that has already passed currentPeriodEnd (no grace period)
+    const pastStart = new Date(Date.now() - 35 * 24 * 60 * 60 * 1000);
+    const pastEnd = new Date(Date.now() - 1000);
+    mem.subscriptions.push({
+      id: crypto.randomUUID(),
+      organizationId: f.orgId,
+      planCode: "founding_100",
+      status: "active",
+      outletQuantity: 1,
+      unitPricePaise: 149900,
+      foundingDiscountCyclesRemaining: 11,
+      currentPeriodStart: pastStart,
+      currentPeriodEnd: pastEnd,
+      gatewayProvider: "mock",
+      gatewaySubscriptionId: null,
+      createdAt: pastStart,
+      updatedAt: pastStart,
+    });
+    mem.redis.set("saarthi:outlets:public", "stale_cached");
+
+    const expiredGate = await evaluateSaarthiEligibilityForOutlet({
+      organization: mem.orgs[0]!,
+      outlet: mem.outlets[0]!,
+    });
+    expect(expiredGate.eligible).toBe(false);
+    expect(expiredGate.conditions.find((c) => c.key === "subscription_active")).toMatchObject({
+      ok: false,
+      detail: "Subscription expired — renew in Billing",
+    });
+    expect(mem.subscriptions[0]!.status).toBe("expired");
+    expect(mem.redis.has("saarthi:outlets:public")).toBe(false);
+
+    // Summary also reflects expired status cleanly
+    const summaryExpired = await summaryGet(
+      new Request("http://localhost:3000/api/v1/billing/summary", {
+        headers: { Cookie: ownerCookie },
+      }),
+    );
+    expect((await summaryExpired.json()).data.subscription.status).toBe("expired");
+
+    // 2. Reactivate with a known future period (1 outlet, founding_100, cyclesRemaining = 10)
+    const activeStart = new Date();
+    const activeEnd = new Date(activeStart.getTime() + 10 * 24 * 60 * 60 * 1000);
+    Object.assign(mem.subscriptions[0]!, {
+      status: "active",
+      planCode: "founding_100",
+      outletQuantity: 1,
+      foundingDiscountCyclesRemaining: 10,
+      currentPeriodStart: activeStart,
+      currentPeriodEnd: activeEnd,
+    });
+
+    // Issue an unpaid checkout upgrading outlets (1 -> 3) and switching to standard plan
+    setPaymentGatewayAdapter(pendingAdapter);
+    const upgradeCheckout = await checkoutPost(
+      new Request("http://localhost:3000/api/v1/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+        body: JSON.stringify({ outletCount: 3, claimFoundingOffer: false }),
+      }),
+    );
+    expect(upgradeCheckout.status).toBe(201);
+    const { data: upgradeBody } = await upgradeCheckout.json();
+    expect(upgradeBody.mode).toBe("pending");
+
+    // Subscription MUST remain untouched until invoice is paid
+    expect(mem.subscriptions[0]!.status).toBe("active");
+    expect(mem.subscriptions[0]!.planCode).toBe("founding_100");
+    expect(mem.subscriptions[0]!.outletQuantity).toBe(1);
+    expect(mem.subscriptions[0]!.currentPeriodStart.getTime()).toBe(activeStart.getTime());
+    expect(mem.subscriptions[0]!.currentPeriodEnd.getTime()).toBe(activeEnd.getTime());
+    expect(mem.subscriptions[0]!.foundingDiscountCyclesRemaining).toBe(10);
+
+    // Invoice carries requested values
+    expect(upgradeBody.invoice.outletCount).toBe(3);
+    expect(upgradeBody.invoice.discountPaise).toBe(0);
+
+    // 3. Settle invoice via webhook: period, planCode, and outletQuantity update atomically
+    const payload = JSON.stringify({
+      event_id: "evt_upgrade_settled_001",
+      type: "PAYMENT_SUCCESS_WEBHOOK",
+      data: {
+        order: { order_id: upgradeBody.invoice.invoiceNumber },
+        payment: { cf_payment_id: "pay_upg_001", payment_status: "SUCCESS" },
+      },
+    });
+    const ts = "1733500100";
+    const sig = signWebhookPayload({ timestamp: ts, rawBody: payload, secret: JWT_SECRET });
+
+    const settleRes = await webhookPost(
+      new Request("http://localhost:3000/api/v1/webhooks/cashfree", {
+        method: "POST",
+        headers: { "x-webhook-timestamp": ts, "x-webhook-signature": sig },
+        body: payload,
+      }),
+    );
+    expect(settleRes.status).toBe(200);
+
+    expect(mem.subscriptions[0]!.status).toBe("active");
+    expect(mem.subscriptions[0]!.planCode).toBe("standard");
+    expect(mem.subscriptions[0]!.outletQuantity).toBe(3);
+    expect(mem.subscriptions[0]!.currentPeriodEnd.getTime()).toBe(
+      new Date(upgradeBody.invoice.billingPeriodEnd).getTime(),
+    );
+    // Switching to standard (discountPaise = 0) preserves remaining founding cycles
+    expect(mem.subscriptions[0]!.foundingDiscountCyclesRemaining).toBe(10);
   });
 });

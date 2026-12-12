@@ -1,5 +1,14 @@
-import type { AccountStatus, VerificationStatus } from "@/db/schema/enums";
-import { findSubscriptionByOrgId } from "@/server/billing/billing.repository";
+import type {
+  AccountStatus,
+  BillingPlanCode,
+  SubscriptionStatus,
+  VerificationStatus,
+} from "@/db/schema/enums";
+import {
+  findSubscriptionByOrgId,
+  markSubscriptionExpiredIfElapsed,
+} from "@/server/billing/billing.repository";
+import { invalidateSaarthiCache } from "./saarthi.cache";
 
 export type EligibilityConditionKey =
   | "org_active"
@@ -19,36 +28,87 @@ export interface EligibilityCondition {
 export interface EligibilityEvaluation {
   eligible: boolean;
   conditions: EligibilityCondition[];
+  subscriptionExpiresAt?: Date | null;
 }
 
 export interface SubscriptionEntitlement {
   active: boolean;
   detail: string;
+  expiresAt?: Date | null;
 }
 
 export type SubscriptionEntitlementChecker = (
   organizationId: string,
 ) => Promise<SubscriptionEntitlement>;
 
-const defaultSubscriptionChecker: SubscriptionEntitlementChecker = async (
-  organizationId: string,
-) => {
-  const sub = await findSubscriptionByOrgId(organizationId);
+export interface SubscriptionEntitlementSnapshot {
+  status: SubscriptionStatus;
+  planCode: BillingPlanCode;
+  currentPeriodEnd: Date;
+}
+
+export function isSubscriptionCurrentlyActive(
+  sub: Pick<SubscriptionEntitlementSnapshot, "status" | "currentPeriodEnd"> | null,
+  now = new Date(),
+): boolean {
+  if (!sub) return false;
+  if (sub.status !== "active" && sub.status !== "trialing") return false;
+  return sub.currentPeriodEnd.getTime() > now.getTime();
+}
+
+export function evaluateSubscriptionEntitlementRow(
+  sub: SubscriptionEntitlementSnapshot | null,
+  now = new Date(),
+): SubscriptionEntitlement & { expired: boolean } {
   if (!sub) {
     return {
       active: false,
+      expired: false,
       detail: "Activate a plan in Billing to go live on Saarthi",
+      expiresAt: null,
     };
   }
   if (sub.status === "active" || sub.status === "trialing") {
+    if (sub.currentPeriodEnd.getTime() <= now.getTime()) {
+      return {
+        active: false,
+        expired: true,
+        detail: "Subscription expired — renew in Billing",
+        expiresAt: null,
+      };
+    }
     return {
       active: true,
+      expired: false,
       detail: sub.planCode === "founding_100" ? "Active (Founding 100 plan)" : "Subscription active",
+      expiresAt: sub.currentPeriodEnd,
     };
   }
   return {
     active: false,
-    detail: `Subscription ${sub.status.replace(/_/g, " ")}`,
+    expired: false,
+    detail:
+      sub.status === "expired"
+        ? "Subscription expired — renew in Billing"
+        : `Subscription ${sub.status.replace(/_/g, " ")}`,
+    expiresAt: null,
+  };
+}
+
+const defaultSubscriptionChecker: SubscriptionEntitlementChecker = async (
+  organizationId: string,
+) => {
+  const sub = await findSubscriptionByOrgId(organizationId);
+  const now = new Date();
+  const evaluated = evaluateSubscriptionEntitlementRow(sub, now);
+  if (sub && evaluated.expired) {
+    await markSubscriptionExpiredIfElapsed(sub.id, now);
+    await invalidateSaarthiCache();
+  }
+  return {
+    active: evaluated.active,
+    detail: evaluated.detail,
+    expiresAt: evaluated.expiresAt,
   };
 };
 
@@ -168,6 +228,7 @@ export function evaluateSaarthiEligibility(params: {
   return {
     eligible: conditions.every((c) => c.ok),
     conditions,
+    subscriptionExpiresAt: subscription.expiresAt ?? null,
   };
 }
 

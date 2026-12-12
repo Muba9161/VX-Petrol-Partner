@@ -25,6 +25,7 @@ import { computeFreshness, type FreshnessBucket } from "./freshness.service";
 import {
   getCachedSaarthiJson,
   invalidateSaarthiCache,
+  SAARTHI_CACHE_TTL_SECONDS,
   SAARTHI_PUBLIC_OUTLETS_CACHE_KEY,
   saarthiPublicOutletCacheKey,
   setCachedSaarthiJson,
@@ -233,20 +234,49 @@ export async function recordSaarthiSyncForOutlet(params: {
   return { eligible: evaluation.eligible, payloadSnapshot };
 }
 
+interface CachedSaarthiPublicList {
+  items: SaarthiPublicOutletPayload[];
+  earliestExpiryAt: string | null;
+}
+
+interface CachedSaarthiPublicSingle {
+  item: SaarthiPublicOutletPayload;
+  expiresAt: string | null;
+}
+
+function computeBoundedCacheTtl(earliestExpiryMs: number | null, nowMs: number): number | null {
+  if (earliestExpiryMs === null) return SAARTHI_CACHE_TTL_SECONDS;
+  const remainingSec = Math.floor((earliestExpiryMs - nowMs) / 1000);
+  if (remainingSec < 1) return null;
+  return Math.min(SAARTHI_CACHE_TTL_SECONDS, remainingSec);
+}
+
 export async function getSaarthiPublicOutlets(query: SaarthiOutletsQuery): Promise<{
   outlets: SaarthiPublicOutletPayload[];
   total: number;
   page: number;
   limit: number;
 }> {
-  let allEligible = await getCachedSaarthiJson<SaarthiPublicOutletPayload[]>(
-    SAARTHI_PUBLIC_OUTLETS_CACHE_KEY,
-  );
+  const now = new Date();
+  const rawCached = await getCachedSaarthiJson<
+    CachedSaarthiPublicList | SaarthiPublicOutletPayload[]
+  >(SAARTHI_PUBLIC_OUTLETS_CACHE_KEY);
 
-  if (allEligible) {
-    const now = new Date();
-    allEligible = allEligible.map((item) => refreshCachedFreshness(item, now));
-  } else {
+  let allEligible: SaarthiPublicOutletPayload[] | null = null;
+  if (rawCached) {
+    if (Array.isArray(rawCached)) {
+      allEligible = rawCached.map((item) => refreshCachedFreshness(item, now));
+    } else if (
+      rawCached.earliestExpiryAt &&
+      new Date(rawCached.earliestExpiryAt).getTime() <= now.getTime()
+    ) {
+      await invalidateSaarthiCache();
+    } else if (Array.isArray(rawCached.items)) {
+      allEligible = rawCached.items.map((item) => refreshCachedFreshness(item, now));
+    }
+  }
+
+  if (!allEligible) {
     const candidates = await listEligibleOutletsWithOrganizations();
     const outletIds = candidates.map((c) => c.outlet.id);
     const allRows = await listAvailabilityRowsForOutlets(outletIds);
@@ -258,11 +288,17 @@ export async function getSaarthiPublicOutlets(query: SaarthiOutletsQuery): Promi
       rowsByOutlet.set(row.outletId, list);
     }
 
-    const now = new Date();
+    let earliestExpiryMs: number | null = null;
     const evaluated = await Promise.all(
       candidates.map(async ({ outlet, organization }) => {
         const res = await evaluateSaarthiEligibilityForOutlet({ organization, outlet });
         if (!res.eligible) return null;
+        if (res.subscriptionExpiresAt) {
+          const expMs = res.subscriptionExpiresAt.getTime();
+          if (earliestExpiryMs === null || expMs < earliestExpiryMs) {
+            earliestExpiryMs = expMs;
+          }
+        }
         return buildSaarthiPublicOutletPayload({
           outlet,
           availabilityRows: rowsByOutlet.get(outlet.id) ?? [],
@@ -273,7 +309,17 @@ export async function getSaarthiPublicOutlets(query: SaarthiOutletsQuery): Promi
     );
 
     allEligible = evaluated.filter((item): item is SaarthiPublicOutletPayload => item !== null);
-    await setCachedSaarthiJson(SAARTHI_PUBLIC_OUTLETS_CACHE_KEY, allEligible);
+    const ttl = computeBoundedCacheTtl(earliestExpiryMs, now.getTime());
+    if (ttl !== null) {
+      await setCachedSaarthiJson<CachedSaarthiPublicList>(
+        SAARTHI_PUBLIC_OUTLETS_CACHE_KEY,
+        {
+          items: allEligible,
+          earliestExpiryAt: earliestExpiryMs !== null ? new Date(earliestExpiryMs).toISOString() : null,
+        },
+        ttl,
+      );
+    }
   }
 
   let filtered = allEligible.filter((item) => item.saarthi_visibility_eligibility === true);
@@ -305,10 +351,22 @@ export async function getSaarthiPublicOutlets(query: SaarthiOutletsQuery): Promi
 export async function getSaarthiPublicOutletById(
   outletId: string,
 ): Promise<SaarthiPublicOutletPayload> {
+  const now = new Date();
   const cacheKey = saarthiPublicOutletCacheKey(outletId);
-  const cached = await getCachedSaarthiJson<SaarthiPublicOutletPayload>(cacheKey);
-  if (cached && cached.saarthi_visibility_eligibility) {
-    return refreshCachedFreshness(cached);
+  const rawCached = await getCachedSaarthiJson<
+    CachedSaarthiPublicSingle | SaarthiPublicOutletPayload
+  >(cacheKey);
+
+  if (rawCached) {
+    if ("item" in rawCached) {
+      if (rawCached.expiresAt && new Date(rawCached.expiresAt).getTime() <= now.getTime()) {
+        await invalidateSaarthiCache(outletId);
+      } else if (rawCached.item.saarthi_visibility_eligibility) {
+        return refreshCachedFreshness(rawCached.item, now);
+      }
+    } else if (rawCached.saarthi_visibility_eligibility) {
+      return refreshCachedFreshness(rawCached, now);
+    }
   }
 
   const found = await findOutletWithOrganizationById(outletId);
@@ -330,8 +388,22 @@ export async function getSaarthiPublicOutletById(
     outlet: found.outlet,
     availabilityRows: rows,
     eligible: true,
+    now,
   });
 
-  await setCachedSaarthiJson(cacheKey, payload);
+  const expiryMs = evaluation.subscriptionExpiresAt
+    ? evaluation.subscriptionExpiresAt.getTime()
+    : null;
+  const ttl = computeBoundedCacheTtl(expiryMs, now.getTime());
+  if (ttl !== null) {
+    await setCachedSaarthiJson<CachedSaarthiPublicSingle>(
+      cacheKey,
+      {
+        item: payload,
+        expiresAt: expiryMs !== null ? new Date(expiryMs).toISOString() : null,
+      },
+      ttl,
+    );
+  }
   return payload;
 }
