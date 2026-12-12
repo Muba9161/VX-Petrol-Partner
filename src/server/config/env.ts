@@ -29,6 +29,7 @@ const serverEnvSchema = z.object({
   SMTP_USER: emptyToUndefined(z.string().min(1)),
   SMTP_PASS: emptyToUndefined(z.string().min(1)),
   EMAIL_FROM: emptyToUndefined(z.string().min(1)),
+  SMTP_FROM: emptyToUndefined(z.string().min(1)),
   CASHFREE_CLIENT_ID: emptyToUndefined(z.string().min(1)),
   CASHFREE_CLIENT_SECRET: emptyToUndefined(z.string().min(1)),
   CASHFREE_ENV: z.enum(["sandbox", "production"]).default("sandbox"),

@@ -16,7 +16,7 @@ Configure all values in `.env` (never commit `.env` to Git; reference `.env.exam
 - `SUPPLIER_GST_STATE_CODE` — 2-digit Indian GST state code for VorldX supplier billing (`"09"` Uttar Pradesh default; splits intra-state into CGST 9% + SGST 9% and inter-state into IGST 18%)
 - `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET`, `CASHFREE_ENV` (`sandbox` | `production`) — Payment gateway & Bharat OCR credentials. When unset or placeholder, document checks fall back to manual review; payments use `MockBillingAdapter` in development and test only. In production, checkout, payment and webhooks return `503 PAYMENT_GATEWAY_UNCONFIGURED` until real credentials are set.
 - `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` — S3-compatible object storage credentials (falls back to signed `.local-storage/` disk storage when unset or placeholder)
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` — SMTP transport for email-only OTP login and password reset
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` (with optional `SMTP_FROM` fallback) — SMTP transport for email-only OTP login and password reset. In `production`, `/api/v1/auth/otp/request` fails identically (`503 OTP_PROVIDER_UNCONFIGURED`) for all emails until real non-placeholder SMTP credentials are configured.
 - `DATA_ENCRYPTION_KEY` — Optional 32+ character key for encrypting entity PAN at rest (falls back cleanly to `JWT_SECRET`-derived AES-256-GCM key when unset)
 - `FEATURE_WAY2API_ENABLED`, `FEATURE_DIGILOCKER_ENABLED` (`"true"` | `"false"`) — Optional verification adapters
 

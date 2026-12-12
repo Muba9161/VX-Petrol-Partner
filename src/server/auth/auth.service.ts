@@ -13,6 +13,7 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  ServiceUnavailableError,
   UnauthorizedError,
   ValidationError,
 } from "@/server/lib/http";
@@ -48,7 +49,10 @@ import type {
   RegisterInput,
 } from "./auth.validation";
 import { SESSION_TTL_SECONDS, signSessionJwt } from "./jwt";
-import { dispatchOtpCode } from "./otp.delivery";
+import {
+  dispatchOtpCode,
+  isOtpDeliveryConfigured,
+} from "./otp.delivery";
 
 type UserRow = typeof users.$inferSelect;
 type OrgRow = typeof organizations.$inferSelect;
@@ -253,6 +257,16 @@ export async function requestOtp(
   meta: { ipAddress: string | null },
 ): Promise<{ message: string; expiresInSeconds: number }> {
   const email = input.email.trim().toLowerCase();
+
+  // Fail closed identically for every email before touching user records so production
+  // without SMTP cannot leak whether an address is registered.
+  if (process.env.NODE_ENV === "production" && !isOtpDeliveryConfigured()) {
+    throw new ServiceUnavailableError(
+      "OTP_PROVIDER_UNCONFIGURED",
+      "Email OTP delivery (SMTP) is not configured yet.",
+    );
+  }
+
   const { code, expiresInSeconds } = await createOtpChallenge({
     purpose: input.purpose,
     email,
@@ -265,6 +279,7 @@ export async function requestOtp(
       email,
       purpose: input.purpose,
       code,
+      expiresInSeconds,
     });
   }
 
