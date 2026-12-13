@@ -97,8 +97,8 @@ Petrol Partner uses [Conventional Commits](https://www.conventionalcommits.org/)
 | `style`    | Formatting only: whitespace, semicolons, quotes |
 
 **Scope** is optional and names the part of the repo you touched: `website` (public site),
-`portal` (owner portal), `attendant` (attendant app), `ui` (shared components, styles and design
-tokens), `deps`, `ci` (GitHub workflows) or `release`. No other scope is accepted. Leave the scope
+`portal` (owner portal), `attendant` (attendant app), `mobile` (the React Native app in `mobile/`),
+`ui` (shared components, styles and design tokens), `deps`, `ci` (GitHub workflows) or `release`. No other scope is accepted. Leave the scope
 out for changes that span several parts, such as shared state or utilities.
 
 **Subject** rules:
@@ -182,6 +182,7 @@ Every pull request runs these on GitHub, and it cannot be merged until all of th
 | -------------------- | --------------------------------------------------------- |
 | Branch & title rules | Branch name, target branch and PR title follow this guide |
 | Typecheck & build    | TypeScript and a full production build                    |
+| Mobile checks        | Typecheck, lint and tests of `mobile/` (runs once it exists) |
 
 A red check links to its log. Fix the problem and push again, and the checks re-run by themselves.
 A rejected title only needs editing; no new commit is required.

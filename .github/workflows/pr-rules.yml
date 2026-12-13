@@ -50,14 +50,14 @@ jobs:
           fi
 
           # --- Title: the commit that lands after squash merge ---------------
-          title_re='^(feat|fix|refactor|perf|docs|test|chore|style)(\((website|portal|attendant|ui|deps|ci|release)\))?!?: (.+)$'
+          title_re='^(feat|fix|refactor|perf|docs|test|chore|style)(\((website|portal|attendant|mobile|ui|deps|ci|release)\))?!?: (.+)$'
           if [[ "$TITLE" =~ $title_re ]]; then
             subject="${BASH_REMATCH[4]}"
             [[ "$subject" =~ ^[A-Z] ]] && fail "Start the title's subject with a lowercase letter: '$subject'."
             [[ "$subject" == *. ]] && fail "Remove the full stop at the end of the title."
             (( ${#subject} > 72 )) && fail "Keep the title's subject to 72 characters (it is ${#subject})."
           else
-            fail "Title '$TITLE' is not a Conventional Commit. Use <type>(<scope>): <subject>, e.g. feat(portal): add outlet document upload. Types: feat, fix, refactor, perf, docs, test, chore, style. Scopes (optional): website, portal, attendant, ui, deps, ci, release."
+            fail "Title '$TITLE' is not a Conventional Commit. Use <type>(<scope>): <subject>, e.g. feat(portal): add outlet document upload. Types: feat, fix, refactor, perf, docs, test, chore, style. Scopes (optional): website, portal, attendant, mobile, ui, deps, ci, release."
           fi
 
           if (( failed )); then

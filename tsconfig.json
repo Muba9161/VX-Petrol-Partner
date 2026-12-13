@@ -41,6 +41,8 @@
   "exclude": [
     "node_modules",
     ".claude",
-    "local-docs"
+    "local-docs",
+    "mobile",
+    "mobile-prototype"
   ]
 }

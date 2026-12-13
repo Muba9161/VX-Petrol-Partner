@@ -13,6 +13,8 @@ export default defineConfig([
     "coverage/**",
     ".claude/**",
     "local-docs/**",
+    "mobile/**",
+    "mobile-prototype/**",
     "next-env.d.ts",
   ]),
   {
