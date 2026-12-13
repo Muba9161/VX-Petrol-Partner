@@ -6,17 +6,18 @@ import { OutletSwitcher } from "@/features/outlets/OutletSwitcher";
 interface ScreenHeaderProps {
   title: string;
   lead: string;
+  leadWithOutlet?: boolean;
 }
 
 /** Title, one line of help (led by the outlet name) and the outlet pills. */
-export function ScreenHeader({ title, lead }: ScreenHeaderProps) {
+export function ScreenHeader({ title, lead, leadWithOutlet = true }: ScreenHeaderProps) {
   const { outlet } = useActiveOutlet();
   return (
     <View style={styles.header}>
       <AppText variant="title" accessibilityRole="header">
         {title}
       </AppText>
-      <AppText variant="lead">{outlet ? `${outlet.label} · ${lead}` : lead}</AppText>
+      <AppText variant="lead">{leadWithOutlet && outlet ? `${outlet.label} · ${lead}` : lead}</AppText>
       <OutletSwitcher />
     </View>
   );

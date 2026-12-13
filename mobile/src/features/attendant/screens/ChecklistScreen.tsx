@@ -6,7 +6,6 @@ import {
   ErrorState,
   Glass,
   ProgressBar,
-  Screen,
   Skeleton,
   useToast,
 } from "@/components/ui";
@@ -14,18 +13,20 @@ import type { Outlet } from "@/features/outlets/api";
 import { fonts } from "@/theme/tokens";
 import { errorMessage } from "@/lib/api/errors";
 import { ChecklistItemRow } from "../components/ChecklistItemRow";
+import { AttendantLayout } from "../components/AttendantLayout";
 import { OutletGate } from "../components/OutletGate";
-import { ScreenHeader } from "../components/ScreenHeader";
 import { useChecklist, useSubmitChecklist, useToggleChecklistItem } from "../hooks/useChecklist";
 
 export function ChecklistScreen() {
   return (
-    <Screen withTabBar>
-      <ScreenHeader title="Shift checklist" lead="check each item as you finish it." />
+    <AttendantLayout
+      title="Shift checklist"
+      lead="check each item as you finish it."
+    >
       <OutletGate permission="checklists:read">
         {(outlet) => <ChecklistBody outlet={outlet} />}
       </OutletGate>
-    </Screen>
+    </AttendantLayout>
   );
 }
 
@@ -108,6 +109,7 @@ function ChecklistBody({ outlet }: { outlet: Outlet }) {
 
       <Button
         label={buttonLabel}
+        icon="check"
         onPress={submitChecklist}
         loading={submit.isPending}
         disabled={!complete || locked}

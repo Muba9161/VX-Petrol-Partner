@@ -45,7 +45,7 @@ export function TabBar<T extends string>({ items, active, onChange }: TabBarProp
                   },
                 ]}
               >
-                <Icon name={item.icon} size={22} color={selected ? colors.accentText : color} />
+                <Icon name={item.icon} size={22} color={color} />
                 <AppText variant="meta" style={[styles.label, { color }]}>
                   {item.label}
                 </AppText>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
-import { AppText, Banner, Button, Input, Switch } from "@/components/ui";
+import { AppText, Banner, Button, Checkbox, Input } from "@/components/ui";
 import { getApiBaseUrl } from "@/lib/api/config";
 import { useTheme } from "@/theme/ThemeProvider";
 import { describeFailure } from "../form-errors";
@@ -57,6 +57,7 @@ export function RegisterForm() {
     <View style={styles.form}>
       <Input
         label="Full name"
+        placeholder="As on your PAN card"
         value={name}
         onChangeText={setName}
         error={errors.name}
@@ -66,6 +67,7 @@ export function RegisterForm() {
       />
       <Input
         label="Email"
+        placeholder="you@example.com"
         value={email}
         onChangeText={setEmail}
         error={errors.email}
@@ -77,6 +79,7 @@ export function RegisterForm() {
       />
       <Input
         label="Mobile number"
+        placeholder="10-digit mobile number"
         prefix="+91"
         value={mobile}
         onChangeText={setMobile}
@@ -88,6 +91,7 @@ export function RegisterForm() {
       />
       <Input
         label="Password"
+        placeholder="At least 8 characters"
         value={password}
         onChangeText={setPassword}
         error={errors.password}
@@ -104,9 +108,8 @@ export function RegisterForm() {
         returnKeyType="done"
       />
 
-      <View style={styles.terms}>
-        <Switch value={termsAccepted} onValueChange={setTermsAccepted} label="Accept the terms" />
-        <AppText variant="lead" style={styles.termsText}>
+      <Checkbox checked={termsAccepted} onChange={setTermsAccepted} label="I agree to the Terms and Privacy policy">
+        <AppText variant="lead">
           I agree to the{" "}
           <AppText variant="lead" color="link" accessibilityRole="link" onPress={() => openPage("/terms")}>
             Terms
@@ -117,7 +120,7 @@ export function RegisterForm() {
           </AppText>
           .
         </AppText>
-      </View>
+      </Checkbox>
       {errors.termsAccepted ? (
         <AppText variant="meta" accessibilityRole="alert" style={{ color: colors.error.text }}>
           {errors.termsAccepted}
@@ -132,6 +135,4 @@ export function RegisterForm() {
 
 const styles = StyleSheet.create({
   form: { gap: 14 },
-  terms: { flexDirection: "row", alignItems: "center", gap: 10 },
-  termsText: { flex: 1 },
 });

@@ -6,7 +6,6 @@ import {
   Chip,
   ErrorState,
   Glass,
-  Screen,
   Skeleton,
   useToast,
 } from "@/components/ui";
@@ -16,18 +15,21 @@ import { errorMessage } from "@/lib/api/errors";
 import { fonts } from "@/theme/tokens";
 import { LeaveRequests, RecentShifts } from "../components/AttendanceHistory";
 import { LeaveSheet, type LeaveRequest } from "../components/LeaveSheet";
+import { AttendantLayout } from "../components/AttendantLayout";
 import { OutletGate } from "../components/OutletGate";
-import { ScreenHeader } from "../components/ScreenHeader";
 import { useAttendance, useClockIn, useClockOut, useLeaves, useRequestLeave } from "../hooks/useAttendance";
 
 export function AttendanceScreen() {
   return (
-    <Screen withTabBar>
-      <ScreenHeader title="Attendance" lead="clock in when your shift starts and out when it ends." />
+    <AttendantLayout
+      title="Attendance"
+      lead="Clock in when your shift starts and out when it ends."
+      leadWithOutlet={false}
+    >
       <OutletGate permission="attendance:self">
         {(outlet) => <AttendanceBody outlet={outlet} />}
       </OutletGate>
-    </Screen>
+    </AttendantLayout>
   );
 }
 
@@ -93,7 +95,7 @@ function AttendanceBody({ outlet }: { outlet: Outlet }) {
         </View>
       </Glass>
 
-      <Button label={onShift ? "Clock out" : "Clock in"} onPress={toggleClock} loading={busy} />
+      <Button label={onShift ? "Clock out" : "Clock in"} icon="clock" onPress={toggleClock} loading={busy} />
       {canRequestLeave ? (
         <Button label="Request leave" variant="ghost" onPress={() => setLeaveOpen(true)} />
       ) : null}

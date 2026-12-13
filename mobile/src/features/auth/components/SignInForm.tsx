@@ -39,6 +39,7 @@ export function SignInForm() {
     <View style={styles.form}>
       <Input
         label="Email or mobile number"
+        placeholder="you@example.com or 10-digit mobile"
         value={identity}
         onChangeText={setIdentity}
         error={errors.identity}
@@ -50,6 +51,7 @@ export function SignInForm() {
       />
       <Input
         label="Password"
+        placeholder="Your password"
         value={password}
         onChangeText={setPassword}
         error={errors.password}

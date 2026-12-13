@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts, radii } from "@/theme/tokens";
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
-import { IconButton } from "./IconButton";
 
 interface InputProps
   extends Pick<
@@ -77,11 +76,14 @@ export function Input({
             style={[styles.input, multiline && styles.inputMultiline, { color: colors.text }]}
           />
           {secret ? (
-            <IconButton
-              icon={revealed ? "eyeOff" : "eye"}
-              label={revealed ? "Hide password" : "Show password"}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={revealed ? "Hide password" : "Show password"}
               onPress={() => setRevealed((value) => !value)}
-            />
+              style={styles.reveal}
+            >
+              <Icon name={revealed ? "eyeOff" : "eye"} size={18} color={colors.text} />
+            </Pressable>
           ) : null}
         </View>
       </View>
@@ -122,5 +124,6 @@ const styles = StyleSheet.create({
   boxMultiline: { height: 96, alignItems: "flex-start" },
   input: { flex: 1, height: 50, fontFamily: fonts.bodyMedium, fontSize: 15 },
   inputMultiline: { height: "100%", paddingTop: 13, paddingRight: 14 },
+  reveal: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: 2 },
   error: { flexDirection: "row", alignItems: "center", gap: 6 },
 });

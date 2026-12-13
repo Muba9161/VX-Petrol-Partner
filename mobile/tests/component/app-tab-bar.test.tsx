@@ -22,22 +22,28 @@ function barProps(active: string, navigateToTab = jest.fn()): BottomTabBarProps 
 }
 
 async function tabsFor(role: MembershipRole) {
-  await renderSignedIn(<AppTabBar {...barProps("account")} />, { role });
-  await screen.findByRole("tab", { name: "Account" });
-  return screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel as string);
+  await renderSignedIn(<AppTabBar {...barProps("availability")} />, { role });
+  await waitFor(() => expect(screen.queryByText("Loading", { exact: false })).toBeNull());
+  return screen.queryAllByRole("tab").map((tab) => tab.props.accessibilityLabel as string);
 }
 
 describe("bottom tab bar", () => {
-  it("gives floor staff all four tabs", async () => {
-    expect(await tabsFor("Fuel attendant")).toEqual(["Availability", "Checklist", "Attendance", "Account"]);
+  it("gives floor staff the web app's three attendant tabs", async () => {
+    await renderSignedIn(<AppTabBar {...barProps("availability")} />, { role: "Fuel attendant" });
+    await screen.findByRole("tab", { name: "Availability" });
+    expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual([
+      "Availability",
+      "Checklist",
+      "Attendance",
+    ]);
   });
 
-  it("gives HR attendance and account only", async () => {
-    expect(await tabsFor("HR")).toEqual(["Attendance", "Account"]);
+  it("is hidden for HR, who has only attendance to show", async () => {
+    expect(await tabsFor("HR")).toEqual([]);
   });
 
-  it("gives the accountant the account tab only", async () => {
-    expect(await tabsFor("Accountant")).toEqual(["Account"]);
+  it("is hidden for the accountant", async () => {
+    expect(await tabsFor("Accountant")).toEqual([]);
   });
 
   it("marks the current tab and switches to the pressed one", async () => {
@@ -56,9 +62,9 @@ describe("bottom tab bar", () => {
   });
 
   it("highlights the role's first tab when the plain home route is showing", async () => {
-    await renderSignedIn(<AppTabBar {...barProps("index")} />, { role: "HR" });
+    await renderSignedIn(<AppTabBar {...barProps("index")} />, { role: "Fuel attendant" });
 
-    const current = await screen.findByRole("tab", { name: "Attendance" });
+    const current = await screen.findByRole("tab", { name: "Availability" });
     expect(current.props.accessibilityState).toMatchObject({ selected: true });
   });
 

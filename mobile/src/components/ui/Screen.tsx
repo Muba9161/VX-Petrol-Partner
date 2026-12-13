@@ -32,8 +32,21 @@ export function Screen({ children, withTabBar = false }: ScreenProps) {
       >
         {children}
       </ScrollView>
+      {withTabBar ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.fade,
+            { backgroundImage: `linear-gradient(180deg, ${colors.fadeStart} 0%, ${colors.fadeEnd} 78%)` },
+          ]}
+        />
+      ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ root: { flex: 1 } });
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  // Fades content out as it scrolls under the floating tab bar, as in the web app.
+  fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 140 },
+});

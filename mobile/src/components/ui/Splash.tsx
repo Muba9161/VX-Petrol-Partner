@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from "react-nat
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/tokens";
 import { AppText } from "./AppText";
+import { Glow } from "./Glow";
 import { SplashMark } from "./SplashMark";
 
 const TAGLINE = "For fuel station teams across India";
@@ -145,14 +146,8 @@ export function Splash({ ready, onDone }: SplashProps) {
     >
       {mode === "playing" ? (
         <>
-          <View
-            pointerEvents="none"
-            style={[styles.orb, styles.orbPrimary, { backgroundColor: colors.orb1, filter: [{ blur: 80 }] }]}
-          />
-          <View
-            pointerEvents="none"
-            style={[styles.orb, styles.orbSecondary, { backgroundColor: colors.orb2, filter: [{ blur: 80 }] }]}
-          />
+          <Glow size={340} color={colors.orb1} opacity={0.26} />
+          <Glow size={260} color={colors.orb2} opacity={0.2} style={styles.secondGlow} />
           <View style={styles.center}>
             <SplashMark />
             <View style={styles.words}>
@@ -211,7 +206,5 @@ const styles = StyleSheet.create({
   tagline: { fontSize: 13.5 },
   bar: { position: "absolute", bottom: 92, width: 120, height: 3, borderRadius: 3, overflow: "hidden" },
   barFill: { height: "100%", borderRadius: 3 },
-  orb: { position: "absolute", borderRadius: 999 },
-  orbPrimary: { width: 340, height: 340, opacity: 0.26 },
-  orbSecondary: { width: 260, height: 260, opacity: 0.2, marginLeft: -40 },
+  secondGlow: { marginLeft: -40 },
 });

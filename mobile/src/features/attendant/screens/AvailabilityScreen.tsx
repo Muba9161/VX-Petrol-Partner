@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Button, ErrorState, Screen, Skeleton, useToast } from "@/components/ui";
+import { Button, ErrorState, Skeleton, useToast } from "@/components/ui";
 import type { Outlet } from "@/features/outlets/api";
 import { FUEL_NAMES, type FuelCode } from "@/features/outlets/fuels";
 import { errorMessage } from "@/lib/api/errors";
 import type { PickableState } from "../components/AvailabilityPicker";
 import { FuelCard } from "../components/FuelCard";
+import { AttendantLayout } from "../components/AttendantLayout";
 import { OutletGate } from "../components/OutletGate";
-import { ScreenHeader } from "../components/ScreenHeader";
 import {
   useAvailability,
   useConfirmAllAvailability,
@@ -22,15 +22,14 @@ const STATE_WORDS: Record<PickableState, string> = {
 
 export function AvailabilityScreen() {
   return (
-    <Screen withTabBar>
-      <ScreenHeader
-        title="Fuel availability"
-        lead="tap what you see at the pump. Shared with Saarthi when this outlet is live."
-      />
+    <AttendantLayout
+      title="Fuel availability"
+      lead="tap what you see at the pump. Shared with Saarthi when this outlet is live."
+    >
       <OutletGate permission="availability:update">
         {(outlet) => <AvailabilityBody outlet={outlet} />}
       </OutletGate>
-    </Screen>
+    </AttendantLayout>
   );
 }
 
@@ -89,6 +88,7 @@ function AvailabilityBody({ outlet }: { outlet: Outlet }) {
       ))}
       <Button
         label="Nothing changed — confirm all"
+        icon="check"
         onPress={confirm}
         loading={confirmAll.isPending}
         disabled={!hasKnownFuel || busyFuel !== null}

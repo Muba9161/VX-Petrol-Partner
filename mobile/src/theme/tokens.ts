@@ -63,6 +63,9 @@ export interface ThemeColors {
   limited: AvailabilityTone;
   unavailable: AvailabilityTone;
   avatars: readonly [AvatarTone, AvatarTone, AvatarTone];
+  /** Bottom fade behind the floating tab bar: transparent to page colour. */
+  fadeStart: string;
+  fadeEnd: string;
   scrim: string;
   dialog: string;
   dialogBorder: string;
@@ -121,6 +124,8 @@ export const darkColors: ThemeColors = {
     { bg: "#123A35", text: "#9FF0E3" },
     { bg: "#1E2633", text: "#CBD5E1" },
   ],
+  fadeStart: "rgba(13,17,23,0)",
+  fadeEnd: "rgba(13,17,23,0.96)",
   scrim: "rgba(3,5,9,0.62)",
   dialog: "rgba(16,20,27,0.9)",
   dialogBorder: "rgba(255,255,255,0.1)",
@@ -176,6 +181,8 @@ export const lightColors: ThemeColors = {
     { bg: "#D5F5EF", text: "#0F5F57" },
     { bg: "#E5E9F0", text: "#334155" },
   ],
+  fadeStart: "rgba(250,250,247,0)",
+  fadeEnd: "rgba(250,250,247,0.97)",
   scrim: "rgba(236,235,230,0.62)",
   dialog: "rgba(255,255,255,0.95)",
   dialogBorder: "rgba(15,23,42,0.08)",

@@ -118,7 +118,7 @@ describe("create account form", () => {
     await fireEvent.changeText(screen.getByLabelText("Email"), "Arjun@PetrolPartner.in");
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "98110 11223");
     await fireEvent.changeText(screen.getByLabelText("Password"), "Password@123");
-    await fireEvent.press(screen.getByRole("switch", { name: "Accept the terms" }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "I agree to the Terms and Privacy policy" }));
     await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
 
     await waitFor(() =>
@@ -146,7 +146,7 @@ describe("create account form", () => {
     await fireEvent.changeText(screen.getByLabelText("Email"), "arjun@petrolpartner.in");
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "9811011223");
     await fireEvent.changeText(screen.getByLabelText("Password"), "Password@123");
-    await fireEvent.press(screen.getByRole("switch", { name: "Accept the terms" }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "I agree to the Terms and Privacy policy" }));
     await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByText("This email is already registered. Sign in instead.")).toBeTruthy();

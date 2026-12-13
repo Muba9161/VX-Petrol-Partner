@@ -7,18 +7,17 @@ import { can, type MobilePermission } from "@/features/auth/permissions";
 interface TabDefinition {
   label: string;
   icon: IconName;
-  /** The role permission needed to see this tab; none means everyone signed in. */
-  permission?: MobilePermission;
+  /** The role permission needed to see this tab. */
+  permission: MobilePermission;
 }
 
 const TABS: Record<string, TabDefinition> = {
   availability: { label: "Availability", icon: "pump", permission: "availability:update" },
   checklist: { label: "Checklist", icon: "checklist", permission: "checklists:read" },
   attendance: { label: "Attendance", icon: "clock", permission: "attendance:self" },
-  account: { label: "Account", icon: "user" },
 };
 
-/** The floating bottom bar for the signed-in app, showing only the tabs the person's role can use. */
+/** The web app's attendant bar: Availability, Checklist and Attendance, limited to what the role can use. */
 export function AppTabBar({ state, navigateToTab }: BottomTabBarProps) {
   const { session, offerPending } = useAuth();
   const current = state.routes[state.index]?.name ?? "";
@@ -28,9 +27,12 @@ export function AppTabBar({ state, navigateToTab }: BottomTabBarProps) {
 
   const items = state.routes.flatMap((route) => {
     const tab = TABS[route.name];
-    if (!tab || (tab.permission && !can(session, tab.permission))) return [];
+    if (!tab || !can(session, tab.permission)) return [];
     return [{ key: route.name, label: tab.label, icon: tab.icon, routeKey: route.key }];
   });
+
+  // A bar with a single tab has nothing to switch between.
+  if (items.length < 2) return null;
 
   return (
     <TabBar

@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { MIN_TOUCH, radii } from "@/theme/tokens";
 import { AppText } from "./AppText";
+import { Icon, type IconName } from "./Icon";
 
 type ButtonVariant = "primary" | "ghost";
 type ButtonSize = "md" | "sm";
@@ -11,6 +12,8 @@ interface ButtonProps {
   onPress: () => void;
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** Optional icon before the label, as on the web app's main actions. */
+  icon?: IconName;
   loading?: boolean;
   disabled?: boolean;
   accessibilityHint?: string;
@@ -21,6 +24,7 @@ export function Button({
   onPress,
   variant = "primary",
   size = "md",
+  icon,
   loading = false,
   disabled = false,
   accessibilityHint,
@@ -51,6 +55,8 @@ export function Button({
       <View style={styles.content}>
         {loading ? (
           <ActivityIndicator color={primary ? colors.onAccent : colors.strong} size="small" />
+        ) : icon ? (
+          <Icon name={icon} size={18} color={primary ? colors.onAccent : colors.strong} />
         ) : null}
         <AppText
           variant="button"
