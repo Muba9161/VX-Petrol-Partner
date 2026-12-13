@@ -5,7 +5,7 @@ import { describeFailure } from "../form-errors";
 import { fieldErrorsFrom, signInSchema } from "../schemas";
 import { useAuth } from "../AuthProvider";
 
-export function SignInForm() {
+export function SignInForm({ onForgotPassword }: { onForgotPassword: () => void }) {
   const { signIn } = useAuth();
   const [identity, setIdentity] = useState("");
   const [password, setPassword] = useState("");
@@ -52,6 +52,7 @@ export function SignInForm() {
       <Input
         label="Password"
         placeholder="Your password"
+        labelAction={{ label: "Forgot password?", onPress: onForgotPassword }}
         value={password}
         onChangeText={setPassword}
         error={errors.password}

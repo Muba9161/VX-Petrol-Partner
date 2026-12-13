@@ -44,6 +44,12 @@ export const deviceRegistrationSchema = z.object({
   deviceToken: z.string().min(32),
 });
 
+/** `POST /api/v1/auth/otp/request`: the same answer whether or not the email has an account. */
+export const codeRequestSchema = z.object({ message: z.string(), expiresInSeconds: z.number() });
+
+/** `POST /api/v1/auth/otp/verify` with purpose `password_reset`. */
+export const passwordResetSchema = z.object({ reset: z.literal(true), message: z.string() });
+
 export type Session = z.infer<typeof sessionSchema>;
 export type SignInResponse = z.infer<typeof signInResponseSchema>;
 export type DeviceRegistration = z.infer<typeof deviceRegistrationSchema>;

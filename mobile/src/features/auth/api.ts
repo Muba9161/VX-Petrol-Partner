@@ -1,6 +1,8 @@
 import { api } from "@/lib/api/instance";
 import {
+  codeRequestSchema,
   deviceRegistrationSchema,
+  passwordResetSchema,
   sessionSchema,
   signInResponseSchema,
   type DeviceRegistration,
@@ -17,10 +19,15 @@ export interface RegisterInput {
   termsAccepted: boolean;
 }
 
+export type CodePurpose = "login" | "password_reset";
+
 export interface AuthApi {
   login(input: { identity: string; password: string }): Promise<SignInResponse>;
   register(input: RegisterInput): Promise<SignInResponse>;
   me(): Promise<Session>;
+  requestCode(input: { email: string; purpose: CodePurpose }): Promise<{ message: string }>;
+  signInWithCode(input: { email: string; code: string }): Promise<SignInResponse>;
+  resetPassword(input: { email: string; code: string; newPassword: string }): Promise<{ message: string }>;
   logout(): Promise<void>;
   registerDevice(input: { name: string; platform: "ios" | "android" }): Promise<DeviceRegistration>;
   deviceLogin(deviceToken: string): Promise<SignInResponse>;
@@ -33,6 +40,18 @@ export const authApi: AuthApi = {
   register: (input) =>
     api.request("/api/v1/auth/register", { body: input, schema: signInResponseSchema }),
   me: () => api.request("/api/v1/auth/me", { schema: sessionSchema }),
+  requestCode: (input) =>
+    api.request("/api/v1/auth/otp/request", { body: input, schema: codeRequestSchema }),
+  signInWithCode: ({ email, code }) =>
+    api.request("/api/v1/auth/otp/verify", {
+      body: { email, code, purpose: "login" },
+      schema: signInResponseSchema,
+    }),
+  resetPassword: ({ email, code, newPassword }) =>
+    api.request("/api/v1/auth/otp/verify", {
+      body: { email, code, newPassword, purpose: "password_reset" },
+      schema: passwordResetSchema,
+    }),
   logout: async () => {
     await api.request("/api/v1/auth/logout", { method: "POST" });
   },

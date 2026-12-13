@@ -224,3 +224,28 @@ describe("unlock with fingerprint", () => {
     expect(storage.clearFingerprint).not.toHaveBeenCalled();
   });
 });
+
+describe("email codes", () => {
+  it("returns the server's neutral message when a code is requested", async () => {
+    const { service, api } = makeService();
+    const message = await service.requestCode("vikram@example.in", "login");
+    expect(api.requestCode).toHaveBeenCalledWith({ email: "vikram@example.in", purpose: "login" });
+    expect(message).toMatch(/If an active account matches/);
+  });
+
+  it("starts a session when the sign-in code is right", async () => {
+    const { service, setToken, storage } = makeService();
+    const session = await service.signInWithCode({ email: "vikram@example.in", code: "482913" });
+    expect(setToken).toHaveBeenCalledWith("session-token-3");
+    expect(storage.setSessionToken).toHaveBeenCalledWith("session-token-3");
+    expect(session).not.toHaveProperty("sessionToken");
+  });
+
+  it("does not sign anyone in when a password is reset", async () => {
+    const { service, setToken, storage } = makeService();
+    const message = await service.resetPassword({ email: "vikram@example.in", code: "482913", newPassword: "NewPass@2026" });
+    expect(message).toBe("Password updated. Sign in with your new password.");
+    expect(setToken).not.toHaveBeenCalled();
+    expect(storage.setSessionToken).not.toHaveBeenCalled();
+  });
+});

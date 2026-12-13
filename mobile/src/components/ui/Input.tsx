@@ -27,6 +27,8 @@ interface InputProps
   secret?: boolean;
   /** A taller box for a few lines of text. */
   multiline?: boolean;
+  /** A small text button beside the label, such as "Forgot password?". */
+  labelAction?: { label: string; onPress: () => void };
 }
 
 export function Input({
@@ -35,6 +37,7 @@ export function Input({
   prefix,
   secret = false,
   multiline = false,
+  labelAction,
   ...inputProps
 }: InputProps) {
   const { colors } = useTheme();
@@ -46,9 +49,18 @@ export function Input({
 
   return (
     <View style={styles.field}>
-      <AppText variant="meta" color="muted" style={styles.label}>
-        {label}
-      </AppText>
+      <View style={styles.labelRow}>
+        <AppText variant="meta" color="muted" style={styles.label}>
+          {label}
+        </AppText>
+        {labelAction ? (
+          <Pressable accessibilityRole="button" onPress={labelAction.onPress} style={styles.labelAction}>
+            <AppText variant="meta" color="link" style={styles.label}>
+              {labelAction.label}
+            </AppText>
+          </Pressable>
+        ) : null}
+      </View>
       <View style={styles.line}>
         {prefix ? (
           <View style={[styles.prefix, { backgroundColor: colors.field, borderColor: colors.fieldBorder }]}>
@@ -101,7 +113,9 @@ export function Input({
 
 const styles = StyleSheet.create({
   field: { gap: 7 },
+  labelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 13 },
+  labelAction: { minHeight: 32, justifyContent: "center" },
   line: { flexDirection: "row", gap: 8 },
   prefix: {
     height: 50,

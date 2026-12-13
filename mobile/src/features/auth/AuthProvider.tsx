@@ -10,7 +10,7 @@ import {
 } from "react";
 import { Platform } from "react-native";
 import { setSessionToken, setUnauthorizedHandler } from "@/lib/api/instance";
-import { authApi, type RegisterInput } from "./api";
+import { authApi, type CodePurpose, type RegisterInput } from "./api";
 import { createAuthService, type AuthService, type UnlockResult } from "./auth-service";
 import { deviceBiometric, type BiometricStatus } from "./biometric";
 import { secureAuthStorage } from "./storage";
@@ -32,6 +32,11 @@ interface AuthState {
 export interface AuthContextValue extends AuthState {
   signIn(input: { identity: string; password: string }): Promise<void>;
   register(input: RegisterInput): Promise<void>;
+  /** Emails a 6-digit code and returns the server's message to show. */
+  requestCode(email: string, purpose: CodePurpose): Promise<string>;
+  signInWithCode(input: { email: string; code: string }): Promise<void>;
+  /** Sets a new password and returns the server's message to show. */
+  resetPassword(input: { email: string; code: string; newPassword: string }): Promise<string>;
   signOut(): Promise<void>;
   unlock(): Promise<UnlockResult["result"]>;
   skipFingerprint(): void;
@@ -132,6 +137,18 @@ export function AuthProvider({
 
       async register(input) {
         await beginSession(await service.register(input));
+      },
+
+      requestCode(email, purpose) {
+        return service.requestCode(email, purpose);
+      },
+
+      async signInWithCode(input) {
+        await beginSession(await service.signInWithCode(input));
+      },
+
+      resetPassword(input) {
+        return service.resetPassword(input);
       },
 
       async signOut() {

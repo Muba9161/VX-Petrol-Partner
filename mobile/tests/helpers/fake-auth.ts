@@ -36,6 +36,9 @@ export const OWNER_RESPONSE: SignInResponse = {
   ],
 };
 
+export const CODE_SENT_MESSAGE =
+  "If an active account matches that email address, a 6-digit verification code has been sent.";
+
 export const rejected = () => new ApiClientError(401, "UNAUTHORIZED", "Please sign in to continue.");
 export const offline = () => new ApiClientError(0, "NETWORK_ERROR", "Can't reach the server.");
 
@@ -52,6 +55,9 @@ export function makeFakes(options: { biometric?: BiometricStatus } = {}): Fakes 
     login: jest.fn().mockResolvedValue(OWNER_RESPONSE),
     register: jest.fn().mockResolvedValue(OWNER_RESPONSE),
     me: jest.fn().mockResolvedValue(OWNER_RESPONSE),
+    requestCode: jest.fn().mockResolvedValue({ message: CODE_SENT_MESSAGE }),
+    signInWithCode: jest.fn().mockResolvedValue({ ...OWNER_RESPONSE, sessionToken: "session-token-3" }),
+    resetPassword: jest.fn().mockResolvedValue({ message: "Password updated. Sign in with your new password." }),
     logout: jest.fn().mockResolvedValue(undefined),
     registerDevice: jest.fn().mockResolvedValue({
       device: { id: "device-1", name: "Pixel 8", platform: "android" },

@@ -1,5 +1,5 @@
 import { ApiClientError } from "@/lib/api/errors";
-import type { AuthApi, RegisterInput } from "./api";
+import type { AuthApi, CodePurpose, RegisterInput } from "./api";
 import type { Biometric, BiometricStatus } from "./biometric";
 import type { AuthStorage } from "./storage";
 import type { Session, SignInResponse } from "./types";
@@ -82,6 +82,20 @@ export function createAuthService(deps: AuthServiceDeps) {
 
     async register(input: RegisterInput): Promise<Session> {
       return startSession(await api.register(input));
+    },
+
+    /** Emails a 6-digit code. The answer never reveals whether the email has an account. */
+    async requestCode(email: string, purpose: CodePurpose): Promise<string> {
+      return (await api.requestCode({ email, purpose })).message;
+    },
+
+    async signInWithCode(input: { email: string; code: string }): Promise<Session> {
+      return startSession(await api.signInWithCode(input));
+    },
+
+    /** Sets a new password with an emailed code. It signs nobody in; the person signs in afterwards. */
+    async resetPassword(input: { email: string; code: string; newPassword: string }): Promise<string> {
+      return (await api.resetPassword(input)).message;
     },
 
     async signOut(): Promise<void> {
