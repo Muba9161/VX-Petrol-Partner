@@ -6,7 +6,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { describeFailure } from "@/features/auth/form-errors";
 import { roleLabels } from "@/features/auth/roles";
 
-/** Signed-in landing screen until the role-based screens arrive. */
+/** Who is signed in, their roles, fingerprint sign-in and sign out. */
 export function AccountScreen() {
   const { session, biometric, fingerprintEnabled, enableFingerprint, disableFingerprint, signOut } =
     useAuth();
@@ -30,7 +30,7 @@ export function AccountScreen() {
   }
 
   return (
-    <Screen>
+    <Screen withTabBar>
       <AppText variant="kicker">{greeting(new Date().getHours())}</AppText>
       <View style={styles.who}>
         <Avatar name={session.user.name} size={48} />

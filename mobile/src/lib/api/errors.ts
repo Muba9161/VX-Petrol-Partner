@@ -11,3 +11,8 @@ export class ApiClientError extends Error {
     this.fieldErrors = fieldErrors;
   }
 }
+
+/** The server's own message when there is one, otherwise a plain fallback. */
+export function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiClientError ? error.message : fallback;
+}

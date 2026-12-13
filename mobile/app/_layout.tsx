@@ -5,11 +5,12 @@ import {
   useFonts,
 } from "@expo-google-fonts/inter";
 import { SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold } from "@expo-google-fonts/space-grotesk";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { ToastProvider } from "@/components/ui";
 import { AuthProvider, useAuth } from "@/features/auth/AuthProvider";
 import { createQueryClient } from "@/query-client";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
@@ -18,6 +19,12 @@ import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 function RootNavigator() {
   const { colors } = useTheme();
   const { status } = useAuth();
+  const queryClient = useQueryClient();
+
+  // Nothing from one person's session may be shown to the next.
+  useEffect(() => {
+    if (status === "signedOut" || status === "locked") queryClient.clear();
+  }, [status, queryClient]);
 
   return (
     <>
@@ -59,9 +66,11 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <AuthProvider>
-            <RootNavigator />
-          </AuthProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <RootNavigator />
+            </AuthProvider>
+          </ToastProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

@@ -1,0 +1,42 @@
+import type { BottomTabBarProps } from "expo-router/js-tabs";
+import { TabBar, type IconName } from "@/components/ui";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { can, type MobilePermission } from "@/features/auth/permissions";
+
+interface TabDefinition {
+  label: string;
+  icon: IconName;
+  /** The role permission needed to see this tab; none means everyone signed in. */
+  permission?: MobilePermission;
+}
+
+const TABS: Record<string, TabDefinition> = {
+  availability: { label: "Availability", icon: "pump", permission: "availability:update" },
+  checklist: { label: "Checklist", icon: "checklist", permission: "checklists:read" },
+  attendance: { label: "Attendance", icon: "clock", permission: "attendance:self" },
+  account: { label: "Account", icon: "user" },
+};
+
+/** The floating bottom bar for the signed-in app, showing only the tabs the person's role can use. */
+export function AppTabBar({ state, navigateToTab }: BottomTabBarProps) {
+  const { session } = useAuth();
+  const active = state.routes[state.index]?.name ?? "";
+  if (!(active in TABS)) return null;
+
+  const items = state.routes.flatMap((route) => {
+    const tab = TABS[route.name];
+    if (!tab || (tab.permission && !can(session, tab.permission))) return [];
+    return [{ key: route.name, label: tab.label, icon: tab.icon, routeKey: route.key }];
+  });
+
+  return (
+    <TabBar
+      items={items}
+      active={active}
+      onChange={(name) => {
+        const target = items.find((item) => item.key === name);
+        if (target) navigateToTab(target.routeKey);
+      }}
+    />
+  );
+}

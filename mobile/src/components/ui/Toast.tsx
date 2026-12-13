@@ -10,17 +10,21 @@ import { Icon } from "./Icon";
 
 const AUTO_HIDE_MS = 2400;
 
+export type ToastTone = "success" | "error";
+
 interface ToastProps {
   visible: boolean;
   title: string;
   message?: string;
+  tone?: ToastTone;
   onHide: () => void;
 }
 
 /** Confirmation at the top of the screen. Hides itself after 2.4 seconds. */
-export function Toast({ visible, title, message, onHide }: ToastProps) {
+export function Toast({ visible, title, message, tone = "success", onHide }: ToastProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const palette = tone === "error" ? colors.error : colors.success;
   const reduced = useReducedMotion();
   const [progress] = useState(() => new Animated.Value(0));
 
@@ -61,8 +65,8 @@ export function Toast({ visible, title, message, onHide }: ToastProps) {
     >
       <Glass dense padded={false} radius={radii.toast}>
         <View style={styles.row}>
-          <View style={[styles.badge, { backgroundColor: colors.success.bg, borderColor: colors.success.border }]}>
-            <Icon name="check" size={16} color={colors.success.text} />
+          <View style={[styles.badge, { backgroundColor: palette.bg, borderColor: palette.border }]}>
+            <Icon name={tone === "error" ? "alert" : "check"} size={16} color={palette.text} />
           </View>
           <View style={styles.text}>
             <AppText variant="body" accessibilityRole="alert" style={styles.title}>

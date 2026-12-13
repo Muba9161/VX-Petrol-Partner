@@ -26,9 +26,18 @@ interface InputProps
   prefix?: string;
   /** Hides the text and adds a show/hide button. */
   secret?: boolean;
+  /** A taller box for a few lines of text. */
+  multiline?: boolean;
 }
 
-export function Input({ label, error, prefix, secret = false, ...inputProps }: InputProps) {
+export function Input({
+  label,
+  error,
+  prefix,
+  secret = false,
+  multiline = false,
+  ...inputProps
+}: InputProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -52,17 +61,20 @@ export function Input({ label, error, prefix, secret = false, ...inputProps }: I
         <View
           style={[
             styles.box,
+            multiline && styles.boxMultiline,
             { backgroundColor: colors.field, borderColor, boxShadow: ring && `0 0 0 4px ${ring}` },
           ]}
         >
           <TextInput
             {...inputProps}
             accessibilityLabel={label}
+            multiline={multiline}
+            textAlignVertical={multiline ? "top" : "center"}
             secureTextEntry={secret && !revealed}
             placeholderTextColor={colors.subtle}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            style={[styles.input, { color: colors.text }]}
+            style={[styles.input, multiline && styles.inputMultiline, { color: colors.text }]}
           />
           {secret ? (
             <IconButton
@@ -107,6 +119,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingLeft: 14,
   },
+  boxMultiline: { height: 96, alignItems: "flex-start" },
   input: { flex: 1, height: 50, fontFamily: fonts.bodyMedium, fontSize: 15 },
+  inputMultiline: { height: "100%", paddingTop: 13, paddingRight: 14 },
   error: { flexDirection: "row", alignItems: "center", gap: 6 },
 });
