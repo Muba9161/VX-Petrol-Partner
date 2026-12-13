@@ -27,11 +27,16 @@ export function StateMessage({
   return (
     <Glass>
       <View style={styles.stack}>
-        <Chip label={kicker} tone={tone} />
-        <AppText variant="heading">{title}</AppText>
+        <View>
+          <Chip label={kicker} tone={tone} />
+        </View>
+        <AppText variant="heading" style={styles.centered}>
+          {title}
+        </AppText>
         <AppText
           variant="body"
           color="muted"
+          style={styles.centered}
           accessibilityRole={tone === "error" ? "alert" : undefined}
         >
           {message}
@@ -44,4 +49,7 @@ export function StateMessage({
   );
 }
 
-const styles = StyleSheet.create({ stack: { gap: 12 } });
+const styles = StyleSheet.create({
+  stack: { alignItems: "center", gap: 10, paddingVertical: 8 },
+  centered: { textAlign: "center" },
+});

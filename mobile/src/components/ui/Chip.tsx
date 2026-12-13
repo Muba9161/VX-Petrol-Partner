@@ -28,8 +28,8 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     borderRadius: radii.pill,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
   },
-  label: { fontFamily: fonts.bodySemiBold },
+  label: { fontFamily: fonts.bodySemiBold, fontSize: 12, lineHeight: 14 },
 });

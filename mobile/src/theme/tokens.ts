@@ -37,6 +37,8 @@ export interface ThemeColors {
   glassHighlight: string;
   glassDense: string;
   glassDenseBorder: string;
+  glassShadow: string;
+  dialogShadow: string;
   surface: string;
   surfaceBorder: string;
   line: string;
@@ -88,6 +90,9 @@ export const darkColors: ThemeColors = {
   glassHighlight: "rgba(255,255,255,0.08)",
   glassDense: "rgba(9,12,17,0.6)",
   glassDenseBorder: "rgba(255,255,255,0.14)",
+  glassShadow: "0 24px 60px -28px rgba(0,0,0,0.7)",
+  dialogShadow:
+    "inset 0 1px 0 rgba(255,255,255,0.06), 0 40px 100px -24px rgba(0,0,0,0.7), 0 14px 36px -16px rgba(0,0,0,0.55)",
   surface: "rgba(255,255,255,0.035)",
   surfaceBorder: "rgba(255,255,255,0.07)",
   line: "rgba(255,255,255,0.1)",
@@ -141,6 +146,8 @@ export const lightColors: ThemeColors = {
   glassHighlight: "rgba(255,255,255,0.95)",
   glassDense: "rgba(255,255,255,0.76)",
   glassDenseBorder: "rgba(255,255,255,0.95)",
+  glassShadow: "0 24px 60px -30px rgba(15,23,42,0.28)",
+  dialogShadow: "0 40px 100px -28px rgba(15,23,42,0.3), 0 14px 36px -18px rgba(15,23,42,0.2)",
   surface: "rgba(255,255,255,0.6)",
   surfaceBorder: "rgba(15,23,42,0.07)",
   line: "rgba(15,23,42,0.1)",
@@ -188,6 +195,9 @@ export const fonts = {
 
 export const radii = {
   pill: 999,
+  card: 26,
+  sheet: 30,
+  toast: 18,
   tile: 28,
   panel: 34,
   inner: 22,

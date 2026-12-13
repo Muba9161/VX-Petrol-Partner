@@ -50,12 +50,24 @@ describe("Chip", () => {
 });
 
 describe("Switch", () => {
-  it("reports changes and is labelled for screen readers", async () => {
+  it("is a labelled switch that reports the opposite value when pressed", async () => {
     const onValueChange = jest.fn();
     await renderThemed(<Switch value={false} onValueChange={onValueChange} label="Visible on Saarthi" />);
 
-    await fireEvent(screen.getByLabelText("Visible on Saarthi"), "valueChange", true);
+    const toggle = screen.getByRole("switch", { name: "Visible on Saarthi" });
+    expect(toggle.props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(toggle);
     expect(onValueChange).toHaveBeenCalledWith(true);
+  });
+
+  it("shows the on state and does nothing when disabled", async () => {
+    const onValueChange = jest.fn();
+    await renderThemed(<Switch value onValueChange={onValueChange} label="Open now" disabled />);
+
+    const toggle = screen.getByRole("switch", { name: "Open now" });
+    expect(toggle.props.accessibilityState).toMatchObject({ checked: true, disabled: true });
+    await fireEvent.press(toggle);
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 });
 

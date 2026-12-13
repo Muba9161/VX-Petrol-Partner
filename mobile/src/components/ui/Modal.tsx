@@ -1,9 +1,21 @@
-import type { ReactNode } from "react";
-import { Modal as NativeModal, Pressable, StyleSheet, View } from "react-native";
+import { BlurView } from "expo-blur";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Animated,
+  Easing,
+  Modal as NativeModal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/ThemeProvider";
-import { radii, spacing } from "@/theme/tokens";
+import { motion, radii } from "@/theme/tokens";
+import { useReducedMotion } from "@/theme/useReducedMotion";
 import { AppText } from "./AppText";
-import { Button } from "./Button";
+import { IconButton } from "./IconButton";
 
 interface ModalProps {
   visible: boolean;
@@ -12,44 +24,104 @@ interface ModalProps {
   children: ReactNode;
 }
 
+const ENTER_EASING = Easing.bezier(0.16, 1, 0.3, 1);
+
+/** Dialog shown as a bottom sheet: blurred backdrop, grab handle, slides up and down. */
 export function Modal({ visible, title, onClose, children }: ModalProps) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const reduced = useReducedMotion();
+  const [mounted, setMounted] = useState(visible);
+  const [progress] = useState(() => new Animated.Value(visible ? 1 : 0));
+
+  if (visible && !mounted) setMounted(true);
+
+  useEffect(() => {
+    if (reduced) {
+      progress.setValue(visible ? 1 : 0);
+      return;
+    }
+    Animated.timing(progress, {
+      toValue: visible ? 1 : 0,
+      duration: visible ? motion.dialogIn : motion.dialogOut,
+      easing: visible ? ENTER_EASING : Easing.ease,
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished && !visible) setMounted(false);
+    });
+  }, [visible, reduced, progress]);
+
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] });
+
   return (
     <NativeModal
-      visible={visible}
+      visible={visible || (mounted && !reduced)}
       transparent
-      animationType="fade"
+      animationType="none"
       onRequestClose={onClose}
-      accessibilityViewIsModal
+      statusBarTranslucent
     >
-      <Pressable
-        accessibilityLabel="Close dialog"
-        style={[styles.scrim, { backgroundColor: colors.scrim }]}
-        onPress={onClose}
-      />
-      <View style={styles.center} pointerEvents="box-none">
-        <View
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: progress }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close dialog"
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
+          onPress={onClose}
+        >
+          <BlurView intensity={20} tint={colors.scheme} style={StyleSheet.absoluteFill} />
+        </Pressable>
+      </Animated.View>
+      <View style={styles.bottom} pointerEvents="box-none">
+        <Animated.View
+          accessibilityViewIsModal
           style={[
-            styles.dialog,
-            { backgroundColor: colors.dialog, borderColor: colors.dialogBorder },
+            styles.sheet,
+            {
+              backgroundColor: colors.dialog,
+              borderColor: colors.dialogBorder,
+              boxShadow: colors.dialogShadow,
+              maxHeight: height * 0.9,
+              transform: [{ translateY }],
+            },
           ]}
         >
-          <AppText variant="heading">{title}</AppText>
-          {children}
-          <Button label="Close" onPress={onClose} variant="ghost" />
-        </View>
+          <View style={[styles.grab, { backgroundColor: colors.line }]} />
+          <View style={styles.header}>
+            <AppText variant="heading" style={styles.title} accessibilityRole="header">
+              {title}
+            </AppText>
+            <IconButton icon="close" label="Close" onPress={onClose} />
+          </View>
+          <ScrollView
+            contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 28 }]}
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </ScrollView>
+        </Animated.View>
       </View>
     </NativeModal>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: StyleSheet.absoluteFill,
-  center: { flex: 1, justifyContent: "center", padding: spacing.xl },
-  dialog: {
-    borderRadius: radii.inner,
+  bottom: { flex: 1, justifyContent: "flex-end" },
+  sheet: {
+    borderTopLeftRadius: radii.sheet,
+    borderTopRightRadius: radii.sheet,
     borderWidth: 1,
-    padding: spacing.xl,
-    gap: spacing.lg,
+    borderBottomWidth: 0,
   },
+  grab: { width: 40, height: 5, borderRadius: 5, alignSelf: "center", marginTop: 10 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+  },
+  title: { flex: 1 },
+  body: { paddingHorizontal: 20, paddingTop: 4, gap: 16 },
 });

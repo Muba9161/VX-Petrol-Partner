@@ -2,14 +2,15 @@ import { Text, type TextProps, type TextStyle } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/tokens";
 
-export type TextVariant = "title" | "heading" | "body" | "meta" | "kicker" | "button";
+export type TextVariant = "title" | "heading" | "lead" | "body" | "meta" | "kicker" | "button";
 type TextColor = "strong" | "text" | "muted" | "subtle" | "accent" | "link";
 
 const VARIANTS: Record<TextVariant, TextStyle> = {
-  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 31, letterSpacing: -0.8 },
-  heading: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, letterSpacing: -0.3 },
+  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 31, letterSpacing: -0.7 },
+  heading: { fontFamily: fonts.display, fontSize: 20, lineHeight: 24, letterSpacing: -0.3 },
+  lead: { fontFamily: fonts.body, fontSize: 14, lineHeight: 22 },
   body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24 },
-  meta: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19 },
+  meta: { fontFamily: fonts.body, fontSize: 12.5, lineHeight: 18 },
   kicker: {
     fontFamily: fonts.bodySemiBold,
     fontSize: 12,
@@ -23,6 +24,7 @@ const VARIANTS: Record<TextVariant, TextStyle> = {
 const DEFAULT_COLOR: Record<TextVariant, TextColor> = {
   title: "strong",
   heading: "strong",
+  lead: "muted",
   body: "text",
   meta: "subtle",
   kicker: "subtle",

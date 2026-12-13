@@ -4,11 +4,13 @@ import { MIN_TOUCH, radii } from "@/theme/tokens";
 import { AppText } from "./AppText";
 
 type ButtonVariant = "primary" | "ghost";
+type ButtonSize = "md" | "sm";
 
 interface ButtonProps {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
+  size?: ButtonSize;
   loading?: boolean;
   disabled?: boolean;
   accessibilityHint?: string;
@@ -18,6 +20,7 @@ export function Button({
   label,
   onPress,
   variant = "primary",
+  size = "md",
   loading = false,
   disabled = false,
   accessibilityHint,
@@ -25,6 +28,7 @@ export function Button({
   const { colors } = useTheme();
   const inactive = disabled || loading;
   const primary = variant === "primary";
+  const small = size === "sm";
 
   return (
     <Pressable
@@ -36,9 +40,10 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
+        small ? styles.small : styles.medium,
         primary
-          ? { backgroundColor: colors.accent }
-          : { backgroundColor: colors.ghost, borderColor: colors.ghostBorder, borderWidth: 1 },
+          ? { backgroundColor: colors.accent, boxShadow: `0 14px 34px -14px ${colors.accent}` }
+          : { backgroundColor: colors.ghost, borderColor: colors.ghostBorder },
         pressed && styles.pressed,
         inactive && styles.inactive,
       ]}
@@ -49,7 +54,7 @@ export function Button({
         ) : null}
         <AppText
           variant="button"
-          style={{ color: primary ? colors.onAccent : colors.strong }}
+          style={[small && styles.smallText, { color: primary ? colors.onAccent : colors.strong }]}
         >
           {label}
         </AppText>
@@ -60,13 +65,16 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: MIN_TOUCH + 4,
     borderRadius: radii.pill,
-    paddingHorizontal: 22,
+    borderWidth: 1,
+    borderColor: "transparent",
     alignItems: "center",
     justifyContent: "center",
   },
+  medium: { minHeight: 50, paddingHorizontal: 22 },
+  small: { minHeight: MIN_TOUCH, paddingHorizontal: 16 },
+  smallText: { fontSize: 14 },
   content: { flexDirection: "row", alignItems: "center", gap: 10 },
-  pressed: { transform: [{ translateY: -1 }], opacity: 0.92 },
+  pressed: { transform: [{ scale: 0.98 }] },
   inactive: { opacity: 0.72 },
 });

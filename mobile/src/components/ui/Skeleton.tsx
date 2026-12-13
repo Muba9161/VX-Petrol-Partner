@@ -36,10 +36,17 @@ export function Skeleton({ width = "100%", height = 16 }: SkeletonProps) {
       importantForAccessibility="no-hide-descendants"
       style={[
         styles.bar,
-        { width, height, opacity, backgroundColor: colors.track },
+        {
+          width,
+          height,
+          opacity,
+          borderRadius: Math.min(radii.inner, height / 2),
+          backgroundColor: colors.surface,
+          borderColor: colors.surfaceBorder,
+        },
       ]}
     />
   );
 }
 
-const styles = StyleSheet.create({ bar: { borderRadius: radii.field } });
+const styles = StyleSheet.create({ bar: { borderWidth: 1 } });

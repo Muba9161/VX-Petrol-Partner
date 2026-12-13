@@ -1,0 +1,112 @@
+import { useState } from "react";
+import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import { useTheme } from "@/theme/ThemeProvider";
+import { fonts, radii } from "@/theme/tokens";
+import { AppText } from "./AppText";
+import { Icon } from "./Icon";
+import { IconButton } from "./IconButton";
+
+interface InputProps
+  extends Pick<
+    TextInputProps,
+    | "value"
+    | "onChangeText"
+    | "placeholder"
+    | "keyboardType"
+    | "autoCapitalize"
+    | "autoComplete"
+    | "textContentType"
+    | "maxLength"
+    | "returnKeyType"
+    | "onSubmitEditing"
+  > {
+  label: string;
+  error?: string;
+  /** Fixed text before the value, for example "+91". */
+  prefix?: string;
+  /** Hides the text and adds a show/hide button. */
+  secret?: boolean;
+}
+
+export function Input({ label, error, prefix, secret = false, ...inputProps }: InputProps) {
+  const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+
+  const borderColor = error ? colors.bad : focused ? colors.link : colors.fieldBorder;
+  const ring = error ? colors.errorRing : focused ? colors.focusRing : undefined;
+
+  return (
+    <View style={styles.field}>
+      <AppText variant="meta" color="muted" style={styles.label}>
+        {label}
+      </AppText>
+      <View style={styles.line}>
+        {prefix ? (
+          <View style={[styles.prefix, { backgroundColor: colors.field, borderColor: colors.fieldBorder }]}>
+            <AppText variant="body" color="muted" style={styles.prefixText}>
+              {prefix}
+            </AppText>
+          </View>
+        ) : null}
+        <View
+          style={[
+            styles.box,
+            { backgroundColor: colors.field, borderColor, boxShadow: ring && `0 0 0 4px ${ring}` },
+          ]}
+        >
+          <TextInput
+            {...inputProps}
+            accessibilityLabel={label}
+            secureTextEntry={secret && !revealed}
+            placeholderTextColor={colors.subtle}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            style={[styles.input, { color: colors.text }]}
+          />
+          {secret ? (
+            <IconButton
+              icon={revealed ? "eyeOff" : "eye"}
+              label={revealed ? "Hide password" : "Show password"}
+              onPress={() => setRevealed((value) => !value)}
+            />
+          ) : null}
+        </View>
+      </View>
+      {error ? (
+        <View style={styles.error}>
+          <Icon name="alert" size={14} color={colors.error.text} />
+          <AppText variant="meta" accessibilityRole="alert" style={{ color: colors.error.text }}>
+            {error}
+          </AppText>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  field: { gap: 7 },
+  label: { fontFamily: fonts.bodySemiBold, fontSize: 13 },
+  line: { flexDirection: "row", gap: 8 },
+  prefix: {
+    height: 50,
+    paddingHorizontal: 14,
+    borderRadius: radii.field,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  prefixText: { fontFamily: fonts.bodySemiBold },
+  box: {
+    flex: 1,
+    height: 50,
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: radii.field,
+    borderWidth: 1,
+    paddingLeft: 14,
+  },
+  input: { flex: 1, height: 50, fontFamily: fonts.bodyMedium, fontSize: 15 },
+  error: { flexDirection: "row", alignItems: "center", gap: 6 },
+});

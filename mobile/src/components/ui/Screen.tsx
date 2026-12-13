@@ -3,26 +3,28 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing } from "@/theme/tokens";
+import { AmbientBackground } from "./AmbientBackground";
 
-/** Page canvas: themed background, soft ambient glows, safe areas and a 16px gutter. */
-export function Screen({ children }: { children: ReactNode }) {
+/** Space kept free at the bottom so content scrolls clear of the floating tab bar. */
+const TAB_BAR_CLEARANCE = 124;
+
+interface ScreenProps {
+  children: ReactNode;
+  withTabBar?: boolean;
+}
+
+/** Page canvas: themed background, ambient glows, safe areas and a 16px gutter. */
+export function Screen({ children, withTabBar = false }: ScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <View
-        pointerEvents="none"
-        style={[styles.orb, styles.orbTop, { backgroundColor: colors.orb1 }]}
-      />
-      <View
-        pointerEvents="none"
-        style={[styles.orb, styles.orbBottom, { backgroundColor: colors.orb2 }]}
-      />
+      <AmbientBackground />
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + spacing.lg,
-          paddingBottom: insets.bottom + spacing.xl,
+          paddingBottom: withTabBar ? TAB_BAR_CLEARANCE : insets.bottom + spacing.xl,
           paddingHorizontal: spacing.lg,
           gap: spacing.lg,
         }}
@@ -34,9 +36,4 @@ export function Screen({ children }: { children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  orb: { position: "absolute", width: 320, height: 320, borderRadius: 160, opacity: 0.18 },
-  orbTop: { top: -120, right: -100 },
-  orbBottom: { bottom: -140, left: -120 },
-});
+const styles = StyleSheet.create({ root: { flex: 1 } });
