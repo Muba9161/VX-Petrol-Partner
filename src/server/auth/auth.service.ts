@@ -41,6 +41,7 @@ import type {
   SafeOrganization,
   SafeUser,
 } from "./auth.types";
+import { revokeAllUserDevices } from "./device.repository";
 import type {
   InviteAcceptInput,
   LoginInput,
@@ -110,7 +111,7 @@ async function findUserByIdentity({ channel, normalized }: ResolvedIdentity): Pr
   return channel === "email" ? findUserByEmail(normalized) : findUserByMobile(normalized);
 }
 
-async function createSessionForUser(params: {
+export async function createSessionForUser(params: {
   user: UserRow;
   organization: OrgRow | null;
   memberships: MembershipRow[];
@@ -319,6 +320,7 @@ export async function verifyOtpAndAct(
     const newHash = await hashPassword(input.newPassword!);
     const revokedJtis = await getDb().transaction(async (tx) => {
       await updateUserPassword(user.id, newHash, tx);
+      await revokeAllUserDevices(user.id, tx);
       return revokeAllUserSessions(user.id, tx);
     });
     await Promise.all(

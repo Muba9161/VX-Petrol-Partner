@@ -79,8 +79,21 @@ export const inviteAcceptSchema = z.object({
   password: passwordSchema,
 });
 
+export const deviceRegisterSchema = z.object({
+  name: z.string().trim().min(1, "Enter a device name.").max(80),
+  platform: z.enum(["ios", "android"]),
+});
+
+export const deviceLoginSchema = z.object({
+  deviceToken: z.string().trim().min(32).max(128),
+});
+
+export const deviceIdSchema = z.string().uuid("Invalid device.");
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type OtpRequestInput = z.infer<typeof otpRequestSchema>;
 export type OtpVerifyInput = z.infer<typeof otpVerifySchema>;
 export type InviteAcceptInput = z.infer<typeof inviteAcceptSchema>;
+export type DeviceRegisterInput = z.infer<typeof deviceRegisterSchema>;
+export type DeviceLoginInput = z.infer<typeof deviceLoginSchema>;

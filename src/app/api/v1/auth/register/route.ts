@@ -1,7 +1,7 @@
-import { attachSessionCookie } from "@/server/auth/cookies";
-import { registerOwner, serializeMePayload } from "@/server/auth/auth.service";
+import { registerOwner } from "@/server/auth/auth.service";
 import { registerSchema } from "@/server/auth/auth.validation";
-import { getClientIp, handleApiError, ok, parseJsonBody } from "@/server/lib/http";
+import { respondWithSession } from "@/server/auth/session-response";
+import { getClientIp, handleApiError, parseJsonBody } from "@/server/lib/http";
 import { parseWithSchema } from "@/server/lib/validation";
 
 export async function POST(req: Request) {
@@ -12,9 +12,7 @@ export async function POST(req: Request) {
       ipAddress: getClientIp(req),
     });
 
-    const res = ok(serializeMePayload(result.context), 201);
-    attachSessionCookie(res, result.token);
-    return res;
+    return respondWithSession(req, result, 201);
   } catch (err) {
     return handleApiError(err);
   }
