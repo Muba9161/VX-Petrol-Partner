@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Petrol Partner",
+    "slug": "petrol-partner",
+    "scheme": "petrolpartner",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "in.vorldx.petrolpartner"
+    },
+    "android": {
+      "package": "in.vorldx.petrolpartner",
+      "adaptiveIcon": {
+        "backgroundColor": "#070A0F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": ["expo-router", "expo-font"],
+    "experiments": { "typedRoutes": true }
+  }
+}
