@@ -18,6 +18,7 @@ export { ProgressBar } from "./ProgressBar";
 export { Row } from "./Row";
 export { Screen } from "./Screen";
 export { Skeleton } from "./Skeleton";
+export { Splash, SPLASH_MIN_MS } from "./Splash";
 export { Switch } from "./Switch";
 export { TabBar, type TabBarItem } from "./TabBar";
 export { Tabs } from "./Tabs";

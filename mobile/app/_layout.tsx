@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "@/components/ui";
 import { AuthProvider, useAuth } from "@/features/auth/AuthProvider";
+import { StartupSplash } from "@/features/auth/StartupSplash";
 import { createQueryClient } from "@/query-client";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 
@@ -69,6 +70,7 @@ export default function RootLayout() {
           <ToastProvider>
             <AuthProvider>
               <RootNavigator />
+              <StartupSplash />
             </AuthProvider>
           </ToastProvider>
         </ThemeProvider>
