@@ -6,7 +6,7 @@ import type { ChipTone } from "./Chip";
 import { Icon, type IconName } from "./Icon";
 
 interface BannerProps {
-  tone?: Exclude<ChipTone, "error">;
+  tone?: ChipTone;
   message: string;
   icon?: IconName;
 }
@@ -14,19 +14,22 @@ interface BannerProps {
 const DEFAULT_ICON: Record<NonNullable<BannerProps["tone"]>, IconName> = {
   success: "check",
   attention: "alert",
+  error: "alert",
   neutral: "info",
 };
 
-/** Inline notice inside a screen. Use ErrorState for failures. */
+/** Inline notice inside a screen, including a short form-level error. */
 export function Banner({ tone = "neutral", message, icon }: BannerProps) {
   const { colors } = useTheme();
   const palette = colors[tone];
   return (
-    <View
-      style={[styles.banner, { backgroundColor: palette.bg, borderColor: palette.border }]}
-    >
+    <View style={[styles.banner, { backgroundColor: palette.bg, borderColor: palette.border }]}>
       <Icon name={icon ?? DEFAULT_ICON[tone]} size={18} color={palette.text} />
-      <AppText variant="lead" style={[styles.text, { color: palette.text }]}>
+      <AppText
+        variant="lead"
+        accessibilityRole={tone === "error" ? "alert" : undefined}
+        style={[styles.text, { color: palette.text }]}
+      >
         {message}
       </AppText>
     </View>

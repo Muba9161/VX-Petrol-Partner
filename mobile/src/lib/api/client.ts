@@ -12,6 +12,8 @@ export interface ApiClientOptions {
   baseUrl?: string;
   /** Returns the current session token, or null when signed out. */
   getToken: () => string | null;
+  /** Called when the server rejects a request that carried a token (expired or revoked session). */
+  onUnauthorized?: () => void;
   fetchImpl?: typeof fetch;
 }
 
@@ -73,6 +75,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       | null;
 
     if (!res.ok) {
+      if (res.status === 401 && token) options.onUnauthorized?.();
       const error = payload && "error" in payload ? payload.error : undefined;
       throw new ApiClientError(
         res.status,

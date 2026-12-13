@@ -9,10 +9,11 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-function makeClient(fetchImpl: jest.Mock, token: string | null = null) {
+function makeClient(fetchImpl: jest.Mock, token: string | null = null, onUnauthorized?: () => void) {
   return createApiClient({
     baseUrl: "http://api.test",
     getToken: () => token,
+    onUnauthorized,
     fetchImpl: fetchImpl as unknown as typeof fetch,
   });
 }
@@ -95,5 +96,20 @@ describe("api client", () => {
     const bad = jest.fn().mockResolvedValue(jsonResponse({ data: { id: 5 } }));
     const error = await makeClient(bad).request("/x", { schema }).catch((e: unknown) => e);
     expect(error).toMatchObject({ code: "INVALID_RESPONSE" });
+  });
+
+  it("reports an ended session only when a token was sent", async () => {
+    const reject = () =>
+      jest.fn().mockResolvedValue(
+        jsonResponse({ error: { code: "UNAUTHORIZED", message: "Please sign in." } }, 401),
+      );
+
+    const withToken = jest.fn();
+    await makeClient(reject(), "old-token", withToken).request("/x").catch(() => undefined);
+    expect(withToken).toHaveBeenCalledTimes(1);
+
+    const withoutToken = jest.fn();
+    await makeClient(reject(), null, withoutToken).request("/x").catch(() => undefined);
+    expect(withoutToken).not.toHaveBeenCalled();
   });
 });

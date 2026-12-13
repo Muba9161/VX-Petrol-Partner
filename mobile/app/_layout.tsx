@@ -10,15 +10,35 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AuthProvider, useAuth } from "@/features/auth/AuthProvider";
 import { createQueryClient } from "@/query-client";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 
-function ThemedStack() {
+/** Each screen is only reachable in the sign-in state it belongs to. */
+function RootNavigator() {
   const { colors } = useTheme();
+  const { status } = useAuth();
+
   return (
     <>
       <StatusBar style={colors.scheme === "dark" ? "light" : "dark"} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Protected guard={status === "booting"}>
+          <Stack.Screen name="boot" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === "offline"}>
+          <Stack.Screen name="offline" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === "locked"}>
+          <Stack.Screen name="unlock" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === "signedOut"}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === "signedIn"}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+      </Stack>
     </>
   );
 }
@@ -39,7 +59,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <ThemedStack />
+          <AuthProvider>
+            <RootNavigator />
+          </AuthProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

@@ -2,6 +2,7 @@ export { AppText } from "./AppText";
 export { AmbientBackground } from "./AmbientBackground";
 export { Avatar } from "./Avatar";
 export { Banner } from "./Banner";
+export { BrandMark } from "./BrandMark";
 export { Button } from "./Button";
 export { Chip } from "./Chip";
 export { EmptyState } from "./EmptyState";
