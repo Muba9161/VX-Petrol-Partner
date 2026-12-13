@@ -10,9 +10,6 @@ import { ApiClientError } from "@/lib/api/errors";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import { FINGERPRINT_ON, makeService, rejected } from "../helpers/fake-auth";
 
-const mockReplace = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ replace: mockReplace }) }));
-
 const SAFE_AREA = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
@@ -212,19 +209,16 @@ describe("unlock screen", () => {
 });
 
 describe("fingerprint offer screen", () => {
-  beforeEach(() => mockReplace.mockClear());
-
-  it("turns fingerprint on and goes home", async () => {
+  it("turns fingerprint on", async () => {
     const harness = signedInHarness();
     await renderWithAuth(<FingerprintOfferScreen />, harness);
 
     await fireEvent.press(screen.getByRole("button", { name: "Turn on fingerprint" }));
 
     await waitFor(() => expect(harness.storage.saveFingerprint).toHaveBeenCalled());
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
   });
 
-  it("stays put when the fingerprint check is cancelled", async () => {
+  it("registers nothing when the fingerprint check is cancelled", async () => {
     const harness = signedInHarness();
     harness.biometric.authenticate.mockResolvedValue(false);
     await renderWithAuth(<FingerprintOfferScreen />, harness);
@@ -233,17 +227,15 @@ describe("fingerprint offer screen", () => {
 
     await waitFor(() => expect(harness.biometric.authenticate).toHaveBeenCalled());
     expect(harness.api.registerDevice).not.toHaveBeenCalled();
-    expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it("remembers 'Not now' and goes home", async () => {
+  it("remembers 'Not now'", async () => {
     const harness = signedInHarness();
     await renderWithAuth(<FingerprintOfferScreen />, harness);
 
     await fireEvent.press(screen.getByRole("button", { name: "Not now" }));
 
     await waitFor(() => expect(harness.storage.setOfferDeclined).toHaveBeenCalledWith(true));
-    expect(mockReplace).toHaveBeenCalledWith("/");
   });
 });
 

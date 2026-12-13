@@ -1,14 +1,27 @@
-import { Redirect } from "expo-router";
+import { AccountScreen } from "@/features/account/screens/AccountScreen";
+import { AttendanceScreen } from "@/features/attendant/screens/AttendanceScreen";
+import { AvailabilityScreen } from "@/features/attendant/screens/AvailabilityScreen";
+import { ChecklistScreen } from "@/features/attendant/screens/ChecklistScreen";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { can } from "@/features/auth/permissions";
+import { homeTab } from "@/features/auth/home-route";
+import { FingerprintOfferScreen } from "@/features/auth/screens/FingerprintOfferScreen";
 
-/** Entry point of the signed-in app: the fingerprint offer, else the first screen the role can use. */
-export default function SignedInEntry() {
+const HOME_SCREENS = {
+  availability: AvailabilityScreen,
+  checklist: ChecklistScreen,
+  attendance: AttendanceScreen,
+  account: AccountScreen,
+} as const;
+
+/**
+ * The first screen after signing in. It shows the screen directly rather than redirecting, because
+ * a redirect right after sign-in did not run and left a blank screen. The fingerprint offer shows
+ * here until the person answers it.
+ */
+export default function SignedInHome() {
   const { offerPending, session } = useAuth();
+  if (offerPending) return <FingerprintOfferScreen />;
 
-  if (offerPending) return <Redirect href="/fingerprint" />;
-  if (can(session, "availability:update")) return <Redirect href="/availability" />;
-  if (can(session, "checklists:read")) return <Redirect href="/checklist" />;
-  if (can(session, "attendance:self")) return <Redirect href="/attendance" />;
-  return <Redirect href="/account" />;
+  const Home = HOME_SCREENS[homeTab(session)];
+  return <Home />;
 }

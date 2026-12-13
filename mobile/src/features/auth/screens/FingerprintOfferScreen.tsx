@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText, Banner, Button, Glass, Icon, Screen } from "@/components/ui";
@@ -6,10 +5,12 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { describeFailure } from "../form-errors";
 import { useAuth } from "../AuthProvider";
 
-/** Offered once after the first password sign-in on a phone that can do fingerprint. */
+/**
+ * Offered once after the first password sign-in on a phone that can do fingerprint. Answering it
+ * clears the offer, which makes the home route show the role's first screen.
+ */
 export function FingerprintOfferScreen() {
   const { colors } = useTheme();
-  const router = useRouter();
   const { enableFingerprint, declineFingerprint } = useAuth();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -18,7 +19,7 @@ export function FingerprintOfferScreen() {
     setBusy(true);
     setMessage(null);
     try {
-      if (await enableFingerprint()) router.replace("/");
+      await enableFingerprint();
     } catch (error) {
       setMessage(describeFailure(error).message);
     } finally {
@@ -28,7 +29,6 @@ export function FingerprintOfferScreen() {
 
   async function notNow() {
     await declineFingerprint();
-    router.replace("/");
   }
 
   return (

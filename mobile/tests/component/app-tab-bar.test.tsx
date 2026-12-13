@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { AppTabBar } from "@/features/attendant/components/AppTabBar";
 import type { MembershipRole } from "@/features/auth/roles";
@@ -52,6 +52,19 @@ describe("bottom tab bar", () => {
 
   it("stays hidden on screens that are not tabs", async () => {
     await renderSignedIn(<AppTabBar {...barProps("fingerprint")} />);
+    expect(screen.queryByRole("tab")).toBeNull();
+  });
+
+  it("highlights the role's first tab when the plain home route is showing", async () => {
+    await renderSignedIn(<AppTabBar {...barProps("index")} />, { role: "HR" });
+
+    const current = await screen.findByRole("tab", { name: "Attendance" });
+    expect(current.props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it("hides while the fingerprint offer is showing", async () => {
+    await renderSignedIn(<AppTabBar {...barProps("index")} />, { offerFingerprint: true });
+    await waitFor(() => expect(screen.queryByRole("tab")).toBeNull());
     expect(screen.queryByRole("tab")).toBeNull();
   });
 });

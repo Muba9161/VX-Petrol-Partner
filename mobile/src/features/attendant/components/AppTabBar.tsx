@@ -1,6 +1,7 @@
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { TabBar, type IconName } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { homeTab } from "@/features/auth/home-route";
 import { can, type MobilePermission } from "@/features/auth/permissions";
 
 interface TabDefinition {
@@ -19,9 +20,11 @@ const TABS: Record<string, TabDefinition> = {
 
 /** The floating bottom bar for the signed-in app, showing only the tabs the person's role can use. */
 export function AppTabBar({ state, navigateToTab }: BottomTabBarProps) {
-  const { session } = useAuth();
-  const active = state.routes[state.index]?.name ?? "";
-  if (!(active in TABS)) return null;
+  const { session, offerPending } = useAuth();
+  const current = state.routes[state.index]?.name ?? "";
+  // The plain "/" route shows the role's first screen, so that tab is the highlighted one.
+  const active = current === "index" ? homeTab(session) : current;
+  if (offerPending || !(active in TABS)) return null;
 
   const items = state.routes.flatMap((route) => {
     const tab = TABS[route.name];

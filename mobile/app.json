@@ -30,7 +30,8 @@
         {
           "faceIDPermission": "Petrol Partner uses Face ID to sign you in."
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true

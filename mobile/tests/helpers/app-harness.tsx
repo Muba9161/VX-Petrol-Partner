@@ -15,8 +15,12 @@ const SAFE_AREA = {
 };
 
 /** Renders a signed-in screen with the same providers the real app wraps around it. */
-export async function renderSignedIn(ui: ReactElement, options: { role?: MembershipRole } = {}) {
+export async function renderSignedIn(
+  ui: ReactElement,
+  options: { role?: MembershipRole; offerFingerprint?: boolean } = {},
+) {
   const harness = makeService();
+  harness.storage.isOfferDeclined.mockResolvedValue(!options.offerFingerprint);
   harness.storage.getSessionToken.mockResolvedValue("saved-token");
   harness.api.me.mockResolvedValue({
     ...OWNER_RESPONSE,
