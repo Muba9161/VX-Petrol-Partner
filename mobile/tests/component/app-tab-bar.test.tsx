@@ -58,12 +58,13 @@ describe("bottom tab bar", () => {
     expect(await tabsFor("General manager")).toEqual(["Overview", "Docs", "Fuel", "Team", "More"]);
   });
 
-  it("keeps Checklist and Attendance for the outlet manager, with Team under More as the bar is full", async () => {
-    expect(await tabsFor("Outlet manager")).toEqual(["Overview", "Docs", "Fuel", "Checklist", "Attendance", "More"]);
+  // Checklist and Attendance are only in the web's attendant app, not its owner portal.
+  it("gives the outlet manager the owner's bar, with no shift tabs", async () => {
+    expect(await tabsFor("Outlet manager")).toEqual(["Overview", "Docs", "Fuel", "Team", "More"]);
   });
 
-  it("gives the supervisor More, but floor staff keep their three tabs", async () => {
-    expect(await tabsFor("Supervisor")).toEqual(["Overview", "Fuel", "Checklist", "Attendance", "More"]);
+  it("gives the supervisor Overview, Fuel and More, with no shift tabs", async () => {
+    expect(await tabsFor("Supervisor")).toEqual(["Overview", "Fuel", "More"]);
   });
 
   it("keeps More highlighted while Outlets is open", async () => {
@@ -78,11 +79,10 @@ describe("bottom tab bar", () => {
     expect(team.props.accessibilityState).toMatchObject({ selected: true });
   });
 
-  it("keeps More highlighted while the outlet manager has Team open", async () => {
+  it("highlights Team for the outlet manager, whose bar now has room for it", async () => {
     await renderSignedIn(<AppTabBar {...barProps("team")} />, { role: "Outlet manager" });
-    const more = await screen.findByRole("tab", { name: "More" });
-    expect(more.props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.queryByRole("tab", { name: "Team" })).toBeNull();
+    const team = await screen.findByRole("tab", { name: "Team" });
+    expect(team.props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it("gives the outlet manager Docs too", async () => {
@@ -93,8 +93,8 @@ describe("bottom tab bar", () => {
     expect(await tabsFor("Supervisor")).not.toContain("Docs");
   });
 
-  it("gives HR Overview, Team, attendance and More", async () => {
-    expect(await tabsFor("HR")).toEqual(["Overview", "Team", "Attendance", "More"]);
+  it("gives HR Overview, Team and More, with no shift tabs", async () => {
+    expect(await tabsFor("HR")).toEqual(["Overview", "Team", "More"]);
   });
 
   it("gives the accountant Overview and More", async () => {

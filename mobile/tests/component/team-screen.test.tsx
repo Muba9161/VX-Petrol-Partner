@@ -1,5 +1,4 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
-import { router } from "expo-router";
 import { Share } from "react-native";
 import { listOutlets } from "@/features/outlets/api";
 import { teamApi } from "@/features/team/api";
@@ -241,10 +240,10 @@ describe("Team for other roles", () => {
     expect(screen.queryByRole("button", { name: "Deactivate" })).toBeNull();
   });
 
-  it("opens from More for the outlet manager, with a link back", async () => {
+  it("is a tab for the outlet manager too, so there is no link back to More", async () => {
     await renderSignedIn(<TeamScreen />, { role: "Outlet manager" });
-    await fireEvent.press(await screen.findByRole("button", { name: "Back to More" }));
-    expect(router.navigate).toHaveBeenCalledWith("/more");
+    await memberRow("Vikram J.");
+    expect(screen.queryByRole("button", { name: "Back to More" })).toBeNull();
   });
 
   it("hides inviting from someone who cannot invite", async () => {

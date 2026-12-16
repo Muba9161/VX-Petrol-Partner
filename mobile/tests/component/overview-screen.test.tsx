@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { attendantApi } from "@/features/attendant/api";
 import { documentsApi } from "@/features/documents/api";
@@ -295,19 +295,11 @@ describe("Overview limited by role", () => {
     expect(screen.queryByText(/^Billing notice/)).toBeNull();
   });
 
-  it("keeps the header's own shift status for roles that clock in", async () => {
-    await renderSignedIn(<OverviewScreen />, { role: "Outlet manager" });
-    const header = await screen.findByRole("button", { name: /^Arjun R\., / });
-    expect(within(header).getByText("Off shift · City Outlet")).toBeTruthy();
-  });
-
-  it.each(["Owner", "General manager"] as const)("shows the %s only the outlet in the header", async (role) => {
-    await renderSignedIn(<OverviewScreen />, { role });
-    expect(await screen.findByRole("button", { name: "Arjun R., City Outlet" })).toBeTruthy();
-  });
-
-  it("shows the accountant only the outlet in the header", async () => {
-    await renderSignedIn(<OverviewScreen />, { role: "Accountant" });
-    expect(await screen.findByRole("button", { name: "Arjun R., City Outlet" })).toBeTruthy();
-  });
+  it.each(["Owner", "General manager", "Outlet manager", "Supervisor", "HR", "Accountant"] as const)(
+    "shows the %s only the outlet in the header, as they do not clock in here",
+    async (role) => {
+      await renderSignedIn(<OverviewScreen />, { role });
+      expect(await screen.findByRole("button", { name: "Arjun R., City Outlet" })).toBeTruthy();
+    },
+  );
 });

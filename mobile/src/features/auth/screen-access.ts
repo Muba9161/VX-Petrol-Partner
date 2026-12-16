@@ -47,10 +47,11 @@ export function canSeeOperations(session: Session | null): boolean {
 }
 
 /**
- * Roles that run the business rather than work shifts (Sir's decision). The app gives them no
- * shift screens: personal clock-in and the daily shift checklist. The server still allows both.
+ * Roles that use the web owner portal, whose navigation has no personal clock-in or shift checklist
+ * (those live only in the separate attendant app). As Sir decided, the app gives these roles neither
+ * screen; the server still allows both. Staff attendance is in Operations instead.
  */
-const NON_SHIFT_ROLES: readonly MembershipRole[] = ["Owner", "General manager"];
+const NON_SHIFT_ROLES: readonly MembershipRole[] = OVERVIEW_ROLES;
 
 /** True when one of the person's shift roles grants the permission. */
 function shiftRoleCan(session: Session | null, permission: MobilePermission): boolean {

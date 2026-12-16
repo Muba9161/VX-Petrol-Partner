@@ -34,19 +34,15 @@ describe("More", () => {
     expect(await screen.findByRole("button", { name: "Outlets, 2 outlets" })).toBeTruthy();
   });
 
-  it("lists Team for the outlet manager, whose tab bar is full", async () => {
-    await renderSignedIn(<MoreScreen />, { role: "Outlet manager" });
-    const row = await screen.findByRole("button", { name: "Team, 2 members · invite or manage" });
-    await fireEvent.press(row);
-    expect(router.navigate).toHaveBeenCalledWith("/team");
-  });
-
-  it("leaves Team out for roles that have it as a tab, and does not load it", async () => {
-    await renderSignedIn(<MoreScreen />, { role: "Owner" });
-    await screen.findByRole("button", { name: /^Outlets/ });
-    expect(screen.queryByRole("button", { name: /^Team/ })).toBeNull();
-    expect(teamApi.list).not.toHaveBeenCalled();
-  });
+  it.each(["Owner", "Outlet manager", "HR"] as const)(
+    "leaves Team out for the %s, who has it as a tab, and does not load it",
+    async (role) => {
+      await renderSignedIn(<MoreScreen />, { role });
+      await screen.findByRole("button", { name: /^Outlets/ });
+      expect(screen.queryByRole("button", { name: /^Team/ })).toBeNull();
+      expect(teamApi.list).not.toHaveBeenCalled();
+    },
+  );
 
   it("lists Operations with the sections the person can use, and opens it", async () => {
     await renderSignedIn(<MoreScreen />, { role: "Owner" });

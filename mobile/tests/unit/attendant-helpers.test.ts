@@ -61,30 +61,25 @@ describe("can", () => {
     expect(can(sessionWith("Accountant"), "outlets:read")).toBe(true);
   });
 
-  it("gives personal clock-in to shift roles only, not the owner or general manager", () => {
-    expect(canClockIn(sessionWith("Owner"))).toBe(false);
-    expect(canClockIn(sessionWith("General manager"))).toBe(false);
-    expect(canClockIn(sessionWith("Accountant"))).toBe(false);
-    for (const role of ["Outlet manager", "Supervisor", "Fuel attendant", "HR"] as const) {
-      expect(canClockIn(sessionWith(role))).toBe(true);
-    }
+  // The web owner portal has neither screen; they live only in the attendant app.
+  const PORTAL_ROLES = ["Owner", "General manager", "Outlet manager", "Supervisor", "HR", "Accountant"] as const;
+
+  it("gives personal clock-in to fuel attendants only, not portal roles", () => {
+    for (const role of PORTAL_ROLES) expect(canClockIn(sessionWith(role))).toBe(false);
+    expect(canClockIn(sessionWith("Fuel attendant"))).toBe(true);
     expect(canClockIn(null)).toBe(false);
   });
 
-  it("gives the shift checklist to floor roles only, not the owner or general manager", () => {
-    expect(canUseChecklist(sessionWith("Owner"))).toBe(false);
-    expect(canUseChecklist(sessionWith("General manager"))).toBe(false);
-    expect(canUseChecklist(sessionWith("HR"))).toBe(false);
-    for (const role of ["Outlet manager", "Supervisor", "Fuel attendant"] as const) {
-      expect(canUseChecklist(sessionWith(role))).toBe(true);
-    }
+  it("gives the shift checklist to fuel attendants only, not portal roles", () => {
+    for (const role of PORTAL_ROLES) expect(canUseChecklist(sessionWith(role))).toBe(false);
+    expect(canUseChecklist(sessionWith("Fuel attendant"))).toBe(true);
   });
 
-  it("still gives clock-in to an owner who also holds a shift role", () => {
-    const owner = sessionWith("Owner");
+  it("still gives both to a manager who is also a fuel attendant", () => {
+    const owner = sessionWith("Outlet manager");
     const both: Session = {
       ...owner,
-      memberships: [...owner.memberships, { ...owner.memberships[0]!, role: "Supervisor" }],
+      memberships: [...owner.memberships, { ...owner.memberships[0]!, role: "Fuel attendant" }],
     };
     expect(canClockIn(both)).toBe(true);
     expect(canUseChecklist(both)).toBe(true);

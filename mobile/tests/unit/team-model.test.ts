@@ -126,17 +126,16 @@ describe("checkInvite", () => {
 });
 
 describe("Team in the tab bar", () => {
-  it("is a tab for the owner, general manager and HR", () => {
-    for (const role of ["Owner", "General manager", "HR"] as const) expect(teamIsTab(sessionAs(role))).toBe(true);
-  });
-
-  it("moves under More for the outlet manager, whose bar is full", () => {
-    expect(teamIsTab(sessionAs("Outlet manager"))).toBe(false);
-    expect(visibleTabs(sessionAs("Outlet manager"))).toHaveLength(6);
+  it("is a tab for the owner, general manager, outlet manager and HR", () => {
+    for (const role of ["Owner", "General manager", "Outlet manager", "HR"] as const) {
+      expect(teamIsTab(sessionAs(role))).toBe(true);
+    }
   });
 
   it("moves under More whenever the person's roles would need a seventh tab", () => {
-    expect(visibleTabs(sessionAs("Owner", "Supervisor"))).toEqual([
+    // An owner who also works shifts as a fuel attendant keeps the shift tabs.
+    expect(teamIsTab(sessionAs("Owner", "Fuel attendant"))).toBe(false);
+    expect(visibleTabs(sessionAs("Owner", "Fuel attendant"))).toEqual([
       "overview",
       "documents",
       "availability",
