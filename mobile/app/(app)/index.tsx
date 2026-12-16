@@ -5,8 +5,10 @@ import { ChecklistScreen } from "@/features/attendant/screens/ChecklistScreen";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { homeTab } from "@/features/auth/home-route";
 import { FingerprintOfferScreen } from "@/features/auth/screens/FingerprintOfferScreen";
+import { OverviewScreen } from "@/features/overview/screens/OverviewScreen";
 
 const HOME_SCREENS = {
+  overview: OverviewScreen,
   availability: AvailabilityScreen,
   checklist: ChecklistScreen,
   attendance: AttendanceScreen,

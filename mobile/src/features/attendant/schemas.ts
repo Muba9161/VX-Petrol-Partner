@@ -32,6 +32,8 @@ export const attendanceSchema = z.object({
   logs: z.array(
     z.object({
       id: z.string(),
+      userId: z.string(),
+      userName: z.string(),
       dayLabel: z.string(),
       clockInLabel: z.string(),
       clockOutLabel: z.string().nullable(),

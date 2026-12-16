@@ -12,15 +12,16 @@ interface AttendantLayoutProps {
   lead: string;
   /** Start the help line with the outlet name, as availability and checklist do on the web. */
   leadWithOutlet?: boolean;
+  kicker?: string;
   children: ReactNode;
 }
 
-/** Shared frame of the attendant screens, matching the web app: header card, title, content, sign out. */
-export function AttendantLayout({ title, lead, leadWithOutlet = true, children }: AttendantLayoutProps) {
+/** Shared frame of the signed-in screens, matching the web app: header card, title, content, sign out. */
+export function AttendantLayout({ title, lead, leadWithOutlet = true, kicker, children }: AttendantLayoutProps) {
   return (
     <Screen withTabBar>
       <AttendantHeader />
-      <ScreenHeader title={title} lead={lead} leadWithOutlet={leadWithOutlet} />
+      <ScreenHeader title={title} lead={lead} leadWithOutlet={leadWithOutlet} kicker={kicker} />
       {children}
       <SignOutLink />
     </Screen>

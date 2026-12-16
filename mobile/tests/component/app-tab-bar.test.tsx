@@ -6,7 +6,7 @@ import { renderSignedIn } from "../helpers/app-harness";
 
 jest.mock("@/features/outlets/api", () => ({ listOutlets: jest.fn().mockResolvedValue([]) }));
 
-const ROUTES = ["index", "fingerprint", "availability", "checklist", "attendance", "account"];
+const ROUTES = ["index", "overview", "fingerprint", "availability", "checklist", "attendance", "account"];
 
 function barProps(active: string, navigateToTab = jest.fn()): BottomTabBarProps {
   return {
@@ -38,12 +38,22 @@ describe("bottom tab bar", () => {
     ]);
   });
 
-  it("is hidden for HR, who has only attendance to show", async () => {
-    expect(await tabsFor("HR")).toEqual([]);
+  it("leads with Overview for the owner, then the floor tabs", async () => {
+    expect(await tabsFor("Owner")).toEqual(["Overview", "Availability", "Checklist", "Attendance"]);
   });
 
-  it("is hidden for the accountant", async () => {
+  it("gives HR Overview and attendance", async () => {
+    expect(await tabsFor("HR")).toEqual(["Overview", "Attendance"]);
+  });
+
+  it("is hidden for the accountant, who has only the Overview", async () => {
     expect(await tabsFor("Accountant")).toEqual([]);
+  });
+
+  it("highlights Overview when the plain home route is showing for the owner", async () => {
+    await renderSignedIn(<AppTabBar {...barProps("index")} />, { role: "Owner" });
+    const current = await screen.findByRole("tab", { name: "Overview" });
+    expect(current.props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it("marks the current tab and switches to the pressed one", async () => {

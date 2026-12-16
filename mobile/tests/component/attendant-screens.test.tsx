@@ -211,7 +211,7 @@ describe("attendance screen", () => {
   const offShift = {
     activeLog: null,
     logs: [
-      { id: "l1", dayLabel: "Yesterday", clockInLabel: "6:02 am", clockOutLabel: "2:05 pm", clockOutAt: "2026-12-13T08:35:00.000Z", durationLabel: "8h 3m" },
+      { id: "l1", userId: "user-1", userName: "Arjun R.", dayLabel: "Yesterday", clockInLabel: "6:02 am", clockOutLabel: "2:05 pm", clockOutAt: "2026-12-13T08:35:00.000Z", durationLabel: "8h 3m" },
     ],
   };
   const onShift = { activeLog: { id: "l2", clockInLabel: "6:02 am" }, logs: [] };

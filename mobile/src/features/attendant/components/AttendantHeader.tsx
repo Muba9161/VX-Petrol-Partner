@@ -23,7 +23,9 @@ export function AttendantHeader() {
 
   if (!session) return null;
   const onShift = attendance.data?.activeLog != null;
-  const status = `${onShift ? "On shift" : "Off shift"} · ${outlet?.label ?? "No outlet assigned"}`;
+  const outletLabel = outlet?.label ?? "No outlet assigned";
+  // Roles that never clock in (the accountant) see only their outlet, not a shift status.
+  const status = canClockIn ? `${onShift ? "On shift" : "Off shift"} · ${outletLabel}` : outletLabel;
 
   return (
     <>

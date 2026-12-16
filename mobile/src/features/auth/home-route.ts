@@ -1,10 +1,15 @@
 import { can } from "./permissions";
+import { canSeeOverview } from "./screen-access";
 import type { Session } from "./types";
 
-export type HomeTab = "availability" | "checklist" | "attendance" | "account";
+export type HomeTab = "overview" | "availability" | "checklist" | "attendance" | "account";
 
-/** The first screen a role can use: floor staff start on availability, HR on attendance. */
+/**
+ * The first screen a role can use. Like the web app, owners, managers, supervisors, HR and the
+ * accountant start on the Overview; fuel attendants start on availability.
+ */
 export function homeTab(session: Session | null): HomeTab {
+  if (canSeeOverview(session)) return "overview";
   if (can(session, "availability:update")) return "availability";
   if (can(session, "checklists:read")) return "checklist";
   if (can(session, "attendance:self")) return "attendance";

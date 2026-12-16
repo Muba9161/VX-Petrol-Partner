@@ -2,22 +2,25 @@ import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { TabBar, type IconName } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { homeTab } from "@/features/auth/home-route";
-import { can, type MobilePermission } from "@/features/auth/permissions";
+import { can } from "@/features/auth/permissions";
+import { canSeeOverview } from "@/features/auth/screen-access";
+import type { Session } from "@/features/auth/types";
 
 interface TabDefinition {
   label: string;
   icon: IconName;
-  /** The role permission needed to see this tab. */
-  permission: MobilePermission;
+  /** Whether the person's roles can use this tab. */
+  allowed: (session: Session | null) => boolean;
 }
 
 const TABS: Record<string, TabDefinition> = {
-  availability: { label: "Availability", icon: "pump", permission: "availability:update" },
-  checklist: { label: "Checklist", icon: "checklist", permission: "checklists:read" },
-  attendance: { label: "Attendance", icon: "clock", permission: "attendance:self" },
+  overview: { label: "Overview", icon: "grid", allowed: canSeeOverview },
+  availability: { label: "Availability", icon: "pump", allowed: (s) => can(s, "availability:update") },
+  checklist: { label: "Checklist", icon: "checklist", allowed: (s) => can(s, "checklists:read") },
+  attendance: { label: "Attendance", icon: "clock", allowed: (s) => can(s, "attendance:self") },
 };
 
-/** The web app's attendant bar: Availability, Checklist and Attendance, limited to what the role can use. */
+/** Bottom bar: Overview for portal roles, then the attendant tabs, limited to what the role can use. */
 export function AppTabBar({ state, navigateToTab }: BottomTabBarProps) {
   const { session, offerPending } = useAuth();
   const current = state.routes[state.index]?.name ?? "";
@@ -27,7 +30,7 @@ export function AppTabBar({ state, navigateToTab }: BottomTabBarProps) {
 
   const items = state.routes.flatMap((route) => {
     const tab = TABS[route.name];
-    if (!tab || !can(session, tab.permission)) return [];
+    if (!tab || !tab.allowed(session)) return [];
     return [{ key: route.name, label: tab.label, icon: tab.icon, routeKey: route.key }];
   });
 

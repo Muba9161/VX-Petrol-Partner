@@ -97,16 +97,12 @@ describe("role permissions match the server", () => {
     expect(Object.keys(server).sort()).toEqual([...MEMBERSHIP_ROLES].sort());
   });
 
-  it.each(MEMBERSHIP_ROLES)("%s has the same floor permissions as the server", (role) => {
+  it.each(MEMBERSHIP_ROLES)("%s has the same permissions as the server", (role) => {
     const mobile = ROLE_PERMISSIONS[role];
-    const checked: MobilePermission[] = [
-      "outlets:read",
-      "availability:update",
-      "checklists:read",
-      "checklists:submit",
-      "attendance:self",
-      "leave:request_self",
-    ];
+    // Every permission the phone checks for any role, so a new one is covered automatically.
+    const checked = new Set<MobilePermission>(
+      Object.values(ROLE_PERMISSIONS).flatMap((permissions) => [...permissions]),
+    );
     for (const permission of checked) {
       expect({ role, permission, allowed: mobile.has(permission) }).toEqual({
         role,

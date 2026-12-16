@@ -69,7 +69,9 @@ describe("attendant header", () => {
 
   it("does not check attendance for a role that cannot clock in", async () => {
     await renderSignedIn(layout(), { role: "Accountant" });
-    expect(await screen.findByText("Off shift · City Outlet")).toBeTruthy();
+    // The accountant never clocks in, so the header shows only the outlet, not "Off shift".
+    expect(await screen.findByText("City Outlet")).toBeTruthy();
+    expect(screen.queryByText(/Off shift|On shift/)).toBeNull();
     expect(api.attendance).not.toHaveBeenCalled();
   });
 });

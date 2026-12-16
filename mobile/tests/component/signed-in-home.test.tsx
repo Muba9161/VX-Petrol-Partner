@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import SignedInHome from "../../app/(app)/index";
 import { attendantApi } from "@/features/attendant/api";
 import { listOutlets } from "@/features/outlets/api";
+import { overviewApi } from "@/features/overview/api";
 import { renderSignedIn } from "../helpers/app-harness";
 
 jest.mock("@/features/attendant/api", () => ({
@@ -13,10 +14,26 @@ jest.mock("@/features/attendant/api", () => ({
   },
 }));
 jest.mock("@/features/outlets/api", () => ({ listOutlets: jest.fn() }));
+jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
+jest.mock("@/features/overview/api", () => ({
+  overviewApi: {
+    saarthiStatus: jest.fn(),
+    documents: jest.fn(),
+    tickets: jest.fn(),
+    team: jest.fn(),
+    billingSummary: jest.fn(),
+  },
+}));
 
 const api = attendantApi as jest.Mocked<typeof attendantApi>;
+const overview = overviewApi as jest.Mocked<typeof overviewApi>;
 
 beforeEach(() => {
+  overview.saarthiStatus.mockResolvedValue({ outletId: "outlet-1", eligible: true, visible: true, conditions: [] });
+  overview.documents.mockResolvedValue([]);
+  overview.tickets.mockResolvedValue([]);
+  overview.team.mockResolvedValue({ members: [] });
+  overview.billingSummary.mockResolvedValue({ subscription: { status: "active" }, invoices: [] });
   (listOutlets as jest.MockedFunction<typeof listOutlets>).mockResolvedValue([
     { id: "outlet-1", name: "City Outlet · Pune", label: "City Outlet", hours: "6:00 am – 10:00 pm", isOpen: true },
   ]);
@@ -39,15 +56,17 @@ describe("home route after sign-in", () => {
     expect(await screen.findByText("Petrol")).toBeTruthy();
   });
 
-  it("shows attendance for HR", async () => {
-    await renderSignedIn(<SignedInHome />, { role: "HR" });
-    expect(await screen.findByText("Attendance")).toBeTruthy();
-    expect(api.availability).not.toHaveBeenCalled();
+  it("shows the Overview for the owner, as the web portal does", async () => {
+    await renderSignedIn(<SignedInHome />, { role: "Owner" });
+    expect(await screen.findByText("Overview")).toBeTruthy();
+    expect(await screen.findByText("Live on Saarthi")).toBeTruthy();
   });
 
-  it("shows the account page for the accountant", async () => {
-    await renderSignedIn(<SignedInHome />, { role: "Accountant" });
-    expect(await screen.findByText("Arjun R.")).toBeTruthy();
+  it.each(["HR", "Accountant"] as const)("shows the Overview for %s", async (role) => {
+    await renderSignedIn(<SignedInHome />, { role });
+    expect(await screen.findByText("Overview")).toBeTruthy();
+    expect(await screen.findByText("Live on Saarthi")).toBeTruthy();
+    expect(api.availability).toHaveBeenCalledTimes(1);
   });
 
   it("shows the fingerprint offer first, then the first screen once it is answered", async () => {
