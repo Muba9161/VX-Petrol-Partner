@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Banner, useToast } from "@/components/ui";
+import { Banner } from "@/components/ui";
 import { AttendantLayout } from "@/features/attendant/components/AttendantLayout";
 import { OutletGate } from "@/features/attendant/components/OutletGate";
 import { useAttendance } from "@/features/attendant/hooks/useAttendance";
@@ -12,8 +12,8 @@ import { UploadSheet } from "@/features/documents/components/UploadSheet";
 import { useDocuments } from "@/features/documents/hooks/useDocuments";
 import type { OutletDocument } from "@/features/documents/schemas";
 import type { Outlet } from "@/features/outlets/api";
+import { useSaarthiStatus, useSaarthiVisibilitySwitch } from "@/features/saarthi/hooks/useSaarthi";
 import { useTeam } from "@/features/team/hooks/useTeam";
-import { errorMessage } from "@/lib/api/errors";
 import { greeting } from "@/lib/format";
 import { ComingUpCard } from "../components/ComingUpCard";
 import { FuelSummaryCard } from "../components/FuelSummaryCard";
@@ -21,12 +21,7 @@ import { OnShiftCard } from "../components/OnShiftCard";
 import { QueryBody } from "../components/OverviewCard";
 import { SaarthiCard } from "../components/SaarthiCard";
 import { VerificationCard } from "../components/VerificationCard";
-import {
-  useBillingSummary,
-  useSaarthiStatus,
-  useSetSaarthiVisibility,
-  useTickets,
-} from "../hooks/useOverview";
+import { useBillingSummary, useTickets } from "../hooks/useOverview";
 import { billingNotice, onShiftFrom, staffAtOutlet, summarizeDocuments } from "../overview-model";
 
 /** The web portal's Overview for owners, managers, supervisors, HR and the accountant. */
@@ -46,7 +41,6 @@ export function OverviewScreen() {
 
 function OverviewBody({ outlet }: { outlet: Outlet }) {
   const { session } = useAuth();
-  const toast = useToast();
   const allowed = {
     billing: can(session, "billing:read"),
     documents: can(session, "documents:read"),
@@ -65,7 +59,7 @@ function OverviewBody({ outlet }: { outlet: Outlet }) {
   const tickets = useTickets(outlet.id, allowed.tickets);
   const attendance = useAttendance(allowed.onShift ? outlet.id : undefined);
   const team = useTeam(allowed.team);
-  const visibility = useSetSaarthiVisibility(outlet.id);
+  const visibility = useSaarthiVisibilitySwitch(outlet);
   const [uploading, setUploading] = useState<OutletDocument | null>(null);
 
   const summary = useMemo(
@@ -73,14 +67,6 @@ function OverviewBody({ outlet }: { outlet: Outlet }) {
     [documents.data],
   );
   const notice = billing.data ? billingNotice(billing.data) : null;
-
-  function toggleVisible(visible: boolean) {
-    visibility.mutate(visible, {
-      onSuccess: () => toast.show(visible ? "Visibility switched on" : "Visibility switched off", outlet.label),
-      onError: (error) =>
-        toast.show("Could not update visibility", errorMessage(error, "Please try again."), "error"),
-    });
-  }
 
   return (
     <View style={styles.stack}>
@@ -102,8 +88,8 @@ function OverviewBody({ outlet }: { outlet: Outlet }) {
         {(status) => (
           <SaarthiCard
             status={status}
-            onToggleVisible={allowed.visibility ? toggleVisible : null}
-            saving={visibility.isPending}
+            onToggleVisible={allowed.visibility ? visibility.toggle : null}
+            saving={visibility.saving}
           />
         )}
       </QueryBody>

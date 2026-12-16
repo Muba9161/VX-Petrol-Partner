@@ -46,6 +46,13 @@ export function canSeeOperations(session: Session | null): boolean {
   return activeRoles(session).some((role) => OPERATIONS_ROLES.includes(role));
 }
 
+/** The web portal shows the Saarthi listing to these roles (`src/features/portal/nav.ts`). */
+export const SAARTHI_ROLES: readonly MembershipRole[] = ["Owner", "General manager", "Outlet manager"];
+
+export function canSeeSaarthi(session: Session | null): boolean {
+  return activeRoles(session).some((role) => SAARTHI_ROLES.includes(role));
+}
+
 /**
  * Roles that use the web owner portal, whose navigation has no personal clock-in or shift checklist
  * (those live only in the separate attendant app). As Sir decided, the app gives these roles neither

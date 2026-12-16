@@ -3,12 +3,13 @@ import { router } from "expo-router";
 import { documentsApi } from "@/features/documents/api";
 import { listOutlets, outletsApi } from "@/features/outlets/api";
 import { OutletsScreen } from "@/features/outlets/screens/OutletsScreen";
-import { overviewApi } from "@/features/overview/api";
+import { saarthiApi } from "@/features/saarthi/api";
 import { teamApi } from "@/features/team/api";
 import { ApiClientError } from "@/lib/api/errors";
 import { renderSignedIn } from "../helpers/app-harness";
 import { makeDocument } from "../helpers/fake-documents";
 import { makeOutlet } from "../helpers/fake-outlets";
+import { makeSaarthiStatus } from "../helpers/fake-saarthi";
 import { makeMember, makeTeam } from "../helpers/fake-team";
 
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
@@ -17,13 +18,13 @@ jest.mock("@/features/outlets/api", () => ({
   outletsApi: { create: jest.fn(), update: jest.fn(), entities: jest.fn(), createEntity: jest.fn() },
 }));
 jest.mock("@/features/documents/api", () => ({ documentsApi: { list: jest.fn() } }));
-jest.mock("@/features/overview/api", () => ({ overviewApi: { saarthiStatus: jest.fn() } }));
+jest.mock("@/features/saarthi/api", () => ({ saarthiApi: { status: jest.fn() } }));
 jest.mock("@/features/team/api", () => ({ teamApi: { list: jest.fn() } }));
 
 const outlets = listOutlets as jest.MockedFunction<typeof listOutlets>;
 const api = outletsApi as jest.Mocked<typeof outletsApi>;
 const docs = documentsApi as jest.Mocked<typeof documentsApi>;
-const overview = overviewApi as jest.Mocked<typeof overviewApi>;
+const saarthi = saarthiApi as jest.Mocked<typeof saarthiApi>;
 const team = teamApi as jest.Mocked<typeof teamApi>;
 
 const CITY = makeOutlet({ id: "outlet-1", name: "City Outlet · Pune", label: "City Outlet", fuels: ["petrol", "cng"] });
@@ -61,8 +62,8 @@ beforeEach(() => {
         : [],
     ),
   );
-  overview.saarthiStatus.mockImplementation((id) =>
-    Promise.resolve({ outletId: id, eligible: id === CITY.id, visible: true, conditions: [] }),
+  saarthi.status.mockImplementation((id) =>
+    Promise.resolve(makeSaarthiStatus({ outletId: id, eligible: id === CITY.id, visible: true })),
   );
   team.list.mockResolvedValue(
     makeTeam({

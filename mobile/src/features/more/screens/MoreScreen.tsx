@@ -5,7 +5,7 @@ import { AttendantLayout } from "@/features/attendant/components/AttendantLayout
 import { teamIsTab } from "@/features/attendant/tabs";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { can } from "@/features/auth/permissions";
-import { canSeeOutlets, canSeeTeam } from "@/features/auth/screen-access";
+import { canSeeOutlets, canSeeSaarthi, canSeeTeam } from "@/features/auth/screen-access";
 import { operationsSections, sectionsSummary } from "@/features/operations/operations-model";
 import { useActiveOutlet } from "@/features/outlets/ActiveOutletProvider";
 import { useTeam } from "@/features/team/hooks/useTeam";
@@ -46,6 +46,15 @@ export function MoreScreen() {
               title="Operations"
               meta={sectionsSummary(operations)}
               onPress={() => router.navigate("/operations")}
+              trailing={chevron}
+            />
+          ) : null}
+          {canSeeSaarthi(session) ? (
+            <Row
+              icon="signal"
+              title="Saarthi listing"
+              meta="Eligibility, driver preview and sync"
+              onPress={() => router.navigate("/saarthi")}
               trailing={chevron}
             />
           ) : null}

@@ -17,6 +17,7 @@ export default function SignedInLayout() {
         <Tabs.Screen name="more" />
         <Tabs.Screen name="outlets" options={{ href: null }} />
         <Tabs.Screen name="operations" options={{ href: null }} />
+        <Tabs.Screen name="saarthi" options={{ href: null }} />
         <Tabs.Screen name="account" />
       </Tabs>
     </ActiveOutletProvider>

@@ -5,12 +5,14 @@ import { documentsApi } from "@/features/documents/api";
 import { listOutlets } from "@/features/outlets/api";
 import { overviewApi } from "@/features/overview/api";
 import { OverviewScreen } from "@/features/overview/screens/OverviewScreen";
-import type { SaarthiStatus } from "@/features/overview/schemas";
+import { saarthiApi } from "@/features/saarthi/api";
+import type { SaarthiStatus } from "@/features/saarthi/schemas";
 import { teamApi } from "@/features/team/api";
 import { ApiClientError } from "@/lib/api/errors";
 import { renderSignedIn } from "../helpers/app-harness";
 import { makeOutlet } from "../helpers/fake-outlets";
 import { makeDocument } from "../helpers/fake-documents";
+import { makeSaarthiStatus } from "../helpers/fake-saarthi";
 import { makeMember, makeTeam } from "../helpers/fake-team";
 
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
@@ -19,13 +21,9 @@ jest.mock("@/features/attendant/api", () => ({
   attendantApi: { availability: jest.fn(), attendance: jest.fn() },
 }));
 jest.mock("@/features/overview/api", () => ({
-  overviewApi: {
-    saarthiStatus: jest.fn(),
-    setSaarthiVisibility: jest.fn(),
-    tickets: jest.fn(),
-    billingSummary: jest.fn(),
-  },
+  overviewApi: { tickets: jest.fn(), billingSummary: jest.fn() },
 }));
+jest.mock("@/features/saarthi/api", () => ({ saarthiApi: { status: jest.fn(), setVisibility: jest.fn() } }));
 jest.mock("@/features/team/api", () => ({ teamApi: { list: jest.fn() } }));
 jest.mock("@/features/documents/api", () => ({
   documentsApi: { list: jest.fn(), requestUpload: jest.fn(), confirmUpload: jest.fn() },
@@ -34,6 +32,7 @@ jest.mock("@/features/documents/pickers", () => ({ pickDocument: jest.fn() }));
 
 const attendant = attendantApi as jest.Mocked<typeof attendantApi>;
 const overview = overviewApi as jest.Mocked<typeof overviewApi>;
+const saarthi = saarthiApi as jest.Mocked<typeof saarthiApi>;
 const documents = documentsApi as jest.Mocked<typeof documentsApi>;
 const team = teamApi as jest.Mocked<typeof teamApi>;
 
@@ -46,7 +45,7 @@ const CONDITIONS: SaarthiStatus["conditions"] = [
 /** An expiry a whole number of days from now, minus a minute so it rounds up to exactly `days`. */
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000 - 60_000).toISOString();
 
-const SAARTHI: SaarthiStatus = { outletId: "outlet-1", eligible: false, visible: false, conditions: CONDITIONS };
+const SAARTHI: SaarthiStatus = makeSaarthiStatus({ conditions: CONDITIONS });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -68,8 +67,8 @@ beforeEach(() => {
       { id: "l2", userId: "u-anita", userName: "Anita M.", dayLabel: "15 December 2026", clockInLabel: "6:00 am", clockOutLabel: "2:00 pm", clockOutAt: "2026-12-15T08:30:00.000Z", durationLabel: "8h" },
     ],
   });
-  overview.saarthiStatus.mockResolvedValue(SAARTHI);
-  overview.setSaarthiVisibility.mockResolvedValue({ id: "outlet-1", saarthiVisibilityEnabled: true });
+  saarthi.status.mockResolvedValue(SAARTHI);
+  saarthi.setVisibility.mockResolvedValue({ id: "outlet-1", saarthiVisibilityEnabled: true });
   documents.list.mockResolvedValue([
     makeDocument({ id: "d1", title: "PESO licence", status: "verified", expiresAt: inDays(20) }),
     makeDocument({ id: "d2", title: "Trade licence", status: "rejected", rejectionReason: "The copy is blurred" }),
@@ -152,11 +151,11 @@ describe("Overview for the owner", () => {
   it("switches Saarthi visibility on and keeps it on once saved", async () => {
     await renderSignedIn(<OverviewScreen />, { role: "Owner" });
     const toggle = await screen.findByRole("switch", { name: "Show this outlet on Saarthi" });
-    overview.saarthiStatus.mockResolvedValue({ ...SAARTHI, visible: true });
+    saarthi.status.mockResolvedValue({ ...SAARTHI, visible: true });
 
     await fireEvent.press(toggle);
 
-    expect(overview.setSaarthiVisibility).toHaveBeenCalledWith("outlet-1", true);
+    expect(saarthi.setVisibility).toHaveBeenCalledWith("outlet-1", true);
     expect(await screen.findByText("Visibility switched on")).toBeTruthy();
     await waitFor(() =>
       expect(screen.getByRole("switch", { name: "Show this outlet on Saarthi" }).props.accessibilityState).toMatchObject({
@@ -166,7 +165,7 @@ describe("Overview for the owner", () => {
   });
 
   it("moves the switch at once while saving", async () => {
-    overview.setSaarthiVisibility.mockReturnValue(new Promise(() => {}));
+    saarthi.setVisibility.mockReturnValue(new Promise(() => {}));
     await renderSignedIn(<OverviewScreen />, { role: "Owner" });
 
     await fireEvent.press(await screen.findByRole("switch", { name: "Show this outlet on Saarthi" }));
@@ -180,13 +179,13 @@ describe("Overview for the owner", () => {
   });
 
   it("moves the switch back and says so when saving fails", async () => {
-    overview.setSaarthiVisibility.mockRejectedValue(
+    saarthi.setVisibility.mockRejectedValue(
       new ApiClientError(403, "FORBIDDEN", "You do not have permission for this outlet action."),
     );
     await renderSignedIn(<OverviewScreen />, { role: "Owner" });
     const toggle = await screen.findByRole("switch", { name: "Show this outlet on Saarthi" });
     // The reload after a failed save never returns, so only the rollback can move the switch back.
-    overview.saarthiStatus.mockReturnValue(new Promise(() => {}));
+    saarthi.status.mockReturnValue(new Promise(() => {}));
 
     await fireEvent.press(toggle);
 

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { AppText, Chip, Icon, Switch } from "@/components/ui";
+import { AppText, Chip, Switch } from "@/components/ui";
+import { ConditionList } from "@/features/saarthi/components/ConditionList";
+import type { SaarthiStatus } from "@/features/saarthi/schemas";
 import { useTheme } from "@/theme/ThemeProvider";
-import { fonts, MIN_TOUCH, radii } from "@/theme/tokens";
+import { fonts, radii } from "@/theme/tokens";
 import { conditionsLeft } from "../overview-model";
-import type { SaarthiCondition, SaarthiStatus } from "../schemas";
 import { OverviewCard } from "./OverviewCard";
 
 interface SaarthiCardProps {
@@ -52,13 +53,7 @@ export function SaarthiCard({ status, onToggleVisible, saving }: SaarthiCardProp
           {open ? "Hide" : "Show"}
         </AppText>
       </Pressable>
-      {open ? (
-        <View style={styles.conditions}>
-          {status.conditions.map((condition) => (
-            <ConditionRow key={condition.key} condition={condition} />
-          ))}
-        </View>
-      ) : null}
+      {open ? <ConditionList conditions={status.conditions} /> : null}
 
       <View style={[styles.visibility, { borderTopColor: colors.line }]}>
         <View style={styles.text}>
@@ -84,28 +79,6 @@ export function SaarthiCard({ status, onToggleVisible, saving }: SaarthiCardProp
   );
 }
 
-function ConditionRow({ condition }: { condition: SaarthiCondition }) {
-  const { colors } = useTheme();
-  const palette = condition.ok ? colors.success : colors.neutral;
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${condition.label}, ${condition.ok ? "met" : "not met"}. ${condition.detail}`}
-      style={styles.condition}
-    >
-      <View style={[styles.mark, { backgroundColor: palette.bg, borderColor: palette.border }]}>
-        <Icon name={condition.ok ? "check" : "close"} size={15} color={palette.text} />
-      </View>
-      <View style={styles.text}>
-        <AppText variant="body" style={styles.toggleTitle}>
-          {condition.label}
-        </AppText>
-        <AppText variant="meta">{condition.detail}</AppText>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0, gap: 4 },
   toggle: {
@@ -119,16 +92,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   toggleTitle: { fontFamily: fonts.bodySemiBold, fontSize: 14 },
-  conditions: { gap: 8 },
-  condition: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: MIN_TOUCH },
-  mark: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   visibility: {
     flexDirection: "row",
     alignItems: "center",

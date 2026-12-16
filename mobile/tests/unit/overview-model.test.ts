@@ -3,7 +3,13 @@ import path from "node:path";
 import type { AttendanceLog } from "@/features/attendant/schemas";
 import { homeTab } from "@/features/auth/home-route";
 import { MEMBERSHIP_ROLES, type MembershipRole } from "@/features/auth/roles";
-import { OPERATIONS_ROLES, OUTLETS_ROLES, OVERVIEW_ROLES, TEAM_ROLES } from "@/features/auth/screen-access";
+import {
+  OPERATIONS_ROLES,
+  OUTLETS_ROLES,
+  OVERVIEW_ROLES,
+  SAARTHI_ROLES,
+  TEAM_ROLES,
+} from "@/features/auth/screen-access";
 import type { Session } from "@/features/auth/types";
 import {
   billingNotice,
@@ -192,6 +198,7 @@ describe("Portal page roles match the web portal", () => {
     ["Outlets", OUTLETS_ROLES],
     ["Team", TEAM_ROLES],
     ["Operations", OPERATIONS_ROLES],
+    ["Saarthi listing", SAARTHI_ROLES],
   ] as const)("gives %s to the same roles as the web navigation", (label, roles) => {
     expect([...roles].sort()).toEqual(webRolesFor(label).sort());
     for (const role of roles) expect(MEMBERSHIP_ROLES).toContain(role);

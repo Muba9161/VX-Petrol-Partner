@@ -2,15 +2,6 @@ import { z } from "zod";
 
 /** Only the fields the Overview reads; extra fields from the server are ignored. */
 
-export const saarthiStatusSchema = z.object({
-  outletId: z.string(),
-  eligible: z.boolean(),
-  visible: z.boolean(),
-  conditions: z.array(
-    z.object({ key: z.string(), label: z.string(), detail: z.string(), ok: z.boolean() }),
-  ),
-});
-
 export const TICKET_STATUSES = ["open", "in_progress", "resolved"] as const;
 
 export const ticketSchema = z.object({
@@ -33,13 +24,6 @@ export const billingSummarySchema = z.object({
   ),
 });
 
-export const outletVisibilitySchema = z.object({
-  id: z.string(),
-  saarthiVisibilityEnabled: z.boolean(),
-});
-
-export type SaarthiStatus = z.infer<typeof saarthiStatusSchema>;
-export type SaarthiCondition = SaarthiStatus["conditions"][number];
 export type Ticket = z.infer<typeof ticketSchema>;
 export type TicketStatus = Ticket["status"];
 export type BillingSummary = z.infer<typeof billingSummarySchema>;

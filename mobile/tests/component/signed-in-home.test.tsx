@@ -4,10 +4,12 @@ import { attendantApi } from "@/features/attendant/api";
 import { documentsApi } from "@/features/documents/api";
 import { listOutlets } from "@/features/outlets/api";
 import { overviewApi } from "@/features/overview/api";
+import { saarthiApi } from "@/features/saarthi/api";
 import { teamApi } from "@/features/team/api";
 import { renderSignedIn } from "../helpers/app-harness";
 import { makeOutlet } from "../helpers/fake-outlets";
 import { makeTeam } from "../helpers/fake-team";
+import { makeSaarthiStatus } from "../helpers/fake-saarthi";
 
 jest.mock("@/features/attendant/api", () => ({
   attendantApi: {
@@ -20,21 +22,19 @@ jest.mock("@/features/attendant/api", () => ({
 jest.mock("@/features/outlets/api", () => ({ listOutlets: jest.fn() }));
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
 jest.mock("@/features/overview/api", () => ({
-  overviewApi: {
-    saarthiStatus: jest.fn(),
-    tickets: jest.fn(),
-    billingSummary: jest.fn(),
-  },
+  overviewApi: { tickets: jest.fn(), billingSummary: jest.fn() },
 }));
+jest.mock("@/features/saarthi/api", () => ({ saarthiApi: { status: jest.fn() } }));
 jest.mock("@/features/team/api", () => ({ teamApi: { list: jest.fn() } }));
 jest.mock("@/features/documents/api", () => ({ documentsApi: { list: jest.fn() } }));
 
 const api = attendantApi as jest.Mocked<typeof attendantApi>;
+const saarthi = saarthiApi as jest.Mocked<typeof saarthiApi>;
 const overview = overviewApi as jest.Mocked<typeof overviewApi>;
 const documents = documentsApi as jest.Mocked<typeof documentsApi>;
 
 beforeEach(() => {
-  overview.saarthiStatus.mockResolvedValue({ outletId: "outlet-1", eligible: true, visible: true, conditions: [] });
+  saarthi.status.mockResolvedValue(makeSaarthiStatus({ eligible: true, visible: true }));
   documents.list.mockResolvedValue([]);
   overview.tickets.mockResolvedValue([]);
   (teamApi.list as jest.MockedFunction<typeof teamApi.list>).mockResolvedValue(makeTeam());

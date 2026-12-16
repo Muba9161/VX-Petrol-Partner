@@ -44,6 +44,18 @@ describe("More", () => {
     },
   );
 
+  it.each(["Owner", "General manager", "Outlet manager"] as const)("lists the Saarthi listing for the %s and opens it", async (role) => {
+    await renderSignedIn(<MoreScreen />, { role });
+    await fireEvent.press(await screen.findByRole("button", { name: "Saarthi listing, Eligibility, driver preview and sync" }));
+    expect(router.navigate).toHaveBeenCalledWith("/saarthi");
+  });
+
+  it.each(["Supervisor", "HR", "Accountant"] as const)("leaves the Saarthi listing out for the %s, as the web does", async (role) => {
+    await renderSignedIn(<MoreScreen />, { role });
+    await screen.findByRole("button", { name: /^Outlets/ });
+    expect(screen.queryByRole("button", { name: /^Saarthi listing/ })).toBeNull();
+  });
+
   it("lists Operations with the sections the person can use, and opens it", async () => {
     await renderSignedIn(<MoreScreen />, { role: "Owner" });
     const row = await screen.findByRole("button", {

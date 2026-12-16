@@ -1,26 +1,11 @@
 import { z } from "zod";
 import { api } from "@/lib/api/instance";
-import {
-  billingSummarySchema,
-  outletVisibilitySchema,
-  saarthiStatusSchema,
-  ticketSchema,
-} from "./schemas";
+import { billingSummarySchema, ticketSchema } from "./schemas";
 
 const outletPath = (outletId: string) => `/api/v1/outlets/${encodeURIComponent(outletId)}`;
 
 /** The backend calls behind the Overview. The server checks every role and outlet. */
 export const overviewApi = {
-  saarthiStatus: (outletId: string) =>
-    api.request(`${outletPath(outletId)}/saarthi-status`, { schema: saarthiStatusSchema }),
-
-  setSaarthiVisibility: (outletId: string, visible: boolean) =>
-    api.request(outletPath(outletId), {
-      method: "PATCH",
-      body: { saarthiVisibilityEnabled: visible },
-      schema: outletVisibilitySchema,
-    }),
-
   tickets: (outletId: string) =>
     api.request(`${outletPath(outletId)}/tickets`, { schema: z.array(ticketSchema) }),
 
