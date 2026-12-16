@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { AppText, Chip, ProgressBar, Surface, Tabs } from "@/components/ui";
+import { AppText, Chip, FadeIn, ProgressBar, Surface, Tabs } from "@/components/ui";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/tokens";
 import { TICKET_STATUS } from "@/features/operations/operations-model";
@@ -33,16 +33,18 @@ export function ComingUpCard({ renewals, tickets }: ComingUpCardProps) {
     <OverviewCard kicker="Coming up">
       <AppText variant="heading">{TITLES[list]}</AppText>
       {options.length > 1 ? <Tabs options={options} value={list} onChange={setPicked} /> : null}
-      {list === "renewals" && renewals ? (
-        <QueryBody query={renewals} failure="Could not load renewals.">
-          {(items) => <RenewalList items={items} />}
-        </QueryBody>
-      ) : null}
-      {list === "maintenance" && tickets ? (
-        <QueryBody query={tickets} failure="Could not load maintenance tickets.">
-          {(items) => <TicketList items={items.slice(0, 3)} />}
-        </QueryBody>
-      ) : null}
+      <FadeIn key={list}>
+        {list === "renewals" && renewals ? (
+          <QueryBody query={renewals} failure="Could not load renewals.">
+            {(items) => <RenewalList items={items} />}
+          </QueryBody>
+        ) : null}
+        {list === "maintenance" && tickets ? (
+          <QueryBody query={tickets} failure="Could not load maintenance tickets.">
+            {(items) => <TicketList items={items.slice(0, 3)} />}
+          </QueryBody>
+        ) : null}
+      </FadeIn>
     </OverviewCard>
   );
 }

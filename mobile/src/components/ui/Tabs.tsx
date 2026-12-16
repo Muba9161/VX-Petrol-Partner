@@ -1,7 +1,10 @@
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Animated, ScrollView, StyleSheet, View, type LayoutRectangle } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts, MIN_TOUCH, radii } from "@/theme/tokens";
 import { AppText } from "./AppText";
+import { PressableScale } from "./PressableScale";
+import { useSlidingHighlight } from "./useSlidingHighlight";
 
 interface TabsProps<T extends string> {
   options: readonly { value: T; label: string }[];
@@ -11,29 +14,51 @@ interface TabsProps<T extends string> {
   scrollable?: boolean;
 }
 
-/** Pill group for switching views, such as an outlet or a range. */
+/**
+ * Pill group for switching views, such as an outlet or a range. The highlight slides to the
+ * chosen tab; with reduced motion it jumps there.
+ */
 export function Tabs<T extends string>({ options, value, onChange, scrollable = false }: TabsProps<T>) {
   const { colors } = useTheme();
+  const [layouts, setLayouts] = useState<Partial<Record<T, LayoutRectangle>>>({});
+  const selectedLayout = layouts[value];
+  const highlight = useSlidingHighlight(selectedLayout);
+
   const tabs = options.map((option) => {
     const selected = option.value === value;
     return (
-      <Pressable
+      <PressableScale
         key={option.value}
         accessibilityRole="tab"
         accessibilityState={{ selected }}
         onPress={() => onChange(option.value)}
+        onLayout={(event) => {
+          const layout = event.nativeEvent.layout;
+          setLayouts((current) => ({ ...current, [option.value]: layout }));
+        }}
         style={[
           styles.tab,
           scrollable ? styles.tabNatural : styles.tabFill,
-          selected && { backgroundColor: colors.active, borderColor: colors.activeBorder },
+          // Until the tabs are measured the chosen one carries its own highlight.
+          selected && !selectedLayout && { backgroundColor: colors.active, borderColor: colors.activeBorder },
         ]}
       >
         <AppText variant="meta" color={selected ? "strong" : "muted"} style={styles.label}>
           {option.label}
         </AppText>
-      </Pressable>
+      </PressableScale>
     );
   });
+  const indicator = selectedLayout ? (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.indicator,
+        { backgroundColor: colors.active, borderColor: colors.activeBorder },
+        { top: selectedLayout.y, height: selectedLayout.height, left: highlight.left, width: highlight.width },
+      ]}
+    />
+  ) : null;
   const groupStyle = [styles.group, { backgroundColor: colors.chip, borderColor: colors.chipBorder }];
 
   if (scrollable) {
@@ -45,12 +70,14 @@ export function Tabs<T extends string>({ options, value, onChange, scrollable = 
         style={groupStyle}
         contentContainerStyle={styles.row}
       >
+        {indicator}
         {tabs}
       </ScrollView>
     );
   }
   return (
     <View accessibilityRole="tablist" style={[groupStyle, styles.row]}>
+      {indicator}
       {tabs}
     </View>
   );
@@ -74,5 +101,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "transparent",
   },
+  indicator: { position: "absolute", borderRadius: radii.pill, borderWidth: 1 },
   label: { fontFamily: fonts.bodySemiBold },
 });

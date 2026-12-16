@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { EmptyState, ErrorState, PermissionState, Skeleton } from "@/components/ui";
+import { EmptyState, ErrorState, FadeIn, PermissionState, Skeleton } from "@/components/ui";
 import { useCan, type MobilePermission } from "@/features/auth/permissions";
 import { useActiveOutlet } from "@/features/outlets/ActiveOutletProvider";
 import type { Outlet } from "@/features/outlets/api";
@@ -30,5 +30,6 @@ export function OutletGate({ permission, allowed = true, children }: OutletGateP
       />
     );
   }
-  return <>{children(outlet)}</>;
+  // A new outlet's content eases in instead of popping.
+  return <FadeIn key={outlet.id}>{children(outlet)}</FadeIn>;
 }

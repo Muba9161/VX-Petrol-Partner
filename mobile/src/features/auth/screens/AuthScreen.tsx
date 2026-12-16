@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { AppText, Banner, BrandMark, Button, Glass, Screen, Tabs } from "@/components/ui";
+import { AppText, Banner, BrandMark, Button, FadeIn, Glass, Screen, Tabs } from "@/components/ui";
 import { fonts, MIN_TOUCH } from "@/theme/tokens";
 import { useAuth } from "../AuthProvider";
 import { EmailCodeForm } from "../components/EmailCodeForm";
@@ -89,24 +89,26 @@ export function AuthScreen() {
             <Tabs options={METHODS} value={method} onChange={chooseMethod} />
           ) : null}
           {statusNote ? <Banner tone="success" message={statusNote} /> : null}
-          {!signingIn ? <RegisterForm /> : null}
-          {signingIn && method === "password" ? (
-            <SignInForm onForgotPassword={() => chooseMethod("reset")} />
-          ) : null}
-          {signingIn && method === "code" ? <EmailCodeForm key="code" purpose="login" /> : null}
-          {signingIn && method === "reset" ? (
-            <>
-              <EmailCodeForm
-                key="reset"
-                purpose="password_reset"
-                onPasswordReset={(message) => {
-                  setMethod("password");
-                  setStatusNote(message);
-                }}
-              />
-              <Button label="Back to sign in" variant="ghost" size="sm" onPress={() => chooseMethod("password")} />
-            </>
-          ) : null}
+          <FadeIn key={signingIn ? method : "register"} style={styles.forms}>
+            {!signingIn ? <RegisterForm /> : null}
+            {signingIn && method === "password" ? (
+              <SignInForm onForgotPassword={() => chooseMethod("reset")} />
+            ) : null}
+            {signingIn && method === "code" ? <EmailCodeForm key="code" purpose="login" /> : null}
+            {signingIn && method === "reset" ? (
+              <>
+                <EmailCodeForm
+                  key="reset"
+                  purpose="password_reset"
+                  onPasswordReset={(message) => {
+                    setMethod("password");
+                    setStatusNote(message);
+                  }}
+                />
+                <Button label="Back to sign in" variant="ghost" size="sm" onPress={() => chooseMethod("password")} />
+              </>
+            ) : null}
+          </FadeIn>
           {fingerprintEnabled && signingIn && method !== "reset" ? <FingerprintShortcut /> : null}
           <View style={styles.switchRow}>
             <AppText variant="meta" color="muted" style={styles.switchText}>
@@ -160,6 +162,7 @@ const styles = StyleSheet.create({
   brandName: { fontFamily: fonts.display, fontSize: 17, lineHeight: 21 },
   brandKicker: { fontSize: 10.5, letterSpacing: 1.6 },
   card: { gap: 16 },
+  forms: { gap: 16 },
   heading: { gap: 4 },
   title: { fontSize: 22, lineHeight: 26 },
   shortcut: { gap: 8 },

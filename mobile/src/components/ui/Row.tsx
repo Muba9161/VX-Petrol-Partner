@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts, radii } from "@/theme/tokens";
 import { AppText } from "./AppText";
 import { Icon, type IconName } from "./Icon";
+import { PressableScale } from "./PressableScale";
 
 interface RowProps {
   title: string;
@@ -42,14 +43,15 @@ export function Row({ title, meta, icon, leading, trailing, onPress }: RowProps)
 
   if (!onPress) return <View style={style}>{content}</View>;
   return (
-    <Pressable
+    <PressableScale
+      pressedScale={0.985}
       accessibilityRole="button"
       accessibilityLabel={meta ? `${title}, ${meta}` : title}
       onPress={onPress}
-      style={({ pressed }) => [style, pressed && styles.pressed]}
+      style={style}
     >
       {content}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -64,7 +66,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.row,
     borderWidth: 1,
   },
-  pressed: { transform: [{ scale: 0.985 }] },
   iconBox: {
     width: 40,
     height: 40,

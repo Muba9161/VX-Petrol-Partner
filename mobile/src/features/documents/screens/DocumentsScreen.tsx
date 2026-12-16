@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { AppText, Button, ErrorState, Glass, Skeleton, Tabs, VerificationRing } from "@/components/ui";
+import { AppText, Button, ErrorState, FadeIn, Glass, Skeleton, Tabs, VerificationRing } from "@/components/ui";
 import { AttendantLayout } from "@/features/attendant/components/AttendantLayout";
 import { OutletGate } from "@/features/attendant/components/OutletGate";
 import { useCan } from "@/features/auth/permissions";
@@ -81,31 +81,33 @@ function DocumentsBody({ outlet }: { outlet: Outlet }) {
         onChange={setFilter}
       />
 
-      {list.length === 0 ? (
-        <Glass>
-          <View style={styles.empty}>
-            <AppText variant="heading" style={styles.centered}>
-              Nothing in this view
-            </AppText>
-            <AppText variant="lead" style={styles.centered}>
-              {filter === "attention" ? "No required documents need attention." : "No documents match this filter."}
-            </AppText>
-            <Button label="Show all documents" variant="ghost" onPress={() => setFilter("all")} />
+      <FadeIn key={filter}>
+        {list.length === 0 ? (
+          <Glass>
+            <View style={styles.empty}>
+              <AppText variant="heading" style={styles.centered}>
+                Nothing in this view
+              </AppText>
+              <AppText variant="lead" style={styles.centered}>
+                {filter === "attention" ? "No required documents need attention." : "No documents match this filter."}
+              </AppText>
+              <Button label="Show all documents" variant="ghost" onPress={() => setFilter("all")} />
+            </View>
+          </Glass>
+        ) : (
+          <View style={styles.list}>
+            {list.map((doc) => (
+              <DocumentRow
+                key={doc.id}
+                doc={doc}
+                now={now}
+                onUpload={canUpload ? () => setUploading(doc) : null}
+                onHistory={() => setHistory(doc)}
+              />
+            ))}
           </View>
-        </Glass>
-      ) : (
-        <View style={styles.list}>
-          {list.map((doc) => (
-            <DocumentRow
-              key={doc.id}
-              doc={doc}
-              now={now}
-              onUpload={canUpload ? () => setUploading(doc) : null}
-              onHistory={() => setHistory(doc)}
-            />
-          ))}
-        </View>
-      )}
+        )}
+      </FadeIn>
 
       <AppText variant="meta" style={styles.centered}>
         OMC, PESO, Legal Metrology, Fire NOC and PCB records are never approved on OCR alone.

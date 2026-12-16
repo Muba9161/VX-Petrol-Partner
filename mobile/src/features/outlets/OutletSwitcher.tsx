@@ -1,5 +1,5 @@
-import { Pressable, ScrollView, StyleSheet } from "react-native";
-import { AppText } from "@/components/ui";
+import { ScrollView, StyleSheet } from "react-native";
+import { AppText, PressableScale } from "@/components/ui";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts, MIN_TOUCH, radii } from "@/theme/tokens";
 import { useActiveOutlet } from "./ActiveOutletProvider";
@@ -20,7 +20,7 @@ export function OutletSwitcher() {
       {outlets.map((item) => {
         const selected = item.id === outlet?.id;
         return (
-          <Pressable
+          <PressableScale
             key={item.id}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
@@ -38,7 +38,7 @@ export function OutletSwitcher() {
             >
               {item.label}
             </AppText>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </ScrollView>

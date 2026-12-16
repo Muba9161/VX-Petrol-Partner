@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Button, Chip, EmptyState, Row, Tabs } from "@/components/ui";
+import { Button, Chip, EmptyState, FadeIn, Row, Tabs } from "@/components/ui";
 import { useCan } from "@/features/auth/permissions";
 import { useEquipment, useTickets } from "../hooks/useOperations";
 import { filterTickets, TICKET_STATUS, ticketMeta, type TicketFilter } from "../operations-model";
@@ -36,33 +36,35 @@ export function MaintenancePanel({ outletId }: { outletId: string }) {
             {canCreate ? <Button label="New ticket" icon="plus" onPress={() => setCreating(true)} /> : null}
             <Tabs options={FILTERS} value={filter} onChange={setFilter} />
 
-            {list.length === 0 ? (
-              <EmptyState
-                title="No tickets"
-                message="No maintenance tickets match this view."
-                {...(filter !== "all"
-                  ? { actionLabel: "Show all tickets", onAction: () => setFilter("all") }
-                  : canCreate
-                    ? { actionLabel: "New ticket", onAction: () => setCreating(true) }
-                    : {})}
-              />
-            ) : (
-              <View style={styles.list} accessibilityLabel="Maintenance tickets">
-                {list.map((ticket) => {
-                  const status = TICKET_STATUS[ticket.status];
-                  return (
-                    <Row
-                      key={ticket.id}
-                      icon="wrench"
-                      title={ticket.title}
-                      meta={ticketMeta(ticket)}
-                      trailing={<Chip label={status.label} tone={status.tone} />}
-                      onPress={() => setOpenId(ticket.id)}
-                    />
-                  );
-                })}
-              </View>
-            )}
+            <FadeIn key={filter}>
+              {list.length === 0 ? (
+                <EmptyState
+                  title="No tickets"
+                  message="No maintenance tickets match this view."
+                  {...(filter !== "all"
+                    ? { actionLabel: "Show all tickets", onAction: () => setFilter("all") }
+                    : canCreate
+                      ? { actionLabel: "New ticket", onAction: () => setCreating(true) }
+                      : {})}
+                />
+              ) : (
+                <View style={styles.list} accessibilityLabel="Maintenance tickets">
+                  {list.map((ticket) => {
+                    const status = TICKET_STATUS[ticket.status];
+                    return (
+                      <Row
+                        key={ticket.id}
+                        icon="wrench"
+                        title={ticket.title}
+                        meta={ticketMeta(ticket)}
+                        trailing={<Chip label={status.label} tone={status.tone} />}
+                        onPress={() => setOpenId(ticket.id)}
+                      />
+                    );
+                  })}
+                </View>
+              )}
+            </FadeIn>
 
             <TicketSheet outletId={outletId} ticket={open} canUpdate={canUpdate} onClose={() => setOpenId(null)} />
             {canCreate ? (

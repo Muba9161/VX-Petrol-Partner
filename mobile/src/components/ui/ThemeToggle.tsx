@@ -1,11 +1,17 @@
+import { BlurView } from "expo-blur";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet } from "react-native";
+import { Animated, Easing, StyleSheet, View } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { MIN_TOUCH } from "@/theme/tokens";
 import { useReducedMotion } from "@/theme/useReducedMotion";
 import { Icon } from "./Icon";
+import { PressableScale } from "./PressableScale";
 
-/** 44px round toggle: a sun in dark mode, a moon in light mode, swapping with a quarter turn. */
+/**
+ * 44px round frosted-glass toggle: a sun in dark mode, a moon in light mode, swapping with a
+ * quarter turn. Blurred backdrop, glass tint, a soft light falling from the top and a glass rim
+ * with a shadow underneath for depth, all from the theme's glass colours.
+ */
 export function ThemeToggle() {
   const { colors, toggleTheme } = useTheme();
   const reduced = useReducedMotion();
@@ -29,16 +35,30 @@ export function ThemeToggle() {
   }, [dark, reduced, swap]);
 
   return (
-    <Pressable
+    <PressableScale
+      pressedScale={0.95}
       accessibilityRole="button"
       accessibilityLabel={dark ? "Switch to light mode" : "Switch to dark mode"}
       onPress={toggleTheme}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: colors.ghost, borderColor: colors.ghostBorder },
-        pressed && styles.pressed,
-      ]}
+      style={[styles.button, { boxShadow: colors.controlShadow }]}
     >
+      <View
+        testID="theme-toggle-glass"
+        pointerEvents="none"
+        style={[
+          styles.glass,
+          { backgroundColor: colors.glass, borderColor: colors.glassBorder, boxShadow: `inset 0 1px 0 ${colors.glassHighlight}` },
+        ]}
+      >
+        <BlurView intensity={35} tint={colors.scheme} style={StyleSheet.absoluteFill} />
+        <View
+          testID="theme-toggle-sheen"
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundImage: `linear-gradient(180deg, ${colors.glassHighlight} 0%, transparent 62%)` },
+          ]}
+        />
+      </View>
       <Animated.View
         style={{
           opacity: swap,
@@ -50,7 +70,7 @@ export function ThemeToggle() {
       >
         <Icon name={dark ? "sun" : "moon"} size={20} color={colors.text} />
       </Animated.View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -59,9 +79,15 @@ const styles = StyleSheet.create({
     width: MIN_TOUCH,
     height: MIN_TOUCH,
     borderRadius: MIN_TOUCH / 2,
-    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  pressed: { transform: [{ scale: 0.95 }] },
+  // Clips the blur and the sheen to the circle; the shadow stays on the button so it isn't clipped.
+  glass: {
+    position: "absolute",
+    inset: 0,
+    borderRadius: MIN_TOUCH / 2,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
 });

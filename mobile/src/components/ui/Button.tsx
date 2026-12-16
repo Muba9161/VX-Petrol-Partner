@@ -1,8 +1,9 @@
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { MIN_TOUCH, radii } from "@/theme/tokens";
 import { AppText } from "./AppText";
 import { Icon, type IconName } from "./Icon";
+import { PressableScale } from "./PressableScale";
 
 /** "danger" is for actions that take something away, such as deactivating a team member. */
 type ButtonVariant = "primary" | "ghost" | "danger";
@@ -42,20 +43,15 @@ export function Button({
       : { backgroundColor: colors.ghost, borderColor: colors.ghostBorder };
 
   return (
-    <Pressable
+    <PressableScale
+      pressedScale={0.98}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.base,
-        small ? styles.small : styles.medium,
-        surface,
-        pressed && styles.pressed,
-        inactive && styles.inactive,
-      ]}
+      style={[styles.base, small ? styles.small : styles.medium, surface, inactive && styles.inactive]}
     >
       <View style={styles.content}>
         {loading ? (
@@ -67,7 +63,7 @@ export function Button({
           {label}
         </AppText>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -83,6 +79,5 @@ const styles = StyleSheet.create({
   small: { minHeight: MIN_TOUCH, paddingHorizontal: 16 },
   smallText: { fontSize: 14 },
   content: { flexDirection: "row", alignItems: "center", gap: 10 },
-  pressed: { transform: [{ scale: 0.98 }] },
   inactive: { opacity: 0.72 },
 });

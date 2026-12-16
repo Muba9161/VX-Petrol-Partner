@@ -38,6 +38,8 @@ export interface ThemeColors {
   glassDense: string;
   glassDenseBorder: string;
   glassShadow: string;
+  /** Depth under small round glass controls, in the same shadow colour as `glassShadow`. */
+  controlShadow: string;
   dialogShadow: string;
   surface: string;
   surfaceBorder: string;
@@ -94,6 +96,7 @@ export const darkColors: ThemeColors = {
   glassDense: "rgba(9,12,17,0.6)",
   glassDenseBorder: "rgba(255,255,255,0.14)",
   glassShadow: "0 24px 60px -28px rgba(0,0,0,0.7)",
+  controlShadow: "0 8px 18px -8px rgba(0,0,0,0.7)",
   dialogShadow:
     "inset 0 1px 0 rgba(255,255,255,0.06), 0 40px 100px -24px rgba(0,0,0,0.7), 0 14px 36px -16px rgba(0,0,0,0.55)",
   surface: "rgba(255,255,255,0.035)",
@@ -152,6 +155,7 @@ export const lightColors: ThemeColors = {
   glassDense: "rgba(255,255,255,0.76)",
   glassDenseBorder: "rgba(255,255,255,0.95)",
   glassShadow: "0 24px 60px -30px rgba(15,23,42,0.28)",
+  controlShadow: "0 8px 18px -8px rgba(15,23,42,0.28)",
   dialogShadow: "0 40px 100px -28px rgba(15,23,42,0.3), 0 14px 36px -18px rgba(15,23,42,0.2)",
   surface: "rgba(255,255,255,0.6)",
   surfaceBorder: "rgba(15,23,42,0.07)",
@@ -219,4 +223,14 @@ export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as cons
 export const MIN_TOUCH = 44;
 
 /** Durations in milliseconds (design system, section 13). */
-export const motion = { state: 350, glass: 600, enter: 900, dialogIn: 550, dialogOut: 260 } as const;
+export const motion = {
+  /** Press and release of buttons, rows and tabs (the web's hover timing). */
+  press: 300,
+  state: 350,
+  glass: 600,
+  /** Switching between light and dark. */
+  theme: 600,
+  enter: 900,
+  dialogIn: 550,
+  dialogOut: 260,
+} as const;

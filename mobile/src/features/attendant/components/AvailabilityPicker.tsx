@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, View } from "react-native";
-import { AppText } from "@/components/ui";
+import { StyleSheet, View } from "react-native";
+import { AppText, PressableScale } from "@/components/ui";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/tokens";
 import type { AvailabilityState } from "../schemas";
@@ -30,18 +30,17 @@ export function AvailabilityPicker({ fuelName, value, disabled = false, onPick }
         const selected = value === state;
         const palette = colors[state];
         return (
-          <Pressable
+          <PressableScale
             key={state}
             accessibilityRole="radio"
             accessibilityLabel={`${fuelName}, ${label}`}
             accessibilityState={{ checked: selected, disabled }}
             disabled={disabled}
             onPress={() => onPick(state)}
-            style={({ pressed }) => [
+            style={[
               styles.button,
               { backgroundColor: colors.surface, borderColor: colors.chipBorder },
               selected && { backgroundColor: palette.bg, borderColor: palette.border },
-              pressed && styles.pressed,
               disabled && styles.disabled,
             ]}
           >
@@ -55,7 +54,7 @@ export function AvailabilityPicker({ fuelName, value, disabled = false, onPick }
             >
               {label}
             </AppText>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>
@@ -74,6 +73,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   label: { fontFamily: fonts.bodyMedium, fontSize: 13.5, textAlign: "center" },
-  pressed: { transform: [{ scale: 0.97 }] },
   disabled: { opacity: 0.72 },
 });

@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Tabs } from "@/components/ui";
+import { FadeIn, Tabs } from "@/components/ui";
 import { AttendantLayout } from "@/features/attendant/components/AttendantLayout";
 import { OutletGate } from "@/features/attendant/components/OutletGate";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -47,7 +47,9 @@ function OperationsBody({
       {sections.length > 1 ? (
         <Tabs options={sections} value={section} onChange={setSection} scrollable={sections.length > FIXED_TABS} />
       ) : null}
-      <SectionPanel section={section} outletId={outletId} />
+      <FadeIn key={section}>
+        <SectionPanel section={section} outletId={outletId} />
+      </FadeIn>
     </View>
   );
 }
