@@ -12,6 +12,7 @@ import { UploadSheet } from "@/features/documents/components/UploadSheet";
 import { useDocuments } from "@/features/documents/hooks/useDocuments";
 import type { OutletDocument } from "@/features/documents/schemas";
 import type { Outlet } from "@/features/outlets/api";
+import { useTeam } from "@/features/team/hooks/useTeam";
 import { errorMessage } from "@/lib/api/errors";
 import { greeting } from "@/lib/format";
 import { ComingUpCard } from "../components/ComingUpCard";
@@ -24,7 +25,6 @@ import {
   useBillingSummary,
   useSaarthiStatus,
   useSetSaarthiVisibility,
-  useTeam,
   useTickets,
 } from "../hooks/useOverview";
 import { billingNotice, onShiftFrom, staffAtOutlet, summarizeDocuments } from "../overview-model";

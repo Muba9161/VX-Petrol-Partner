@@ -10,6 +10,8 @@ export default function SignedInLayout() {
         <Tabs.Screen name="overview" />
         <Tabs.Screen name="documents" />
         <Tabs.Screen name="availability" />
+        {/* A tab, or a page under More when the bar is full; the tab bar decides. */}
+        <Tabs.Screen name="team" />
         <Tabs.Screen name="checklist" />
         <Tabs.Screen name="attendance" />
         <Tabs.Screen name="more" />

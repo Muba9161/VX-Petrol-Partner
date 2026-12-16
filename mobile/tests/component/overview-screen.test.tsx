@@ -6,10 +6,12 @@ import { listOutlets } from "@/features/outlets/api";
 import { overviewApi } from "@/features/overview/api";
 import { OverviewScreen } from "@/features/overview/screens/OverviewScreen";
 import type { SaarthiStatus } from "@/features/overview/schemas";
+import { teamApi } from "@/features/team/api";
 import { ApiClientError } from "@/lib/api/errors";
 import { renderSignedIn } from "../helpers/app-harness";
 import { makeOutlet } from "../helpers/fake-outlets";
 import { makeDocument } from "../helpers/fake-documents";
+import { makeMember, makeTeam } from "../helpers/fake-team";
 
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
 jest.mock("@/features/outlets/api", () => ({ listOutlets: jest.fn() }));
@@ -21,10 +23,10 @@ jest.mock("@/features/overview/api", () => ({
     saarthiStatus: jest.fn(),
     setSaarthiVisibility: jest.fn(),
     tickets: jest.fn(),
-    team: jest.fn(),
     billingSummary: jest.fn(),
   },
 }));
+jest.mock("@/features/team/api", () => ({ teamApi: { list: jest.fn() } }));
 jest.mock("@/features/documents/api", () => ({
   documentsApi: { list: jest.fn(), requestUpload: jest.fn(), confirmUpload: jest.fn() },
 }));
@@ -33,6 +35,7 @@ jest.mock("@/features/documents/pickers", () => ({ pickDocument: jest.fn() }));
 const attendant = attendantApi as jest.Mocked<typeof attendantApi>;
 const overview = overviewApi as jest.Mocked<typeof overviewApi>;
 const documents = documentsApi as jest.Mocked<typeof documentsApi>;
+const team = teamApi as jest.Mocked<typeof teamApi>;
 
 const CONDITIONS: SaarthiStatus["conditions"] = [
   { key: "org_active", label: "Business active", detail: "Your account is in good standing", ok: true },
@@ -74,13 +77,15 @@ beforeEach(() => {
   overview.tickets.mockResolvedValue([
     { id: "t1", title: "Nozzle 3 leaking", description: "", status: "open", equipmentName: "Dispenser 2", reporterName: "Vikram J." },
   ]);
-  overview.team.mockResolvedValue({
-    members: [
-      { id: "m1", userId: "u-vikram", name: "Vikram J.", role: "Fuel attendant", status: "active", outletId: "outlet-1" },
-      { id: "m2", userId: "u-anita", name: "Anita M.", role: "Supervisor", status: "active", outletId: "outlet-1" },
-      { id: "m3", userId: "user-1", name: "Arjun R.", role: "Owner", status: "active", outletId: null },
-    ],
-  });
+  team.list.mockResolvedValue(
+    makeTeam({
+      members: [
+        makeMember({ id: "m1", userId: "u-vikram", name: "Vikram J.", role: "Fuel attendant" }),
+        makeMember({ id: "m2", userId: "u-anita", name: "Anita M.", role: "Supervisor" }),
+        makeMember({ id: "m3", userId: "user-1", name: "Arjun R.", role: "Owner", outletId: null }),
+      ],
+    }),
+  );
   overview.billingSummary.mockResolvedValue({
     subscription: { status: "active" },
     invoices: [{ id: "i1", status: "issued", totalPaise: 176_900 }],
@@ -265,7 +270,7 @@ describe("Overview limited by role", () => {
 
     expect(documents.list).not.toHaveBeenCalled();
     expect(overview.billingSummary).not.toHaveBeenCalled();
-    expect(overview.team).not.toHaveBeenCalled();
+    expect(team.list).not.toHaveBeenCalled();
   });
 
   it("shows the accountant billing, Saarthi and fuel, without staff or operations", async () => {

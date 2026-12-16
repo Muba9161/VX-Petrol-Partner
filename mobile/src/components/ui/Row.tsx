@@ -9,16 +9,19 @@ interface RowProps {
   title: string;
   meta?: string;
   icon?: IconName;
+  /** Shown in place of the icon box, for example an avatar. */
+  leading?: ReactNode;
   trailing?: ReactNode;
   onPress?: () => void;
 }
 
 /** List row: icon box, title and meta on the left, a chip or value on the right. */
-export function Row({ title, meta, icon, trailing, onPress }: RowProps) {
+export function Row({ title, meta, icon, leading, trailing, onPress }: RowProps) {
   const { colors } = useTheme();
   const content = (
     <>
-      {icon ? (
+      {leading}
+      {icon && !leading ? (
         <View style={[styles.iconBox, { backgroundColor: colors.chip, borderColor: colors.chipBorder }]}>
           <Icon name={icon} size={20} color={colors.text} />
         </View>

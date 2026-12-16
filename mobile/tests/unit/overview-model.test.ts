@@ -3,7 +3,7 @@ import path from "node:path";
 import type { AttendanceLog } from "@/features/attendant/schemas";
 import { homeTab } from "@/features/auth/home-route";
 import { MEMBERSHIP_ROLES, type MembershipRole } from "@/features/auth/roles";
-import { OUTLETS_ROLES, OVERVIEW_ROLES } from "@/features/auth/screen-access";
+import { OUTLETS_ROLES, OVERVIEW_ROLES, TEAM_ROLES } from "@/features/auth/screen-access";
 import type { Session } from "@/features/auth/types";
 import {
   billingNotice,
@@ -15,9 +15,10 @@ import {
   summarizeDocuments,
 } from "@/features/overview/overview-model";
 import type { OutletDocument } from "@/features/documents/schemas";
-import type { TeamMember } from "@/features/overview/schemas";
+import type { TeamMember } from "@/features/team/schemas";
 import { OWNER_RESPONSE } from "../helpers/fake-auth";
 import { makeDocument } from "../helpers/fake-documents";
+import { makeMember } from "../helpers/fake-team";
 
 const NOW = new Date("2026-12-16T06:30:00.000Z");
 const inDays = (days: number) => new Date(NOW.getTime() + days * 86_400_000).toISOString();
@@ -103,14 +104,8 @@ describe("onShiftFrom", () => {
 });
 
 describe("staffAtOutlet", () => {
-  const member = (id: string, outletId: string | null, status: TeamMember["status"]): TeamMember => ({
-    id,
-    userId: id,
-    name: id,
-    role: "Fuel attendant",
-    status,
-    outletId,
-  });
+  const member = (id: string, outletId: string | null, status: TeamMember["status"]): TeamMember =>
+    makeMember({ id, outletId, status });
 
   it("counts active staff assigned to the outlet, not business-wide roles or other outlets", () => {
     expect(
@@ -195,6 +190,7 @@ describe("Portal page roles match the web portal", () => {
   it.each([
     ["Overview", OVERVIEW_ROLES],
     ["Outlets", OUTLETS_ROLES],
+    ["Team", TEAM_ROLES],
   ] as const)("gives %s to the same roles as the web navigation", (label, roles) => {
     expect([...roles].sort()).toEqual(webRolesFor(label).sort());
     for (const role of roles) expect(MEMBERSHIP_ROLES).toContain(role);

@@ -4,7 +4,8 @@ import { MIN_TOUCH, radii } from "@/theme/tokens";
 import { AppText } from "./AppText";
 import { Icon, type IconName } from "./Icon";
 
-type ButtonVariant = "primary" | "ghost";
+/** "danger" is for actions that take something away, such as deactivating a team member. */
+type ButtonVariant = "primary" | "ghost" | "danger";
 type ButtonSize = "md" | "sm";
 
 interface ButtonProps {
@@ -33,6 +34,12 @@ export function Button({
   const inactive = disabled || loading;
   const primary = variant === "primary";
   const small = size === "sm";
+  const textColor = primary ? colors.onAccent : variant === "danger" ? colors.error.text : colors.strong;
+  const surface = primary
+    ? { backgroundColor: colors.accent, boxShadow: `0 14px 34px -14px ${colors.accent}` }
+    : variant === "danger"
+      ? { backgroundColor: colors.error.bg, borderColor: colors.error.border }
+      : { backgroundColor: colors.ghost, borderColor: colors.ghostBorder };
 
   return (
     <Pressable
@@ -45,23 +52,18 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         small ? styles.small : styles.medium,
-        primary
-          ? { backgroundColor: colors.accent, boxShadow: `0 14px 34px -14px ${colors.accent}` }
-          : { backgroundColor: colors.ghost, borderColor: colors.ghostBorder },
+        surface,
         pressed && styles.pressed,
         inactive && styles.inactive,
       ]}
     >
       <View style={styles.content}>
         {loading ? (
-          <ActivityIndicator color={primary ? colors.onAccent : colors.strong} size="small" />
+          <ActivityIndicator color={textColor} size="small" />
         ) : icon ? (
-          <Icon name={icon} size={18} color={primary ? colors.onAccent : colors.strong} />
+          <Icon name={icon} size={18} color={textColor} />
         ) : null}
-        <AppText
-          variant="button"
-          style={[small && styles.smallText, { color: primary ? colors.onAccent : colors.strong }]}
-        >
+        <AppText variant="button" style={[small && styles.smallText, { color: textColor }]}>
           {label}
         </AppText>
       </View>

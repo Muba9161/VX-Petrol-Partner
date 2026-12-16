@@ -12,6 +12,7 @@ const ROUTES = [
   "documents",
   "fingerprint",
   "availability",
+  "team",
   "checklist",
   "attendance",
   "more",
@@ -49,15 +50,15 @@ describe("bottom tab bar", () => {
     ]);
   });
 
-  it("gives the owner the prototype's short bar, with no shift tabs", async () => {
-    expect(await tabsFor("Owner")).toEqual(["Overview", "Docs", "Fuel", "More"]);
+  it("gives the owner the prototype's bar, with Team and no shift tabs", async () => {
+    expect(await tabsFor("Owner")).toEqual(["Overview", "Docs", "Fuel", "Team", "More"]);
   });
 
   it("gives the general manager no shift tabs either", async () => {
-    expect(await tabsFor("General manager")).toEqual(["Overview", "Docs", "Fuel", "More"]);
+    expect(await tabsFor("General manager")).toEqual(["Overview", "Docs", "Fuel", "Team", "More"]);
   });
 
-  it("keeps Checklist and Attendance for the outlet manager, who works shifts", async () => {
+  it("keeps Checklist and Attendance for the outlet manager, with Team under More as the bar is full", async () => {
     expect(await tabsFor("Outlet manager")).toEqual(["Overview", "Docs", "Fuel", "Checklist", "Attendance", "More"]);
   });
 
@@ -71,6 +72,19 @@ describe("bottom tab bar", () => {
     expect(more.props.accessibilityState).toMatchObject({ selected: true });
   });
 
+  it("highlights Team for the owner, whose bar has it", async () => {
+    await renderSignedIn(<AppTabBar {...barProps("team")} />, { role: "Owner" });
+    const team = await screen.findByRole("tab", { name: "Team" });
+    expect(team.props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it("keeps More highlighted while the outlet manager has Team open", async () => {
+    await renderSignedIn(<AppTabBar {...barProps("team")} />, { role: "Outlet manager" });
+    const more = await screen.findByRole("tab", { name: "More" });
+    expect(more.props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.queryByRole("tab", { name: "Team" })).toBeNull();
+  });
+
   it("gives the outlet manager Docs too", async () => {
     expect(await tabsFor("Outlet manager")).toContain("Docs");
   });
@@ -79,8 +93,8 @@ describe("bottom tab bar", () => {
     expect(await tabsFor("Supervisor")).not.toContain("Docs");
   });
 
-  it("gives HR Overview, attendance and More", async () => {
-    expect(await tabsFor("HR")).toEqual(["Overview", "Attendance", "More"]);
+  it("gives HR Overview, Team, attendance and More", async () => {
+    expect(await tabsFor("HR")).toEqual(["Overview", "Team", "Attendance", "More"]);
   });
 
   it("gives the accountant Overview and More", async () => {

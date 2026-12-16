@@ -4,10 +4,12 @@ import { documentsApi } from "@/features/documents/api";
 import { listOutlets, outletsApi } from "@/features/outlets/api";
 import { OutletsScreen } from "@/features/outlets/screens/OutletsScreen";
 import { overviewApi } from "@/features/overview/api";
+import { teamApi } from "@/features/team/api";
 import { ApiClientError } from "@/lib/api/errors";
 import { renderSignedIn } from "../helpers/app-harness";
 import { makeDocument } from "../helpers/fake-documents";
 import { makeOutlet } from "../helpers/fake-outlets";
+import { makeMember, makeTeam } from "../helpers/fake-team";
 
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
 jest.mock("@/features/outlets/api", () => ({
@@ -15,14 +17,14 @@ jest.mock("@/features/outlets/api", () => ({
   outletsApi: { create: jest.fn(), update: jest.fn(), entities: jest.fn(), createEntity: jest.fn() },
 }));
 jest.mock("@/features/documents/api", () => ({ documentsApi: { list: jest.fn() } }));
-jest.mock("@/features/overview/api", () => ({
-  overviewApi: { saarthiStatus: jest.fn(), team: jest.fn() },
-}));
+jest.mock("@/features/overview/api", () => ({ overviewApi: { saarthiStatus: jest.fn() } }));
+jest.mock("@/features/team/api", () => ({ teamApi: { list: jest.fn() } }));
 
 const outlets = listOutlets as jest.MockedFunction<typeof listOutlets>;
 const api = outletsApi as jest.Mocked<typeof outletsApi>;
 const docs = documentsApi as jest.Mocked<typeof documentsApi>;
 const overview = overviewApi as jest.Mocked<typeof overviewApi>;
+const team = teamApi as jest.Mocked<typeof teamApi>;
 
 const CITY = makeOutlet({ id: "outlet-1", name: "City Outlet · Pune", label: "City Outlet", fuels: ["petrol", "cng"] });
 const HIGHWAY = makeOutlet({
@@ -62,13 +64,15 @@ beforeEach(() => {
   overview.saarthiStatus.mockImplementation((id) =>
     Promise.resolve({ outletId: id, eligible: id === CITY.id, visible: true, conditions: [] }),
   );
-  overview.team.mockResolvedValue({
-    members: [
-      { id: "m1", userId: "u1", name: "Vikram J.", role: "Fuel attendant", status: "active", outletId: CITY.id },
-      { id: "m2", userId: "u2", name: "Anita M.", role: "Supervisor", status: "active", outletId: CITY.id },
-      { id: "m3", userId: "u3", name: "Arjun R.", role: "Owner", status: "active", outletId: null },
-    ],
-  });
+  team.list.mockResolvedValue(
+    makeTeam({
+      members: [
+        makeMember({ id: "m1", name: "Vikram J.", outletId: CITY.id }),
+        makeMember({ id: "m2", name: "Anita M.", role: "Supervisor", outletId: CITY.id }),
+        makeMember({ id: "m3", name: "Arjun R.", role: "Owner", outletId: null }),
+      ],
+    }),
+  );
 });
 
 /** The card that holds the given outlet name. */
@@ -290,7 +294,7 @@ describe("Outlets limited by role", () => {
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByRole("button", { name: "Add outlet" })).toBeNull();
     expect(docs.list).not.toHaveBeenCalled();
-    expect(overview.team).not.toHaveBeenCalled();
+    expect(team.list).not.toHaveBeenCalled();
   });
 
   it("shows the accountant the entity but no actions beyond making an outlet active", async () => {

@@ -2,7 +2,8 @@ import type { ChipTone } from "@/components/ui/Chip";
 import type { AttendanceLog } from "@/features/attendant/schemas";
 import type { OutletDocument } from "@/features/documents/schemas";
 import { inr } from "@/lib/format";
-import type { BillingSummary, TeamMember, TicketStatus } from "./schemas";
+import type { TeamMember } from "@/features/team/schemas";
+import type { BillingSummary, TicketStatus } from "./schemas";
 
 const DAY_MS = 86_400_000;
 

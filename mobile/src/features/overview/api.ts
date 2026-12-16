@@ -4,7 +4,6 @@ import {
   billingSummarySchema,
   outletVisibilitySchema,
   saarthiStatusSchema,
-  teamSchema,
   ticketSchema,
 } from "./schemas";
 
@@ -24,8 +23,6 @@ export const overviewApi = {
 
   tickets: (outletId: string) =>
     api.request(`${outletPath(outletId)}/tickets`, { schema: z.array(ticketSchema) }),
-
-  team: () => api.request("/api/v1/team", { schema: teamSchema }),
 
   billingSummary: () => api.request("/api/v1/billing/summary", { schema: billingSummarySchema }),
 };

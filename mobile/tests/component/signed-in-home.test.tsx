@@ -4,8 +4,10 @@ import { attendantApi } from "@/features/attendant/api";
 import { documentsApi } from "@/features/documents/api";
 import { listOutlets } from "@/features/outlets/api";
 import { overviewApi } from "@/features/overview/api";
+import { teamApi } from "@/features/team/api";
 import { renderSignedIn } from "../helpers/app-harness";
 import { makeOutlet } from "../helpers/fake-outlets";
+import { makeTeam } from "../helpers/fake-team";
 
 jest.mock("@/features/attendant/api", () => ({
   attendantApi: {
@@ -21,10 +23,10 @@ jest.mock("@/features/overview/api", () => ({
   overviewApi: {
     saarthiStatus: jest.fn(),
     tickets: jest.fn(),
-    team: jest.fn(),
     billingSummary: jest.fn(),
   },
 }));
+jest.mock("@/features/team/api", () => ({ teamApi: { list: jest.fn() } }));
 jest.mock("@/features/documents/api", () => ({ documentsApi: { list: jest.fn() } }));
 
 const api = attendantApi as jest.Mocked<typeof attendantApi>;
@@ -35,7 +37,7 @@ beforeEach(() => {
   overview.saarthiStatus.mockResolvedValue({ outletId: "outlet-1", eligible: true, visible: true, conditions: [] });
   documents.list.mockResolvedValue([]);
   overview.tickets.mockResolvedValue([]);
-  overview.team.mockResolvedValue({ members: [] });
+  (teamApi.list as jest.MockedFunction<typeof teamApi.list>).mockResolvedValue(makeTeam());
   overview.billingSummary.mockResolvedValue({ subscription: { status: "active" }, invoices: [] });
   (listOutlets as jest.MockedFunction<typeof listOutlets>).mockResolvedValue([
     makeOutlet({ id: "outlet-1", name: "City Outlet · Pune", label: "City Outlet", hours: "6:00 am – 10:00 pm", isOpen: true }),

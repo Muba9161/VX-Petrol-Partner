@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { MEMBERSHIP_ROLES } from "@/features/auth/roles";
 
 /** Only the fields the Overview reads; extra fields from the server are ignored. */
 
@@ -23,19 +22,6 @@ export const ticketSchema = z.object({
   reporterName: z.string(),
 });
 
-export const teamSchema = z.object({
-  members: z.array(
-    z.object({
-      id: z.string(),
-      userId: z.string(),
-      name: z.string(),
-      role: z.enum(MEMBERSHIP_ROLES),
-      status: z.enum(["invited", "active", "deactivated"]),
-      outletId: z.string().nullable(),
-    }),
-  ),
-});
-
 export const billingSummarySchema = z.object({
   subscription: z.object({ status: z.string() }).nullable(),
   invoices: z.array(
@@ -56,6 +42,4 @@ export type SaarthiStatus = z.infer<typeof saarthiStatusSchema>;
 export type SaarthiCondition = SaarthiStatus["conditions"][number];
 export type Ticket = z.infer<typeof ticketSchema>;
 export type TicketStatus = Ticket["status"];
-export type Team = z.infer<typeof teamSchema>;
-export type TeamMember = Team["members"][number];
 export type BillingSummary = z.infer<typeof billingSummarySchema>;

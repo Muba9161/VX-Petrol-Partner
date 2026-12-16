@@ -26,10 +26,6 @@ export function useTickets(outletId: string | undefined, allowed: boolean) {
   return useQuery(outletQuery("tickets", outletId, allowed, overviewApi.tickets));
 }
 
-export function useTeam(allowed: boolean) {
-  return useQuery({ queryKey: ["team"], queryFn: overviewApi.team, enabled: allowed });
-}
-
 export function useBillingSummary(allowed: boolean) {
   return useQuery({ queryKey: ["billing-summary"], queryFn: overviewApi.billingSummary, enabled: allowed });
 }

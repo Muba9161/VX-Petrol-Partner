@@ -21,6 +21,8 @@ export type MobilePermission =
   | "documents:read"
   | "documents:upload"
   | "team:read"
+  | "team:invite"
+  | "team:manage"
   | "tickets:read"
   | "billing:read";
 
@@ -34,13 +36,16 @@ const FLOOR_STAFF: readonly MobilePermission[] = [
   "tickets:read",
 ];
 
+/** See, invite and manage staff: managers and HR. */
+const TEAM_ADMIN: readonly MobilePermission[] = ["team:read", "team:invite", "team:manage"];
+
 const MANAGERS: readonly MobilePermission[] = [
   ...FLOOR_STAFF,
   "outlets:write",
   "attendance:read_all",
   "documents:read",
   "documents:upload",
-  "team:read",
+  ...TEAM_ADMIN,
 ];
 
 export const ROLE_PERMISSIONS: Record<MembershipRole, ReadonlySet<MobilePermission>> = {
@@ -54,7 +59,7 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, ReadonlySet<MobilePermissi
     "attendance:self",
     "attendance:read_all",
     "leave:request_self",
-    "team:read",
+    ...TEAM_ADMIN,
   ]),
   Accountant: new Set<MobilePermission>(["outlets:read", "entities:read", "billing:read"]),
 };

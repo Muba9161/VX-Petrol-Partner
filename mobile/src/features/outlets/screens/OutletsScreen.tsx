@@ -6,7 +6,7 @@ import { AttendantLayout } from "@/features/attendant/components/AttendantLayout
 import { useAuth } from "@/features/auth/AuthProvider";
 import { can } from "@/features/auth/permissions";
 import { canSeeOutlets } from "@/features/auth/screen-access";
-import { useTeam } from "@/features/overview/hooks/useOverview";
+import { useTeam } from "@/features/team/hooks/useTeam";
 import { errorMessage } from "@/lib/api/errors";
 import { useActiveOutlet } from "../ActiveOutletProvider";
 import { OutletCard, type OutletCardAccess } from "../components/OutletCard";
