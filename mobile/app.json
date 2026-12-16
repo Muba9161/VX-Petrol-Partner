@@ -31,7 +31,15 @@
           "faceIDPermission": "Petrol Partner uses Face ID to sign you in."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Petrol Partner uses your photos so you can upload outlet documents.",
+          "cameraPermission": "Petrol Partner uses the camera so you can photograph outlet documents.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

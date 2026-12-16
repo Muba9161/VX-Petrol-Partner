@@ -2,7 +2,6 @@ import { z } from "zod";
 import { api } from "@/lib/api/instance";
 import {
   billingSummarySchema,
-  documentSchema,
   outletVisibilitySchema,
   saarthiStatusSchema,
   teamSchema,
@@ -22,9 +21,6 @@ export const overviewApi = {
       body: { saarthiVisibilityEnabled: visible },
       schema: outletVisibilitySchema,
     }),
-
-  documents: (outletId: string) =>
-    api.request(`${outletPath(outletId)}/documents`, { schema: z.array(documentSchema) }),
 
   tickets: (outletId: string) =>
     api.request(`${outletPath(outletId)}/tickets`, { schema: z.array(ticketSchema) }),

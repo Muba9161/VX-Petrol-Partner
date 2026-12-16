@@ -6,7 +6,7 @@ import { renderSignedIn } from "../helpers/app-harness";
 
 jest.mock("@/features/outlets/api", () => ({ listOutlets: jest.fn().mockResolvedValue([]) }));
 
-const ROUTES = ["index", "overview", "fingerprint", "availability", "checklist", "attendance", "account"];
+const ROUTES = ["index", "overview", "documents", "fingerprint", "availability", "checklist", "attendance", "account"];
 
 function barProps(active: string, navigateToTab = jest.fn()): BottomTabBarProps {
   return {
@@ -38,8 +38,16 @@ describe("bottom tab bar", () => {
     ]);
   });
 
-  it("leads with Overview for the owner, then the floor tabs", async () => {
-    expect(await tabsFor("Owner")).toEqual(["Overview", "Availability", "Checklist", "Attendance"]);
+  it("leads with Overview and Docs for the owner, then the floor tabs", async () => {
+    expect(await tabsFor("Owner")).toEqual(["Overview", "Docs", "Availability", "Checklist", "Attendance"]);
+  });
+
+  it("gives the outlet manager Docs too", async () => {
+    expect(await tabsFor("Outlet manager")).toContain("Docs");
+  });
+
+  it("keeps Docs from the supervisor, who cannot read documents", async () => {
+    expect(await tabsFor("Supervisor")).not.toContain("Docs");
   });
 
   it("gives HR Overview and attendance", async () => {

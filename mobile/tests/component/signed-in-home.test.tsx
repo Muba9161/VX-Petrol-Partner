@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import SignedInHome from "../../app/(app)/index";
 import { attendantApi } from "@/features/attendant/api";
+import { documentsApi } from "@/features/documents/api";
 import { listOutlets } from "@/features/outlets/api";
 import { overviewApi } from "@/features/overview/api";
 import { renderSignedIn } from "../helpers/app-harness";
@@ -18,19 +19,20 @@ jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
 jest.mock("@/features/overview/api", () => ({
   overviewApi: {
     saarthiStatus: jest.fn(),
-    documents: jest.fn(),
     tickets: jest.fn(),
     team: jest.fn(),
     billingSummary: jest.fn(),
   },
 }));
+jest.mock("@/features/documents/api", () => ({ documentsApi: { list: jest.fn() } }));
 
 const api = attendantApi as jest.Mocked<typeof attendantApi>;
 const overview = overviewApi as jest.Mocked<typeof overviewApi>;
+const documents = documentsApi as jest.Mocked<typeof documentsApi>;
 
 beforeEach(() => {
   overview.saarthiStatus.mockResolvedValue({ outletId: "outlet-1", eligible: true, visible: true, conditions: [] });
-  overview.documents.mockResolvedValue([]);
+  documents.list.mockResolvedValue([]);
   overview.tickets.mockResolvedValue([]);
   overview.team.mockResolvedValue({ members: [] });
   overview.billingSummary.mockResolvedValue({ subscription: { status: "active" }, invoices: [] });

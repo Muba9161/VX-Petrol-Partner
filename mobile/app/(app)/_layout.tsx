@@ -8,6 +8,7 @@ export default function SignedInLayout() {
       <Tabs tabBar={(props) => <AppTabBar {...props} />} screenOptions={{ headerShown: false }}>
         <Tabs.Screen name="index" options={{ href: null }} />
         <Tabs.Screen name="overview" />
+        <Tabs.Screen name="documents" />
         <Tabs.Screen name="availability" />
         <Tabs.Screen name="checklist" />
         <Tabs.Screen name="attendance" />

@@ -22,10 +22,6 @@ export function useSaarthiStatus(outletId: string | undefined) {
   return useQuery(outletQuery("saarthi-status", outletId, true, overviewApi.saarthiStatus));
 }
 
-export function useDocuments(outletId: string | undefined, allowed: boolean) {
-  return useQuery(outletQuery("documents", outletId, allowed, overviewApi.documents));
-}
-
 export function useTickets(outletId: string | undefined, allowed: boolean) {
   return useQuery(outletQuery("tickets", outletId, allowed, overviewApi.tickets));
 }

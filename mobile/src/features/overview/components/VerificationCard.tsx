@@ -1,17 +1,38 @@
-import { StyleSheet, View } from "react-native";
-import { AppText, Banner, Chip, Row } from "@/components/ui";
-import { daysLabel, DOCUMENT_CHIP, type DocumentSummary } from "../overview-model";
+import { Pressable, StyleSheet, View } from "react-native";
+import { AppText, Banner, Button, Chip, Icon, Surface, VerificationRing } from "@/components/ui";
+import { DOCUMENT_CHIP, needsUpload } from "@/features/documents/documents-model";
+import type { OutletDocument } from "@/features/documents/schemas";
+import { useTheme } from "@/theme/ThemeProvider";
+import { fonts, MIN_TOUCH } from "@/theme/tokens";
+import { daysLabel, type DocumentSummary } from "../overview-model";
 import { OverviewCard } from "./OverviewCard";
-import { VerificationRing } from "./VerificationRing";
+
+interface VerificationCardProps {
+  summary: DocumentSummary;
+  onOpenChecklist: () => void;
+  /** Null when the role cannot upload. */
+  onUpload: ((doc: OutletDocument) => void) | null;
+}
 
 /** Verification tile: progress ring, what needs attention, or the next renewal when all is well. */
-export function VerificationCard({ summary }: { summary: DocumentSummary }) {
+export function VerificationCard({ summary, onOpenChecklist, onUpload }: VerificationCardProps) {
+  const { colors } = useTheme();
   const { verified, total, needing, renewals } = summary;
   const next = renewals[0];
   const count = needing.length;
 
   return (
-    <OverviewCard kicker="Verification">
+    <OverviewCard
+      kicker="Verification"
+      trailing={
+        <Pressable accessibilityRole="button" onPress={onOpenChecklist} style={styles.link}>
+          <AppText variant="meta" color="link" style={styles.linkText}>
+            Open checklist
+          </AppText>
+          <Icon name="arrow" size={14} color={colors.link} />
+        </Pressable>
+      }
+    >
       <View style={styles.head}>
         <VerificationRing verified={verified} total={total} />
         <View style={styles.text}>
@@ -32,12 +53,20 @@ export function VerificationCard({ summary }: { summary: DocumentSummary }) {
           {needing.slice(0, 3).map((doc) => {
             const chip = DOCUMENT_CHIP[doc.status];
             return (
-              <Row
-                key={doc.id}
-                title={doc.title}
-                meta={doc.rejectionReason ?? undefined}
-                trailing={<Chip label={chip.label} tone={chip.tone} />}
-              />
+              <Surface key={doc.id}>
+                <View style={styles.row}>
+                  <View style={styles.text}>
+                    <AppText variant="body" style={styles.title}>
+                      {doc.title}
+                    </AppText>
+                    {doc.rejectionReason ? <AppText variant="meta">{doc.rejectionReason}</AppText> : null}
+                  </View>
+                  <Chip label={chip.label} tone={chip.tone} />
+                </View>
+                {onUpload && needsUpload(doc.status) ? (
+                  <Button label="Upload" icon="upload" size="sm" onPress={() => onUpload(doc)} />
+                ) : null}
+              </Surface>
             );
           })}
         </View>
@@ -52,7 +81,11 @@ export function VerificationCard({ summary }: { summary: DocumentSummary }) {
 }
 
 const styles = StyleSheet.create({
+  link: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: MIN_TOUCH },
+  linkText: { fontFamily: fonts.bodySemiBold },
   head: { flexDirection: "row", alignItems: "center", gap: 16 },
-  text: { flex: 1, minWidth: 0, gap: 6 },
+  text: { flex: 1, minWidth: 0, gap: 4 },
   list: { gap: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 10 },
+  title: { fontFamily: fonts.bodySemiBold, fontSize: 14.5 },
 });

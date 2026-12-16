@@ -1,12 +1,14 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { attendantApi } from "@/features/attendant/api";
+import { documentsApi } from "@/features/documents/api";
 import { listOutlets } from "@/features/outlets/api";
 import { overviewApi } from "@/features/overview/api";
 import { OverviewScreen } from "@/features/overview/screens/OverviewScreen";
 import type { SaarthiStatus } from "@/features/overview/schemas";
 import { ApiClientError } from "@/lib/api/errors";
 import { renderSignedIn } from "../helpers/app-harness";
+import { makeDocument } from "../helpers/fake-documents";
 
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
 jest.mock("@/features/outlets/api", () => ({ listOutlets: jest.fn() }));
@@ -17,15 +19,19 @@ jest.mock("@/features/overview/api", () => ({
   overviewApi: {
     saarthiStatus: jest.fn(),
     setSaarthiVisibility: jest.fn(),
-    documents: jest.fn(),
     tickets: jest.fn(),
     team: jest.fn(),
     billingSummary: jest.fn(),
   },
 }));
+jest.mock("@/features/documents/api", () => ({
+  documentsApi: { list: jest.fn(), requestUpload: jest.fn(), confirmUpload: jest.fn() },
+}));
+jest.mock("@/features/documents/pickers", () => ({ pickDocument: jest.fn() }));
 
 const attendant = attendantApi as jest.Mocked<typeof attendantApi>;
 const overview = overviewApi as jest.Mocked<typeof overviewApi>;
+const documents = documentsApi as jest.Mocked<typeof documentsApi>;
 
 const CONDITIONS: SaarthiStatus["conditions"] = [
   { key: "org_active", label: "Business active", detail: "Your account is in good standing", ok: true },
@@ -59,10 +65,10 @@ beforeEach(() => {
   });
   overview.saarthiStatus.mockResolvedValue(SAARTHI);
   overview.setSaarthiVisibility.mockResolvedValue({ id: "outlet-1", saarthiVisibilityEnabled: true });
-  overview.documents.mockResolvedValue([
-    { id: "d1", title: "PESO licence", status: "verified", expiresAt: inDays(20), rejectionReason: null },
-    { id: "d2", title: "Trade licence", status: "rejected", expiresAt: null, rejectionReason: "The copy is blurred" },
-    { id: "d3", title: "Fire NOC", status: "missing", expiresAt: null, rejectionReason: null },
+  documents.list.mockResolvedValue([
+    makeDocument({ id: "d1", title: "PESO licence", status: "verified", expiresAt: inDays(20) }),
+    makeDocument({ id: "d2", title: "Trade licence", status: "rejected", rejectionReason: "The copy is blurred" }),
+    makeDocument({ id: "d3", title: "Fire NOC", status: "missing" }),
   ]);
   overview.tickets.mockResolvedValue([
     { id: "t1", title: "Nozzle 3 leaking", description: "", status: "open", equipmentName: "Dispenser 2", reporterName: "Vikram J." },
@@ -192,8 +198,30 @@ describe("Overview for the owner", () => {
     expect(router.navigate).toHaveBeenCalledWith("/availability");
   });
 
+  it("opens the full checklist from the verification card", async () => {
+    await renderSignedIn(<OverviewScreen />, { role: "Owner" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Open checklist" }));
+    expect(router.navigate).toHaveBeenCalledWith("/documents");
+  });
+
+  it("offers upload only on documents the owner has to fix, and opens the upload sheet", async () => {
+    documents.list.mockResolvedValue([
+      makeDocument({ id: "d2", title: "Trade licence", status: "rejected" }),
+      makeDocument({ id: "d5", title: "OMC letter", status: "manual_review" }),
+      makeDocument({ id: "d3", title: "Fire NOC", status: "missing" }),
+    ]);
+    await renderSignedIn(<OverviewScreen />, { role: "Owner" });
+    await screen.findByText("3 documents need attention");
+    expect(screen.getByText("OMC letter")).toBeTruthy();
+    const uploads = screen.getAllByRole("button", { name: "Upload" });
+    expect(uploads).toHaveLength(2);
+
+    await fireEvent.press(uploads[0]!);
+    expect(await screen.findByText("Upload Trade licence")).toBeTruthy();
+  });
+
   it("keeps the other cards when one fails, and retries that one", async () => {
-    overview.documents.mockRejectedValueOnce(new ApiClientError(0, "NETWORK_ERROR", "Can't reach the server."));
+    documents.list.mockRejectedValueOnce(new ApiClientError(0, "NETWORK_ERROR", "Can't reach the server."));
     await renderSignedIn(<OverviewScreen />, { role: "Owner" });
 
     expect(await screen.findAllByText("Can't reach the server.")).not.toHaveLength(0);
@@ -205,8 +233,8 @@ describe("Overview for the owner", () => {
   });
 
   it("shows the all-clear and the next renewal when every document is verified", async () => {
-    overview.documents.mockResolvedValue([
-      { id: "d1", title: "PESO licence", status: "verified", expiresAt: inDays(90), rejectionReason: null },
+    documents.list.mockResolvedValue([
+      makeDocument({ id: "d1", title: "PESO licence", status: "verified", expiresAt: inDays(90) }),
     ]);
     await renderSignedIn(<OverviewScreen />, { role: "Owner" });
     expect(await screen.findByText("All documents verified")).toBeTruthy();
@@ -234,7 +262,7 @@ describe("Overview limited by role", () => {
     expect(screen.getByText("Maintenance tickets")).toBeTruthy();
     expect(screen.queryByRole("tab", { name: "Renewals" })).toBeNull();
 
-    expect(overview.documents).not.toHaveBeenCalled();
+    expect(documents.list).not.toHaveBeenCalled();
     expect(overview.billingSummary).not.toHaveBeenCalled();
     expect(overview.team).not.toHaveBeenCalled();
   });

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { AppText } from "@/components/ui";
+import { AppText } from "./AppText";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/tokens";
 

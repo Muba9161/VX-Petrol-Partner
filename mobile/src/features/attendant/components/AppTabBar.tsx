@@ -15,6 +15,8 @@ interface TabDefinition {
 
 const TABS: Record<string, TabDefinition> = {
   overview: { label: "Overview", icon: "grid", allowed: canSeeOverview },
+  // "Docs", as in the approved prototype's owner bar, so five tabs fit on a phone.
+  documents: { label: "Docs", icon: "doc", allowed: (s) => can(s, "documents:read") },
   availability: { label: "Availability", icon: "pump", allowed: (s) => can(s, "availability:update") },
   checklist: { label: "Checklist", icon: "checklist", allowed: (s) => can(s, "checklists:read") },
   attendance: { label: "Attendance", icon: "clock", allowed: (s) => can(s, "attendance:self") },

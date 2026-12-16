@@ -1,28 +1,10 @@
 import type { ChipTone } from "@/components/ui/Chip";
 import type { AttendanceLog } from "@/features/attendant/schemas";
+import type { OutletDocument } from "@/features/documents/schemas";
 import { inr } from "@/lib/format";
-import type {
-  BillingSummary,
-  DocumentStatus,
-  OutletDocument,
-  TeamMember,
-  TicketStatus,
-} from "./schemas";
+import type { BillingSummary, TeamMember, TicketStatus } from "./schemas";
 
 const DAY_MS = 86_400_000;
-
-/** Chip text and tone for each document status, as the web app's status chips show them. */
-export const DOCUMENT_CHIP: Record<DocumentStatus, { label: string; tone: ChipTone }> = {
-  verified: { label: "Verified", tone: "success" },
-  registry_matched: { label: "Registry matched", tone: "success" },
-  partially_verified: { label: "Partially verified", tone: "attention" },
-  manual_review: { label: "Manual review", tone: "attention" },
-  uploaded: { label: "Processing", tone: "neutral" },
-  processing: { label: "Processing", tone: "neutral" },
-  rejected: { label: "Rejected", tone: "error" },
-  expired: { label: "Expired", tone: "error" },
-  missing: { label: "Not uploaded", tone: "neutral" },
-};
 
 export const TICKET_CHIP: Record<TicketStatus, { label: string; tone: ChipTone }> = {
   open: { label: "Open", tone: "attention" },

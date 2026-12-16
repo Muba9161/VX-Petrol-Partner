@@ -17,6 +17,7 @@ export type MobilePermission =
   | "attendance:read_all"
   | "leave:request_self"
   | "documents:read"
+  | "documents:upload"
   | "team:read"
   | "tickets:read"
   | "billing:read";
@@ -36,6 +37,7 @@ const MANAGERS: readonly MobilePermission[] = [
   "outlets:write",
   "attendance:read_all",
   "documents:read",
+  "documents:upload",
   "team:read",
 ];
 

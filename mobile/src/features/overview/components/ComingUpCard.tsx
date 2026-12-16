@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { AppText, Chip, ProgressBar, Tabs } from "@/components/ui";
+import { AppText, Chip, ProgressBar, Surface, Tabs } from "@/components/ui";
 import { useTheme } from "@/theme/ThemeProvider";
-import { fonts, radii } from "@/theme/tokens";
+import { fonts } from "@/theme/tokens";
 import { daysLabel, TICKET_CHIP, type Renewal } from "../overview-model";
 import type { Ticket } from "../schemas";
 import { OverviewCard, QueryBody, type QueryLike } from "./OverviewCard";
@@ -52,7 +52,7 @@ function RenewalList({ items }: { items: Renewal[] }) {
   return (
     <View style={styles.list}>
       {items.map((item) => (
-        <Cell key={item.id}>
+        <Surface key={item.id}>
           <View style={styles.cellTop}>
             <AppText variant="body" style={styles.title}>
               {item.title}
@@ -72,7 +72,7 @@ function RenewalList({ items }: { items: Renewal[] }) {
             complete={!item.soon}
             label={`${item.title}: ${daysLabel(item.days)} until it expires`}
           />
-        </Cell>
+        </Surface>
       ))}
     </View>
   );
@@ -85,7 +85,7 @@ function TicketList({ items }: { items: Ticket[] }) {
       {items.map((ticket) => {
         const chip = TICKET_CHIP[ticket.status];
         return (
-          <Cell key={ticket.id}>
+          <Surface key={ticket.id}>
             <View style={styles.cellTop}>
               <AppText variant="body" style={styles.title}>
                 {ticket.title}
@@ -96,33 +96,23 @@ function TicketList({ items }: { items: Ticket[] }) {
               {ticket.equipmentName ? `${ticket.equipmentName} · ` : ""}
               {`Reported by ${ticket.reporterName}`}
             </AppText>
-          </Cell>
+          </Surface>
         );
       })}
     </View>
   );
 }
 
-function Cell({ children }: { children: ReactNode }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.cell, { backgroundColor: colors.surface, borderColor: colors.surfaceBorder }]}>
-      {children}
-    </View>
-  );
-}
-
 function Empty({ text }: { text: string }) {
   return (
-    <Cell>
+    <Surface>
       <AppText variant="lead">{text}</AppText>
-    </Cell>
+    </Surface>
   );
 }
 
 const styles = StyleSheet.create({
   list: { gap: 10 },
-  cell: { gap: 8, padding: 14, borderRadius: radii.row, borderWidth: 1 },
   cellTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   title: { flex: 1, fontFamily: fonts.bodySemiBold, fontSize: 14.5 },
   days: { fontFamily: fonts.bodySemiBold, fontSize: 13 },

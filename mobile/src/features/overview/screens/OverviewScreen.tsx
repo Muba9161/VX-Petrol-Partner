@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Banner, useToast } from "@/components/ui";
 import { AttendantLayout } from "@/features/attendant/components/AttendantLayout";
@@ -8,6 +8,9 @@ import { useAttendance } from "@/features/attendant/hooks/useAttendance";
 import { useAvailability } from "@/features/attendant/hooks/useAvailability";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { can } from "@/features/auth/permissions";
+import { UploadSheet } from "@/features/documents/components/UploadSheet";
+import { useDocuments } from "@/features/documents/hooks/useDocuments";
+import type { OutletDocument } from "@/features/documents/schemas";
 import type { Outlet } from "@/features/outlets/api";
 import { errorMessage } from "@/lib/api/errors";
 import { greeting } from "@/lib/format";
@@ -19,7 +22,6 @@ import { SaarthiCard } from "../components/SaarthiCard";
 import { VerificationCard } from "../components/VerificationCard";
 import {
   useBillingSummary,
-  useDocuments,
   useSaarthiStatus,
   useSetSaarthiVisibility,
   useTeam,
@@ -48,6 +50,7 @@ function OverviewBody({ outlet }: { outlet: Outlet }) {
   const allowed = {
     billing: can(session, "billing:read"),
     documents: can(session, "documents:read"),
+    upload: can(session, "documents:upload"),
     tickets: can(session, "tickets:read"),
     team: can(session, "team:read"),
     onShift: can(session, "attendance:read_all"),
@@ -63,6 +66,7 @@ function OverviewBody({ outlet }: { outlet: Outlet }) {
   const attendance = useAttendance(allowed.onShift ? outlet.id : undefined);
   const team = useTeam(allowed.team);
   const visibility = useSetSaarthiVisibility(outlet.id);
+  const [uploading, setUploading] = useState<OutletDocument | null>(null);
 
   const summary = useMemo(
     () => (documents.data ? summarizeDocuments(documents.data, new Date()) : undefined),
@@ -84,7 +88,13 @@ function OverviewBody({ outlet }: { outlet: Outlet }) {
 
       {allowed.documents ? (
         <QueryBody query={{ ...documents, data: summary }} failure="Could not load documents." skeletonHeight={180}>
-          {(data) => <VerificationCard summary={data} />}
+          {(data) => (
+            <VerificationCard
+              summary={data}
+              onOpenChecklist={() => router.navigate("/documents")}
+              onUpload={allowed.upload ? setUploading : null}
+            />
+          )}
         </QueryBody>
       ) : null}
 
@@ -122,6 +132,8 @@ function OverviewBody({ outlet }: { outlet: Outlet }) {
         renewals={allowed.documents ? { ...documents, data: summary?.renewals } : null}
         tickets={allowed.tickets ? tickets : null}
       />
+
+      <UploadSheet outletId={outlet.id} doc={uploading} onClose={() => setUploading(null)} />
     </View>
   );
 }

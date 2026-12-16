@@ -14,14 +14,16 @@ import {
   staffAtOutlet,
   summarizeDocuments,
 } from "@/features/overview/overview-model";
-import type { OutletDocument, TeamMember } from "@/features/overview/schemas";
+import type { OutletDocument } from "@/features/documents/schemas";
+import type { TeamMember } from "@/features/overview/schemas";
 import { OWNER_RESPONSE } from "../helpers/fake-auth";
+import { makeDocument } from "../helpers/fake-documents";
 
 const NOW = new Date("2026-12-16T06:30:00.000Z");
 const inDays = (days: number) => new Date(NOW.getTime() + days * 86_400_000).toISOString();
 
 function doc(id: string, status: OutletDocument["status"], expiresAt: string | null = null): OutletDocument {
-  return { id, title: `Doc ${id}`, status, expiresAt, rejectionReason: null };
+  return makeDocument({ id, status, expiresAt });
 }
 
 describe("summarizeDocuments", () => {

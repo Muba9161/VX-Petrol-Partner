@@ -12,26 +12,6 @@ export const saarthiStatusSchema = z.object({
   ),
 });
 
-export const DOCUMENT_STATUSES = [
-  "missing",
-  "uploaded",
-  "processing",
-  "registry_matched",
-  "partially_verified",
-  "manual_review",
-  "verified",
-  "rejected",
-  "expired",
-] as const;
-
-export const documentSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  status: z.enum(DOCUMENT_STATUSES),
-  expiresAt: z.string().nullable(),
-  rejectionReason: z.string().nullable(),
-});
-
 export const TICKET_STATUSES = ["open", "in_progress", "resolved"] as const;
 
 export const ticketSchema = z.object({
@@ -74,8 +54,6 @@ export const outletVisibilitySchema = z.object({
 
 export type SaarthiStatus = z.infer<typeof saarthiStatusSchema>;
 export type SaarthiCondition = SaarthiStatus["conditions"][number];
-export type OutletDocument = z.infer<typeof documentSchema>;
-export type DocumentStatus = OutletDocument["status"];
 export type Ticket = z.infer<typeof ticketSchema>;
 export type TicketStatus = Ticket["status"];
 export type Team = z.infer<typeof teamSchema>;
