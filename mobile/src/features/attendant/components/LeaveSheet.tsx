@@ -3,12 +3,10 @@ import { StyleSheet, View } from "react-native";
 import { Banner, Button, DateStepper, Input, Modal, Tabs } from "@/components/ui";
 import { errorMessage } from "@/lib/api/errors";
 import { todayIst } from "@/lib/format";
+import { LEAVE_TYPE_LABEL } from "../leave-labels";
 import { LEAVE_TYPES, type LeaveType } from "../schemas";
 
-const TYPE_OPTIONS = LEAVE_TYPES.map((value) => ({
-  value,
-  label: value.charAt(0).toUpperCase() + value.slice(1),
-}));
+const TYPE_OPTIONS = LEAVE_TYPES.map((value) => ({ value, label: LEAVE_TYPE_LABEL[value] }));
 
 export interface LeaveRequest {
   leaveType: LeaveType;

@@ -28,6 +28,9 @@ export type MobilePermission =
   | "tickets:update"
   | "equipment:read"
   | "equipment:write"
+  | "shifts:read"
+  | "shifts:write"
+  | "leave:review"
   | "billing:read";
 
 const FLOOR_STAFF: readonly MobilePermission[] = [
@@ -40,19 +43,23 @@ const FLOOR_STAFF: readonly MobilePermission[] = [
   "tickets:read",
   "tickets:create",
   "equipment:read",
+  "shifts:read",
 ];
 
-/** See, invite and manage staff: managers and HR. */
-const TEAM_ADMIN: readonly MobilePermission[] = ["team:read", "team:invite", "team:manage"];
+/** See, invite and manage staff, and decide their leave: managers and HR. */
+const TEAM_ADMIN: readonly MobilePermission[] = ["team:read", "team:invite", "team:manage", "leave:review"];
 
 /** Change ticket and equipment status, and add equipment: supervisors and up. */
 const UPKEEP: readonly MobilePermission[] = ["tickets:update", "equipment:write"];
 
+/** Schedule shifts and see everyone's clock-ins: supervisors, managers and HR. */
+const ROSTER: readonly MobilePermission[] = ["shifts:write", "attendance:read_all"];
+
 const MANAGERS: readonly MobilePermission[] = [
   ...FLOOR_STAFF,
   ...UPKEEP,
+  ...ROSTER,
   "outlets:write",
-  "attendance:read_all",
   "documents:read",
   "documents:upload",
   ...TEAM_ADMIN,
@@ -62,13 +69,14 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, ReadonlySet<MobilePermissi
   Owner: new Set<MobilePermission>([...MANAGERS, "billing:read", "entities:read", "entities:write"]),
   "General manager": new Set<MobilePermission>([...MANAGERS, "billing:read", "entities:read", "entities:write"]),
   "Outlet manager": new Set(MANAGERS),
-  Supervisor: new Set<MobilePermission>([...FLOOR_STAFF, ...UPKEEP, "attendance:read_all"]),
+  Supervisor: new Set<MobilePermission>([...FLOOR_STAFF, ...UPKEEP, ...ROSTER]),
   "Fuel attendant": new Set(FLOOR_STAFF),
   HR: new Set<MobilePermission>([
     "outlets:read",
     "attendance:self",
-    "attendance:read_all",
     "leave:request_self",
+    "shifts:read",
+    ...ROSTER,
     ...TEAM_ADMIN,
   ]),
   Accountant: new Set<MobilePermission>(["outlets:read", "entities:read", "billing:read"]),

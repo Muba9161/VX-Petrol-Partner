@@ -263,7 +263,7 @@ describe("Operations for other roles", () => {
     expect(router.navigate).toHaveBeenCalledWith("/more");
   });
 
-  it.each(["HR", "Fuel attendant", "Accountant"] as const)("is not for %s yet, and loads nothing", async (role) => {
+  it.each(["Fuel attendant", "Accountant"] as const)("is not for %s, and loads nothing", async (role) => {
     await renderSignedIn(<OperationsScreen />, { role });
     expect(await screen.findByText("Your role can't open this")).toBeTruthy();
     expect(api.tickets).not.toHaveBeenCalled();

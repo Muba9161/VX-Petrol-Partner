@@ -48,17 +48,21 @@ describe("More", () => {
     expect(teamApi.list).not.toHaveBeenCalled();
   });
 
-  it("lists Operations for the roles the web gives it, and opens it", async () => {
-    await renderSignedIn(<MoreScreen />, { role: "Supervisor" });
-    const row = await screen.findByRole("button", { name: "Operations, Maintenance and equipment" });
+  it("lists Operations with the sections the person can use, and opens it", async () => {
+    await renderSignedIn(<MoreScreen />, { role: "Owner" });
+    const row = await screen.findByRole("button", {
+      name: "Operations, Maintenance, equipment, shifts and leave",
+    });
     await fireEvent.press(row);
     expect(router.navigate).toHaveBeenCalledWith("/operations");
   });
 
-  it("leaves Operations out for HR until its shift and leave sections arrive", async () => {
-    await renderSignedIn(<MoreScreen />, { role: "HR" });
-    await screen.findByRole("button", { name: /^Outlets/ });
-    expect(screen.queryByRole("button", { name: /^Operations/ })).toBeNull();
+  it.each([
+    ["Supervisor", "Operations, Maintenance, equipment and shifts"],
+    ["HR", "Operations, Shifts and leave"],
+  ] as const)("lists Operations for %s with their sections", async (role, name) => {
+    await renderSignedIn(<MoreScreen />, { role });
+    expect(await screen.findByRole("button", { name })).toBeTruthy();
   });
 
   it("leaves Operations out for accountants", async () => {

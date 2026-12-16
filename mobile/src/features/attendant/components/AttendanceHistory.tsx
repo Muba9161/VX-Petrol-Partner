@@ -1,20 +1,8 @@
 import { StyleSheet, View } from "react-native";
 import { AppText, Chip, Row } from "@/components/ui";
 import { formatIsoDate } from "@/lib/format";
+import { LEAVE_STATUS, LEAVE_TYPE_LABEL } from "../leave-labels";
 import type { AttendanceLog, Leave } from "../schemas";
-
-const LEAVE_TYPE_LABEL: Record<Leave["leaveType"], string> = {
-  casual: "Casual",
-  sick: "Sick",
-  emergency: "Emergency",
-  unpaid: "Unpaid",
-};
-
-const LEAVE_STATUS: Record<Leave["status"], { label: string; tone: "success" | "error" | "attention" }> = {
-  approved: { label: "Approved", tone: "success" },
-  declined: { label: "Declined", tone: "error" },
-  pending: { label: "Pending", tone: "attention" },
-};
 
 export function RecentShifts({ logs }: { logs: AttendanceLog[] }) {
   return (

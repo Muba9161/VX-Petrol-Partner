@@ -14,12 +14,16 @@ import type {
   TicketStatus,
 } from "./schemas";
 
-/** The sections of the web Operations page that this phase brings to the app. */
-export type OperationsSection = "maintenance" | "equipment";
+/** The sections of the web Operations page, in its order. */
+export type OperationsSection = "maintenance" | "equipment" | "shifts" | "leave";
 
 const SECTIONS: readonly { value: OperationsSection; label: string; permission: MobilePermission }[] = [
   { value: "maintenance", label: "Maintenance", permission: "tickets:read" },
   { value: "equipment", label: "Equipment", permission: "equipment:read" },
+  // The web calls it "Shifts & attendance"; shortened so four sections fit a phone.
+  { value: "shifts", label: "Shifts", permission: "shifts:read" },
+  // Only people who decide leave: the server shows anyone else just their own requests.
+  { value: "leave", label: "Leave", permission: "leave:review" },
 ];
 
 /** The sections this person can open; empty when Operations is not for their role. */

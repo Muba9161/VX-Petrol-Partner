@@ -21,12 +21,13 @@ function sessionWith(role: MembershipRole): Session {
 
 describe("Operations sections", () => {
   it.each([
-    ["Owner", ["maintenance", "equipment"]],
-    ["General manager", ["maintenance", "equipment"]],
-    ["Outlet manager", ["maintenance", "equipment"]],
-    ["Supervisor", ["maintenance", "equipment"]],
-    // HR can use Operations on the web, but only its shift and leave sections (part 2).
-    ["HR", []],
+    ["Owner", ["maintenance", "equipment", "shifts", "leave"]],
+    ["General manager", ["maintenance", "equipment", "shifts", "leave"]],
+    ["Outlet manager", ["maintenance", "equipment", "shifts", "leave"]],
+    // Supervisors do not decide leave; the server shows them only their own requests.
+    ["Supervisor", ["maintenance", "equipment", "shifts"]],
+    // HR has no ticket or equipment access on the server.
+    ["HR", ["shifts", "leave"]],
     // The web does not give Operations to these roles, even where the server lets them read tickets.
     ["Fuel attendant", []],
     ["Accountant", []],
