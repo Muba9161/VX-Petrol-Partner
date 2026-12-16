@@ -76,11 +76,20 @@ describe("attendant header", () => {
   });
 });
 
-describe("sign out link", () => {
-  it("signs out like the web app's link", async () => {
+describe("signing out", () => {
+  it("is not repeated at the bottom of every screen", async () => {
+    api.attendance.mockResolvedValue({ activeLog: null, logs: [] });
+    await renderSignedIn(layout());
+
+    await screen.findByText("Off shift · City Outlet");
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+  });
+
+  it("works from the account sheet opened by tapping the profile", async () => {
     api.attendance.mockResolvedValue({ activeLog: null, logs: [] });
     const { harness } = await renderSignedIn(layout());
 
+    await fireEvent.press(await screen.findByRole("button", { name: "Arjun R., Off shift · City Outlet" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Sign out" }));
 
     await waitFor(() => expect(harness.api.logout).toHaveBeenCalled());
