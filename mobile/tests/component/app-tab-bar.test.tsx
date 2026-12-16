@@ -38,8 +38,16 @@ describe("bottom tab bar", () => {
     ]);
   });
 
-  it("leads with Overview and Docs for the owner, then the floor tabs", async () => {
-    expect(await tabsFor("Owner")).toEqual(["Overview", "Docs", "Availability", "Checklist", "Attendance"]);
+  it("leads with Overview and Docs for the owner, with no personal Attendance tab", async () => {
+    expect(await tabsFor("Owner")).toEqual(["Overview", "Docs", "Availability", "Checklist"]);
+  });
+
+  it("gives the general manager no personal Attendance tab either", async () => {
+    expect(await tabsFor("General manager")).not.toContain("Attendance");
+  });
+
+  it("keeps Attendance for the outlet manager, who works shifts", async () => {
+    expect(await tabsFor("Outlet manager")).toContain("Attendance");
   });
 
   it("gives the outlet manager Docs too", async () => {

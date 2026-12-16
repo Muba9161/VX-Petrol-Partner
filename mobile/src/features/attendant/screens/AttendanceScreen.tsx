@@ -9,7 +9,9 @@ import {
   Skeleton,
   useToast,
 } from "@/components/ui";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { useCan } from "@/features/auth/permissions";
+import { canClockIn } from "@/features/auth/screen-access";
 import type { Outlet } from "@/features/outlets/api";
 import { errorMessage } from "@/lib/api/errors";
 import { fonts } from "@/theme/tokens";
@@ -20,13 +22,14 @@ import { OutletGate } from "../components/OutletGate";
 import { useAttendance, useClockIn, useClockOut, useLeaves, useRequestLeave } from "../hooks/useAttendance";
 
 export function AttendanceScreen() {
+  const { session } = useAuth();
   return (
     <AttendantLayout
       title="Attendance"
       lead="Clock in when your shift starts and out when it ends."
       leadWithOutlet={false}
     >
-      <OutletGate permission="attendance:self">
+      <OutletGate permission="attendance:self" allowed={canClockIn(session)}>
         {(outlet) => <AttendanceBody outlet={outlet} />}
       </OutletGate>
     </AttendantLayout>

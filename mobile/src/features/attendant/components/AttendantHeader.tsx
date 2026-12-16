@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { AppText, Avatar, Glass, Modal, ThemeToggle } from "@/components/ui";
 import { AccountPanel } from "@/features/account/components/AccountPanel";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { useCan } from "@/features/auth/permissions";
+import { canClockIn as rolesClockIn } from "@/features/auth/screen-access";
 import { useActiveOutlet } from "@/features/outlets/ActiveOutletProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/tokens";
@@ -17,14 +17,14 @@ export function AttendantHeader() {
   const { colors } = useTheme();
   const { session } = useAuth();
   const { outlet } = useActiveOutlet();
-  const canClockIn = useCan("attendance:self");
+  const canClockIn = rolesClockIn(session);
   const attendance = useAttendance(canClockIn ? outlet?.id : undefined);
   const [accountOpen, setAccountOpen] = useState(false);
 
   if (!session) return null;
   const onShift = attendance.data?.activeLog != null;
   const outletLabel = outlet?.label ?? "No outlet assigned";
-  // Roles that never clock in (the accountant) see only their outlet, not a shift status.
+  // Roles that never clock in (owner, general manager, accountant) see only their outlet.
   const status = canClockIn ? `${onShift ? "On shift" : "Off shift"} · ${outletLabel}` : outletLabel;
 
   return (

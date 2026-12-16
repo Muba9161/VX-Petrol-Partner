@@ -3,7 +3,7 @@ import { TabBar, type IconName } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { homeTab } from "@/features/auth/home-route";
 import { can } from "@/features/auth/permissions";
-import { canSeeOverview } from "@/features/auth/screen-access";
+import { canClockIn, canSeeOverview } from "@/features/auth/screen-access";
 import type { Session } from "@/features/auth/types";
 
 interface TabDefinition {
@@ -19,7 +19,7 @@ const TABS: Record<string, TabDefinition> = {
   documents: { label: "Docs", icon: "doc", allowed: (s) => can(s, "documents:read") },
   availability: { label: "Availability", icon: "pump", allowed: (s) => can(s, "availability:update") },
   checklist: { label: "Checklist", icon: "checklist", allowed: (s) => can(s, "checklists:read") },
-  attendance: { label: "Attendance", icon: "clock", allowed: (s) => can(s, "attendance:self") },
+  attendance: { label: "Attendance", icon: "clock", allowed: canClockIn },
 };
 
 /** Bottom bar: Overview for portal roles, then the attendant tabs, limited to what the role can use. */

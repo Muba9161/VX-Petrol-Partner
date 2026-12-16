@@ -290,9 +290,14 @@ describe("Overview limited by role", () => {
   });
 
   it("keeps the header's own shift status for roles that clock in", async () => {
-    await renderSignedIn(<OverviewScreen />, { role: "Owner" });
+    await renderSignedIn(<OverviewScreen />, { role: "Outlet manager" });
     const header = await screen.findByRole("button", { name: /^Arjun R\., / });
     expect(within(header).getByText("Off shift · City Outlet")).toBeTruthy();
+  });
+
+  it.each(["Owner", "General manager"] as const)("shows the %s only the outlet in the header", async (role) => {
+    await renderSignedIn(<OverviewScreen />, { role });
+    expect(await screen.findByRole("button", { name: "Arjun R., City Outlet" })).toBeTruthy();
   });
 
   it("shows the accountant only the outlet in the header", async () => {

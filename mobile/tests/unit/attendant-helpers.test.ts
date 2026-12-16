@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { can, ROLE_PERMISSIONS, type MobilePermission } from "@/features/auth/permissions";
 import { MEMBERSHIP_ROLES, type MembershipRole } from "@/features/auth/roles";
+import { canClockIn } from "@/features/auth/screen-access";
 import type { Session } from "@/features/auth/types";
 import { addDays, formatIsoDate, freshnessShort, todayIst } from "@/lib/format";
 import { OWNER_RESPONSE } from "../helpers/fake-auth";
@@ -58,6 +59,25 @@ describe("can", () => {
     expect(can(sessionWith("HR"), "checklists:read")).toBe(false);
     expect(can(sessionWith("Accountant"), "attendance:self")).toBe(false);
     expect(can(sessionWith("Accountant"), "outlets:read")).toBe(true);
+  });
+
+  it("gives personal clock-in to shift roles only, not the owner or general manager", () => {
+    expect(canClockIn(sessionWith("Owner"))).toBe(false);
+    expect(canClockIn(sessionWith("General manager"))).toBe(false);
+    expect(canClockIn(sessionWith("Accountant"))).toBe(false);
+    for (const role of ["Outlet manager", "Supervisor", "Fuel attendant", "HR"] as const) {
+      expect(canClockIn(sessionWith(role))).toBe(true);
+    }
+    expect(canClockIn(null)).toBe(false);
+  });
+
+  it("still gives clock-in to an owner who also holds a shift role", () => {
+    const owner = sessionWith("Owner");
+    const both: Session = {
+      ...owner,
+      memberships: [...owner.memberships, { ...owner.memberships[0]!, role: "Supervisor" }],
+    };
+    expect(canClockIn(both)).toBe(true);
   });
 
   it("ignores roles that are not active, a missing session or a suspended business", () => {

@@ -1,5 +1,5 @@
 import { can } from "./permissions";
-import { canSeeOverview } from "./screen-access";
+import { canClockIn, canSeeOverview } from "./screen-access";
 import type { Session } from "./types";
 
 export type HomeTab = "overview" | "availability" | "checklist" | "attendance" | "account";
@@ -12,6 +12,6 @@ export function homeTab(session: Session | null): HomeTab {
   if (canSeeOverview(session)) return "overview";
   if (can(session, "availability:update")) return "availability";
   if (can(session, "checklists:read")) return "checklist";
-  if (can(session, "attendance:self")) return "attendance";
+  if (canClockIn(session)) return "attendance";
   return "account";
 }

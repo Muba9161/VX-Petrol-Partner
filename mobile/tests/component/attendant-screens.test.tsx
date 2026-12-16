@@ -322,8 +322,10 @@ describe("attendance screen", () => {
     expect(await screen.findByText("End date must be on or after start date.")).toBeTruthy();
   });
 
-  it("is not available to the accountant", async () => {
-    await renderSignedIn(<AttendanceScreen />, { role: "Accountant" });
+  it.each(["Accountant", "Owner", "General manager"] as const)("is not available to the %s", async (role) => {
+    await renderSignedIn(<AttendanceScreen />, { role });
     expect(await screen.findByText("Your role can't open this")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Clock in" })).toBeNull();
+    expect(api.attendance).not.toHaveBeenCalled();
   });
 });
