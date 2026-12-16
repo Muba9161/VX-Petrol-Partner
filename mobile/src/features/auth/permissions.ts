@@ -16,6 +16,8 @@ export type MobilePermission =
   | "attendance:self"
   | "attendance:read_all"
   | "leave:request_self"
+  | "entities:read"
+  | "entities:write"
   | "documents:read"
   | "documents:upload"
   | "team:read"
@@ -42,8 +44,8 @@ const MANAGERS: readonly MobilePermission[] = [
 ];
 
 export const ROLE_PERMISSIONS: Record<MembershipRole, ReadonlySet<MobilePermission>> = {
-  Owner: new Set<MobilePermission>([...MANAGERS, "billing:read"]),
-  "General manager": new Set<MobilePermission>([...MANAGERS, "billing:read"]),
+  Owner: new Set<MobilePermission>([...MANAGERS, "billing:read", "entities:read", "entities:write"]),
+  "General manager": new Set<MobilePermission>([...MANAGERS, "billing:read", "entities:read", "entities:write"]),
   "Outlet manager": new Set(MANAGERS),
   Supervisor: new Set<MobilePermission>([...FLOOR_STAFF, "attendance:read_all"]),
   "Fuel attendant": new Set(FLOOR_STAFF),
@@ -54,7 +56,7 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, ReadonlySet<MobilePermissi
     "leave:request_self",
     "team:read",
   ]),
-  Accountant: new Set<MobilePermission>(["outlets:read", "billing:read"]),
+  Accountant: new Set<MobilePermission>(["outlets:read", "entities:read", "billing:read"]),
 };
 
 /** Active roles in the person's active business. Empty when signed out or the business is suspended. */

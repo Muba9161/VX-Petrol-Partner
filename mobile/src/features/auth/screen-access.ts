@@ -19,6 +19,13 @@ export function canSeeOverview(session: Session | null): boolean {
   return activeRoles(session).some((role) => OVERVIEW_ROLES.includes(role));
 }
 
+/** The web portal shows Outlets to the same roles as the Overview (`src/features/portal/nav.ts`). */
+export const OUTLETS_ROLES: readonly MembershipRole[] = OVERVIEW_ROLES;
+
+export function canSeeOutlets(session: Session | null): boolean {
+  return activeRoles(session).some((role) => OUTLETS_ROLES.includes(role));
+}
+
 /**
  * Roles that run the business rather than work shifts (Sir's decision). The app gives them no
  * shift screens: personal clock-in and the daily shift checklist. The server still allows both.

@@ -7,6 +7,7 @@ import { DocumentsScreen } from "@/features/documents/screens/DocumentsScreen";
 import { listOutlets } from "@/features/outlets/api";
 import { ApiClientError } from "@/lib/api/errors";
 import { renderSignedIn } from "../helpers/app-harness";
+import { makeOutlet } from "../helpers/fake-outlets";
 import { makeDocument } from "../helpers/fake-documents";
 
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
@@ -60,7 +61,7 @@ const API_URL = "http://192.168.1.5:3000";
 beforeEach(() => {
   process.env.EXPO_PUBLIC_API_URL = API_URL;
   (listOutlets as jest.MockedFunction<typeof listOutlets>).mockResolvedValue([
-    { id: "outlet-1", name: "City Outlet · Pune", label: "City Outlet", hours: "Open · 24 hours", isOpen: true },
+    makeOutlet({ id: "outlet-1", name: "City Outlet · Pune", label: "City Outlet", hours: "Open · 24 hours", isOpen: true }),
   ]);
   docs.list.mockResolvedValue([
     makeDocument({ id: "d1", docCode: "PESO_EXPLOSIVE_LICENCE", title: "PESO licence", status: "missing", needsReviewer: true }),

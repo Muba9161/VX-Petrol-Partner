@@ -6,6 +6,7 @@ import { attendantApi } from "@/features/attendant/api";
 import { listOutlets } from "@/features/outlets/api";
 import { ApiClientError } from "@/lib/api/errors";
 import { renderSignedIn } from "../helpers/app-harness";
+import { makeOutlet } from "../helpers/fake-outlets";
 
 jest.mock("@/features/attendant/api", () => ({
   attendantApi: {
@@ -26,8 +27,8 @@ jest.mock("@/features/outlets/api", () => ({ listOutlets: jest.fn() }));
 const api = attendantApi as jest.Mocked<typeof attendantApi>;
 const outlets = listOutlets as jest.MockedFunction<typeof listOutlets>;
 
-const HIGHWAY = { id: "outlet-1", name: "Highway Outlet · NH-48", label: "Highway Outlet", hours: "Open 24 hours", isOpen: true };
-const CITY = { id: "outlet-2", name: "City Outlet · Pune", label: "City Outlet", hours: "6:00 am – 10:00 pm", isOpen: true };
+const HIGHWAY = makeOutlet({ id: "outlet-1", name: "Highway Outlet · NH-48", label: "Highway Outlet", hours: "Open 24 hours", isOpen: true });
+const CITY = makeOutlet({ id: "outlet-2", name: "City Outlet · Pune", label: "City Outlet", hours: "6:00 am – 10:00 pm", isOpen: true });
 
 beforeEach(() => {
   outlets.mockResolvedValue([HIGHWAY]);

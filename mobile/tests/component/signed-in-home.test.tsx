@@ -5,6 +5,7 @@ import { documentsApi } from "@/features/documents/api";
 import { listOutlets } from "@/features/outlets/api";
 import { overviewApi } from "@/features/overview/api";
 import { renderSignedIn } from "../helpers/app-harness";
+import { makeOutlet } from "../helpers/fake-outlets";
 
 jest.mock("@/features/attendant/api", () => ({
   attendantApi: {
@@ -37,7 +38,7 @@ beforeEach(() => {
   overview.team.mockResolvedValue({ members: [] });
   overview.billingSummary.mockResolvedValue({ subscription: { status: "active" }, invoices: [] });
   (listOutlets as jest.MockedFunction<typeof listOutlets>).mockResolvedValue([
-    { id: "outlet-1", name: "City Outlet · Pune", label: "City Outlet", hours: "6:00 am – 10:00 pm", isOpen: true },
+    makeOutlet({ id: "outlet-1", name: "City Outlet · Pune", label: "City Outlet", hours: "6:00 am – 10:00 pm", isOpen: true }),
   ]);
   api.availability.mockResolvedValue({
     outletId: "outlet-1",

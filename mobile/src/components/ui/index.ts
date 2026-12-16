@@ -5,6 +5,7 @@ export { Banner } from "./Banner";
 export { BrandMark } from "./BrandMark";
 export { Button } from "./Button";
 export { Checkbox } from "./Checkbox";
+export { ChoiceChips } from "./ChoiceChips";
 export { Chip } from "./Chip";
 export { DateStepper } from "./DateStepper";
 export { EmptyState } from "./EmptyState";

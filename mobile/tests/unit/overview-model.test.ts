@@ -3,7 +3,7 @@ import path from "node:path";
 import type { AttendanceLog } from "@/features/attendant/schemas";
 import { homeTab } from "@/features/auth/home-route";
 import { MEMBERSHIP_ROLES, type MembershipRole } from "@/features/auth/roles";
-import { OVERVIEW_ROLES } from "@/features/auth/screen-access";
+import { OUTLETS_ROLES, OVERVIEW_ROLES } from "@/features/auth/screen-access";
 import type { Session } from "@/features/auth/types";
 import {
   billingNotice,
@@ -183,13 +183,20 @@ describe("first screen after sign-in", () => {
   });
 });
 
-describe("Overview roles match the web portal", () => {
-  it("lists the same roles as the web navigation", () => {
+describe("Portal page roles match the web portal", () => {
+  /** The roles the web navigation (`src/features/portal/nav.ts`) gives one page. */
+  function webRolesFor(label: string): string[] {
     const nav = readFileSync(path.resolve(__dirname, "../../../src/features/portal/nav.ts"), "utf8");
-    const entry = nav.slice(nav.indexOf('label: "Overview"'));
+    const entry = nav.slice(nav.indexOf(`label: "${label}"`));
     const list = entry.slice(entry.indexOf("allowedRoles: ["), entry.indexOf("]"));
-    const webRoles = [...list.matchAll(/"([A-Za-z ]+)"/g)].map((m) => m[1]);
-    expect([...OVERVIEW_ROLES].sort()).toEqual([...webRoles].sort());
-    for (const role of OVERVIEW_ROLES) expect(MEMBERSHIP_ROLES).toContain(role);
+    return [...list.matchAll(/"([A-Za-z ]+)"/g)].map((m) => m[1]!);
+  }
+
+  it.each([
+    ["Overview", OVERVIEW_ROLES],
+    ["Outlets", OUTLETS_ROLES],
+  ] as const)("gives %s to the same roles as the web navigation", (label, roles) => {
+    expect([...roles].sort()).toEqual(webRolesFor(label).sort());
+    for (const role of roles) expect(MEMBERSHIP_ROLES).toContain(role);
   });
 });

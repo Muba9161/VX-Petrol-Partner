@@ -4,6 +4,7 @@ import { AttendantLayout } from "@/features/attendant/components/AttendantLayout
 import { attendantApi } from "@/features/attendant/api";
 import { listOutlets } from "@/features/outlets/api";
 import { renderSignedIn } from "../helpers/app-harness";
+import { makeOutlet } from "../helpers/fake-outlets";
 
 jest.mock("@/features/attendant/api", () => ({ attendantApi: { attendance: jest.fn() } }));
 jest.mock("@/features/outlets/api", () => ({ listOutlets: jest.fn() }));
@@ -17,7 +18,7 @@ const api = attendantApi as jest.Mocked<typeof attendantApi>;
 
 beforeEach(() => {
   (listOutlets as jest.MockedFunction<typeof listOutlets>).mockResolvedValue([
-    { id: "outlet-1", name: "City Outlet · Pune", label: "City Outlet", hours: "Open · 6 am – 11 pm", isOpen: true },
+    makeOutlet({ id: "outlet-1", name: "City Outlet · Pune", label: "City Outlet", hours: "Open · 6 am – 11 pm", isOpen: true }),
   ]);
 });
 

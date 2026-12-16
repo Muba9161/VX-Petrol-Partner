@@ -8,6 +8,7 @@ import { OverviewScreen } from "@/features/overview/screens/OverviewScreen";
 import type { SaarthiStatus } from "@/features/overview/schemas";
 import { ApiClientError } from "@/lib/api/errors";
 import { renderSignedIn } from "../helpers/app-harness";
+import { makeOutlet } from "../helpers/fake-outlets";
 import { makeDocument } from "../helpers/fake-documents";
 
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
@@ -47,7 +48,7 @@ const SAARTHI: SaarthiStatus = { outletId: "outlet-1", eligible: false, visible:
 beforeEach(() => {
   jest.clearAllMocks();
   (listOutlets as jest.MockedFunction<typeof listOutlets>).mockResolvedValue([
-    { id: "outlet-1", name: "City Outlet · Pune", label: "City Outlet", hours: "Open · 24 hours", isOpen: true },
+    makeOutlet({ id: "outlet-1", name: "City Outlet · Pune", label: "City Outlet", hours: "Open · 24 hours", isOpen: true }),
   ]);
   attendant.availability.mockResolvedValue({
     outletId: "outlet-1",

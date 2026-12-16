@@ -45,6 +45,8 @@ export const ICONS = {
   logout: "M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4 M15 8l4 4-4 4 M19 12H9",
   refresh: "M20 11a8 8 0 1 0-2.3 5.7 M20 4v7h-7",
   menu: "M4 7h16M4 12h16M4 17h16",
+  more: "M5 12a1 1 0 1 0 0.01 0 M12 12a1 1 0 1 0 0.01 0 M19 12a1 1 0 1 0 0.01 0",
+  chevronRight: "M9 6l6 6-6 6",
 } as const;
 
 export type IconName = keyof typeof ICONS;

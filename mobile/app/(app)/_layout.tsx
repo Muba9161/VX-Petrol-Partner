@@ -12,6 +12,8 @@ export default function SignedInLayout() {
         <Tabs.Screen name="availability" />
         <Tabs.Screen name="checklist" />
         <Tabs.Screen name="attendance" />
+        <Tabs.Screen name="more" />
+        <Tabs.Screen name="outlets" options={{ href: null }} />
         <Tabs.Screen name="account" />
       </Tabs>
     </ActiveOutletProvider>

@@ -6,7 +6,18 @@ import { renderSignedIn } from "../helpers/app-harness";
 
 jest.mock("@/features/outlets/api", () => ({ listOutlets: jest.fn().mockResolvedValue([]) }));
 
-const ROUTES = ["index", "overview", "documents", "fingerprint", "availability", "checklist", "attendance", "account"];
+const ROUTES = [
+  "index",
+  "overview",
+  "documents",
+  "fingerprint",
+  "availability",
+  "checklist",
+  "attendance",
+  "more",
+  "outlets",
+  "account",
+];
 
 function barProps(active: string, navigateToTab = jest.fn()): BottomTabBarProps {
   return {
@@ -38,16 +49,26 @@ describe("bottom tab bar", () => {
     ]);
   });
 
-  it("gives the owner Overview, Docs and Availability, with no shift tabs", async () => {
-    expect(await tabsFor("Owner")).toEqual(["Overview", "Docs", "Availability"]);
+  it("gives the owner the prototype's short bar, with no shift tabs", async () => {
+    expect(await tabsFor("Owner")).toEqual(["Overview", "Docs", "Fuel", "More"]);
   });
 
   it("gives the general manager no shift tabs either", async () => {
-    expect(await tabsFor("General manager")).toEqual(["Overview", "Docs", "Availability"]);
+    expect(await tabsFor("General manager")).toEqual(["Overview", "Docs", "Fuel", "More"]);
   });
 
   it("keeps Checklist and Attendance for the outlet manager, who works shifts", async () => {
-    expect(await tabsFor("Outlet manager")).toEqual(["Overview", "Docs", "Availability", "Checklist", "Attendance"]);
+    expect(await tabsFor("Outlet manager")).toEqual(["Overview", "Docs", "Fuel", "Checklist", "Attendance", "More"]);
+  });
+
+  it("gives the supervisor More, but floor staff keep their three tabs", async () => {
+    expect(await tabsFor("Supervisor")).toEqual(["Overview", "Fuel", "Checklist", "Attendance", "More"]);
+  });
+
+  it("keeps More highlighted while Outlets is open", async () => {
+    await renderSignedIn(<AppTabBar {...barProps("outlets")} />, { role: "Owner" });
+    const more = await screen.findByRole("tab", { name: "More" });
+    expect(more.props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it("gives the outlet manager Docs too", async () => {
@@ -58,12 +79,12 @@ describe("bottom tab bar", () => {
     expect(await tabsFor("Supervisor")).not.toContain("Docs");
   });
 
-  it("gives HR Overview and attendance", async () => {
-    expect(await tabsFor("HR")).toEqual(["Overview", "Attendance"]);
+  it("gives HR Overview, attendance and More", async () => {
+    expect(await tabsFor("HR")).toEqual(["Overview", "Attendance", "More"]);
   });
 
-  it("is hidden for the accountant, who has only the Overview", async () => {
-    expect(await tabsFor("Accountant")).toEqual([]);
+  it("gives the accountant Overview and More", async () => {
+    expect(await tabsFor("Accountant")).toEqual(["Overview", "More"]);
   });
 
   it("highlights Overview when the plain home route is showing for the owner", async () => {
