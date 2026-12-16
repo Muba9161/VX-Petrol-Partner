@@ -1,4 +1,4 @@
-import { activeRoles, ROLE_PERMISSIONS } from "./permissions";
+import { activeRoles, ROLE_PERMISSIONS, type MobilePermission } from "./permissions";
 import type { MembershipRole } from "./roles";
 import type { Session } from "./types";
 
@@ -20,14 +20,24 @@ export function canSeeOverview(session: Session | null): boolean {
 }
 
 /**
- * Roles that run the business rather than work shifts. Like the web portal, they get no personal
- * clock-in; they see the team's attendance instead. The server still allows them to clock in.
+ * Roles that run the business rather than work shifts (Sir's decision). The app gives them no
+ * shift screens: personal clock-in and the daily shift checklist. The server still allows both.
  */
-const NO_PERSONAL_CLOCK_IN: readonly MembershipRole[] = ["Owner", "General manager"];
+const NON_SHIFT_ROLES: readonly MembershipRole[] = ["Owner", "General manager"];
 
-/** True when one of the person's roles works shifts and can clock in (personal Attendance). */
-export function canClockIn(session: Session | null): boolean {
+/** True when one of the person's shift roles grants the permission. */
+function shiftRoleCan(session: Session | null, permission: MobilePermission): boolean {
   return activeRoles(session).some(
-    (role) => !NO_PERSONAL_CLOCK_IN.includes(role) && ROLE_PERMISSIONS[role].has("attendance:self"),
+    (role) => !NON_SHIFT_ROLES.includes(role) && ROLE_PERMISSIONS[role].has(permission),
   );
+}
+
+/** Personal Attendance: clock in and out, and request leave. */
+export function canClockIn(session: Session | null): boolean {
+  return shiftRoleCan(session, "attendance:self");
+}
+
+/** The daily shift checklist. */
+export function canUseChecklist(session: Session | null): boolean {
+  return shiftRoleCan(session, "checklists:read");
 }

@@ -201,9 +201,10 @@ describe("checklist screen", () => {
     expect(await screen.findByText("No checklist today")).toBeTruthy();
   });
 
-  it("is not available to HR", async () => {
-    await renderSignedIn(<ChecklistScreen />, { role: "HR" });
+  it.each(["HR", "Owner", "General manager"] as const)("is not available to %s", async (role) => {
+    await renderSignedIn(<ChecklistScreen />, { role });
     expect(await screen.findByText("Your role can't open this")).toBeTruthy();
+    expect(api.checklist).not.toHaveBeenCalled();
   });
 });
 

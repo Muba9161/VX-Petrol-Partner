@@ -3,7 +3,7 @@ import { TabBar, type IconName } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { homeTab } from "@/features/auth/home-route";
 import { can } from "@/features/auth/permissions";
-import { canClockIn, canSeeOverview } from "@/features/auth/screen-access";
+import { canClockIn, canSeeOverview, canUseChecklist } from "@/features/auth/screen-access";
 import type { Session } from "@/features/auth/types";
 
 interface TabDefinition {
@@ -18,7 +18,7 @@ const TABS: Record<string, TabDefinition> = {
   // "Docs", as in the approved prototype's owner bar, so five tabs fit on a phone.
   documents: { label: "Docs", icon: "doc", allowed: (s) => can(s, "documents:read") },
   availability: { label: "Availability", icon: "pump", allowed: (s) => can(s, "availability:update") },
-  checklist: { label: "Checklist", icon: "checklist", allowed: (s) => can(s, "checklists:read") },
+  checklist: { label: "Checklist", icon: "checklist", allowed: canUseChecklist },
   attendance: { label: "Attendance", icon: "clock", allowed: canClockIn },
 };
 

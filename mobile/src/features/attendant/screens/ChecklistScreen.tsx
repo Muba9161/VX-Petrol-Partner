@@ -9,6 +9,8 @@ import {
   Skeleton,
   useToast,
 } from "@/components/ui";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { canUseChecklist } from "@/features/auth/screen-access";
 import type { Outlet } from "@/features/outlets/api";
 import { fonts } from "@/theme/tokens";
 import { errorMessage } from "@/lib/api/errors";
@@ -18,12 +20,13 @@ import { OutletGate } from "../components/OutletGate";
 import { useChecklist, useSubmitChecklist, useToggleChecklistItem } from "../hooks/useChecklist";
 
 export function ChecklistScreen() {
+  const { session } = useAuth();
   return (
     <AttendantLayout
       title="Shift checklist"
       lead="check each item as you finish it."
     >
-      <OutletGate permission="checklists:read">
+      <OutletGate permission="checklists:read" allowed={canUseChecklist(session)}>
         {(outlet) => <ChecklistBody outlet={outlet} />}
       </OutletGate>
     </AttendantLayout>
