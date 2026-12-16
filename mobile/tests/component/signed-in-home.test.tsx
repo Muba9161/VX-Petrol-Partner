@@ -45,6 +45,7 @@ beforeEach(() => {
   api.availability.mockResolvedValue({
     outletId: "outlet-1",
     fuels: [{ fuelCode: "petrol", state: "available", ageMinutes: 4 }],
+    logs: [],
   });
   api.attendance.mockResolvedValue({ activeLog: null, logs: [] });
   api.leaves.mockResolvedValue([]);

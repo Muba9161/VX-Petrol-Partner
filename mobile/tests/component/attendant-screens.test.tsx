@@ -41,6 +41,7 @@ describe("availability screen", () => {
       { fuelCode: "petrol" as const, state: petrol, ageMinutes: age },
       { fuelCode: "diesel" as const, state: "unknown" as const, ageMinutes: null },
     ],
+    logs: [],
   });
 
   it("shows each fuel with its freshness and never selects an unreported one", async () => {
@@ -65,7 +66,12 @@ describe("availability screen", () => {
     await fireEvent.press(await screen.findByRole("radio", { name: "Petrol, Available" }));
 
     await waitFor(() =>
-      expect(api.setAvailability).toHaveBeenCalledWith("outlet-1", "petrol", "available"),
+      expect(api.setAvailability).toHaveBeenCalledWith("outlet-1", {
+        fuelCode: "petrol",
+        state: "available",
+        note: null,
+        source: "attendant_app",
+      }),
     );
     expect(await screen.findByText("Petrol set to available", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByText("Saved just now · visible to your manager", { includeHiddenElements: true })).toBeTruthy();
@@ -83,7 +89,7 @@ describe("availability screen", () => {
   });
 
   it("only offers 'confirm all' once something has been reported", async () => {
-    api.availability.mockResolvedValue({ outletId: "outlet-1", fuels: fuels("unknown", null).fuels });
+    api.availability.mockResolvedValue({ outletId: "outlet-1", fuels: fuels("unknown", null).fuels, logs: [] });
     await renderSignedIn(<AvailabilityScreen />);
 
     const button = await screen.findByRole("button", { name: "Nothing changed — confirm all" });
@@ -97,7 +103,7 @@ describe("availability screen", () => {
 
     await fireEvent.press(await screen.findByRole("button", { name: "Nothing changed — confirm all" }));
 
-    await waitFor(() => expect(api.confirmAllAvailability).toHaveBeenCalledWith("outlet-1"));
+    await waitFor(() => expect(api.confirmAllAvailability).toHaveBeenCalledWith("outlet-1", "attendant_app"));
     expect(await screen.findByText("All known fuels confirmed", { includeHiddenElements: true })).toBeTruthy();
   });
 

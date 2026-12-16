@@ -9,9 +9,23 @@ export const fuelAvailabilitySchema = z.object({
   ageMinutes: z.number().nullable(),
 });
 
+export const AVAILABILITY_SOURCES = ["owner_portal", "attendant_app", "system_expiry"] as const;
+
+/** One change in the outlet's availability history, newest first from the server. */
+export const availabilityLogSchema = z.object({
+  id: z.string(),
+  fuelCode: z.enum(FUEL_CODES),
+  newState: availabilityState,
+  updateSource: z.enum(AVAILABILITY_SOURCES),
+  note: z.string().nullable(),
+  updatedByName: z.string().nullable(),
+  createdAt: z.string(),
+});
+
 export const outletAvailabilitySchema = z.object({
   outletId: z.string(),
   fuels: z.array(fuelAvailabilitySchema),
+  logs: z.array(availabilityLogSchema),
 });
 
 export const checklistItemSchema = z.object({
@@ -59,6 +73,10 @@ export const leaveSchema = z.object({
 export type AvailabilityState = z.infer<typeof availabilityState>;
 export type FuelAvailability = z.infer<typeof fuelAvailabilitySchema>;
 export type OutletAvailability = z.infer<typeof outletAvailabilitySchema>;
+export type AvailabilityLog = z.infer<typeof availabilityLogSchema>;
+export type AvailabilitySource = (typeof AVAILABILITY_SOURCES)[number];
+/** The sources a person can send; "system_expiry" is written by the server only. */
+export type ClientAvailabilitySource = Exclude<AvailabilitySource, "system_expiry">;
 export type ChecklistItem = z.infer<typeof checklistItemSchema>;
 export type Checklist = z.infer<typeof checklistSchema>;
 export type Attendance = z.infer<typeof attendanceSchema>;

@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { FuelCode } from "@/features/outlets/fuels";
-import { attendantApi } from "../api";
-import type { OutletAvailability } from "../schemas";
+import { attendantApi, type AvailabilityChange } from "../api";
+import type { ClientAvailabilitySource, OutletAvailability } from "../schemas";
 
 const availabilityKey = (outletId: string | undefined) => ["availability", outletId] as const;
 
@@ -16,8 +15,7 @@ export function useAvailability(outletId: string | undefined) {
 export function useSetAvailability(outletId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { fuel: FuelCode; state: "available" | "limited" | "unavailable" }) =>
-      attendantApi.setAvailability(outletId, input.fuel, input.state),
+    mutationFn: (input: AvailabilityChange) => attendantApi.setAvailability(outletId, input),
     onSuccess: (data: OutletAvailability) => queryClient.setQueryData(availabilityKey(outletId), data),
   });
 }
@@ -25,7 +23,7 @@ export function useSetAvailability(outletId: string) {
 export function useConfirmAllAvailability(outletId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => attendantApi.confirmAllAvailability(outletId),
+    mutationFn: (source: ClientAvailabilitySource) => attendantApi.confirmAllAvailability(outletId, source),
     onSuccess: (data: OutletAvailability) => queryClient.setQueryData(availabilityKey(outletId), data),
   });
 }

@@ -59,6 +59,7 @@ beforeEach(() => {
       { fuelCode: "petrol", state: "available", ageMinutes: 4 },
       { fuelCode: "diesel", state: "unknown", ageMinutes: null },
     ],
+    logs: [],
   });
   attendant.attendance.mockResolvedValue({
     activeLog: null,

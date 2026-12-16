@@ -9,8 +9,17 @@ import {
   leaveSchema,
   outletAvailabilitySchema,
   type ChecklistItem,
+  type ClientAvailabilitySource,
   type LeaveType,
 } from "./schemas";
+
+/** One fuel's new state, with the optional note the web portal also sends. */
+export interface AvailabilityChange {
+  fuelCode: FuelCode;
+  state: "available" | "limited" | "unavailable";
+  note: string | null;
+  source: ClientAvailabilitySource;
+}
 
 const outletPath = (outletId: string) => `/api/v1/outlets/${encodeURIComponent(outletId)}`;
 
@@ -18,15 +27,15 @@ export const attendantApi = {
   availability: (outletId: string) =>
     api.request(`${outletPath(outletId)}/availability`, { schema: outletAvailabilitySchema }),
 
-  setAvailability: (outletId: string, fuelCode: FuelCode, state: "available" | "limited" | "unavailable") =>
+  setAvailability: (outletId: string, input: AvailabilityChange) =>
     api.request(`${outletPath(outletId)}/availability`, {
-      body: { fuelCode, state, source: "attendant_app" },
+      body: input,
       schema: outletAvailabilitySchema,
     }),
 
-  confirmAllAvailability: (outletId: string) =>
+  confirmAllAvailability: (outletId: string, source: ClientAvailabilitySource) =>
     api.request(`${outletPath(outletId)}/availability`, {
-      body: { mode: "confirm_all", source: "attendant_app" },
+      body: { mode: "confirm_all", source },
       schema: outletAvailabilitySchema,
     }),
 
