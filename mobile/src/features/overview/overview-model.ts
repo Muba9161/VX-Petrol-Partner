@@ -1,17 +1,10 @@
-import type { ChipTone } from "@/components/ui/Chip";
 import type { AttendanceLog } from "@/features/attendant/schemas";
 import type { OutletDocument } from "@/features/documents/schemas";
 import { inr } from "@/lib/format";
 import type { TeamMember } from "@/features/team/schemas";
-import type { BillingSummary, TicketStatus } from "./schemas";
+import type { BillingSummary } from "./schemas";
 
 const DAY_MS = 86_400_000;
-
-export const TICKET_CHIP: Record<TicketStatus, { label: string; tone: ChipTone }> = {
-  open: { label: "Open", tone: "attention" },
-  in_progress: { label: "In progress", tone: "attention" },
-  resolved: { label: "Resolved", tone: "success" },
-};
 
 export interface Renewal {
   id: string;

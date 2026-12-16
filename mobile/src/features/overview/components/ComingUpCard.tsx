@@ -3,8 +3,9 @@ import { StyleSheet, View } from "react-native";
 import { AppText, Chip, ProgressBar, Surface, Tabs } from "@/components/ui";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/tokens";
-import { daysLabel, TICKET_CHIP, type Renewal } from "../overview-model";
-import type { Ticket } from "../schemas";
+import { TICKET_STATUS } from "@/features/operations/operations-model";
+import type { Ticket } from "@/features/operations/schemas";
+import { daysLabel, type Renewal } from "../overview-model";
 import { OverviewCard, QueryBody, type QueryLike } from "./OverviewCard";
 
 type ListId = "renewals" | "maintenance";
@@ -83,7 +84,7 @@ function TicketList({ items }: { items: Ticket[] }) {
   return (
     <View style={styles.list}>
       {items.map((ticket) => {
-        const chip = TICKET_CHIP[ticket.status];
+        const chip = TICKET_STATUS[ticket.status];
         return (
           <Surface key={ticket.id}>
             <View style={styles.cellTop}>

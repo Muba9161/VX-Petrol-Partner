@@ -11,6 +11,7 @@ import { can } from "@/features/auth/permissions";
 import { UploadSheet } from "@/features/documents/components/UploadSheet";
 import { useDocuments } from "@/features/documents/hooks/useDocuments";
 import type { OutletDocument } from "@/features/documents/schemas";
+import { useTickets } from "@/features/operations/hooks/useOperations";
 import type { Outlet } from "@/features/outlets/api";
 import { useSaarthiStatus, useSaarthiVisibilitySwitch } from "@/features/saarthi/hooks/useSaarthi";
 import { useTeam } from "@/features/team/hooks/useTeam";
@@ -21,7 +22,7 @@ import { OnShiftCard } from "../components/OnShiftCard";
 import { QueryBody } from "../components/OverviewCard";
 import { SaarthiCard } from "../components/SaarthiCard";
 import { VerificationCard } from "../components/VerificationCard";
-import { useBillingSummary, useTickets } from "../hooks/useOverview";
+import { useBillingSummary } from "../hooks/useOverview";
 import { billingNotice, onShiftFrom, staffAtOutlet, summarizeDocuments } from "../overview-model";
 
 /** The web portal's Overview for owners, managers, supervisors, HR and the accountant. */

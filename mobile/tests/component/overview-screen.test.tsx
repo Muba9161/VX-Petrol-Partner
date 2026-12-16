@@ -2,6 +2,8 @@ import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { attendantApi } from "@/features/attendant/api";
 import { documentsApi } from "@/features/documents/api";
+import { operationsApi } from "@/features/operations/api";
+import { OperationsScreen } from "@/features/operations/screens/OperationsScreen";
 import { listOutlets } from "@/features/outlets/api";
 import { overviewApi } from "@/features/overview/api";
 import { OverviewScreen } from "@/features/overview/screens/OverviewScreen";
@@ -10,6 +12,7 @@ import type { SaarthiStatus } from "@/features/saarthi/schemas";
 import { teamApi } from "@/features/team/api";
 import { ApiClientError } from "@/lib/api/errors";
 import { renderSignedIn } from "../helpers/app-harness";
+import { makeTicket } from "../helpers/fake-operations";
 import { makeOutlet } from "../helpers/fake-outlets";
 import { makeDocument } from "../helpers/fake-documents";
 import { makeSaarthiStatus } from "../helpers/fake-saarthi";
@@ -21,8 +24,9 @@ jest.mock("@/features/attendant/api", () => ({
   attendantApi: { availability: jest.fn(), attendance: jest.fn() },
 }));
 jest.mock("@/features/overview/api", () => ({
-  overviewApi: { tickets: jest.fn(), billingSummary: jest.fn() },
+  overviewApi: { billingSummary: jest.fn() },
 }));
+jest.mock("@/features/operations/api", () => ({ operationsApi: { tickets: jest.fn(), equipment: jest.fn() } }));
 jest.mock("@/features/saarthi/api", () => ({ saarthiApi: { status: jest.fn(), setVisibility: jest.fn() } }));
 jest.mock("@/features/team/api", () => ({ teamApi: { list: jest.fn() } }));
 jest.mock("@/features/documents/api", () => ({
@@ -32,6 +36,7 @@ jest.mock("@/features/documents/pickers", () => ({ pickDocument: jest.fn() }));
 
 const attendant = attendantApi as jest.Mocked<typeof attendantApi>;
 const overview = overviewApi as jest.Mocked<typeof overviewApi>;
+const operations = operationsApi as jest.Mocked<typeof operationsApi>;
 const saarthi = saarthiApi as jest.Mocked<typeof saarthiApi>;
 const documents = documentsApi as jest.Mocked<typeof documentsApi>;
 const team = teamApi as jest.Mocked<typeof teamApi>;
@@ -74,9 +79,10 @@ beforeEach(() => {
     makeDocument({ id: "d2", title: "Trade licence", status: "rejected", rejectionReason: "The copy is blurred" }),
     makeDocument({ id: "d3", title: "Fire NOC", status: "missing" }),
   ]);
-  overview.tickets.mockResolvedValue([
-    { id: "t1", title: "Nozzle 3 leaking", description: "", status: "open", equipmentName: "Dispenser 2", reporterName: "Vikram J." },
+  operations.tickets.mockResolvedValue([
+    makeTicket({ id: "t1", title: "Nozzle 3 leaking", priority: "high", equipmentId: "e2", equipmentName: "Dispenser 2" }),
   ]);
+  operations.equipment.mockResolvedValue([]);
   team.list.mockResolvedValue(
     makeTeam({
       members: [
@@ -249,11 +255,29 @@ describe("Overview for the owner", () => {
 
   it("says when nobody is on shift and there are no tickets", async () => {
     attendant.attendance.mockResolvedValue({ activeLog: null, logs: [] });
-    overview.tickets.mockResolvedValue([]);
+    operations.tickets.mockResolvedValue([]);
     await renderSignedIn(<OverviewScreen />, { role: "Owner" });
     expect(await screen.findByText("Nobody has clocked in at this outlet yet.")).toBeTruthy();
     await fireEvent.press(await screen.findByRole("tab", { name: "Maintenance" }));
     expect(await screen.findByText("No maintenance tickets for this outlet.")).toBeTruthy();
+  });
+});
+
+describe("Overview and Operations together", () => {
+  it("share one full copy of the tickets, so Operations keeps each ticket's priority", async () => {
+    await renderSignedIn(
+      <>
+        <OverviewScreen />
+        <OperationsScreen />
+      </>,
+      { role: "Owner" },
+    );
+
+    expect(await screen.findByText("High · Dispenser 2 · by Vikram J.")).toBeTruthy();
+    // The Overview's "Coming up" tabs come first; Operations has its own Maintenance tab.
+    await fireEvent.press((await screen.findAllByRole("tab", { name: "Maintenance" }))[0]!);
+    expect(await screen.findByText("Dispenser 2 · Reported by Vikram J.")).toBeTruthy();
+    expect(operations.tickets).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -283,7 +307,7 @@ describe("Overview limited by role", () => {
     expect(screen.queryByText("On shift now")).toBeNull();
     expect(screen.queryByText("Coming up")).toBeNull();
     expect(attendant.attendance).not.toHaveBeenCalled();
-    expect(overview.tickets).not.toHaveBeenCalled();
+    expect(operations.tickets).not.toHaveBeenCalled();
   });
 
   it("shows HR who is on shift out of the team, but no fuel button or tickets", async () => {

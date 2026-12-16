@@ -3,6 +3,7 @@ import SignedInHome from "../../app/(app)/index";
 import { attendantApi } from "@/features/attendant/api";
 import { documentsApi } from "@/features/documents/api";
 import { listOutlets } from "@/features/outlets/api";
+import { operationsApi } from "@/features/operations/api";
 import { overviewApi } from "@/features/overview/api";
 import { saarthiApi } from "@/features/saarthi/api";
 import { teamApi } from "@/features/team/api";
@@ -22,8 +23,9 @@ jest.mock("@/features/attendant/api", () => ({
 jest.mock("@/features/outlets/api", () => ({ listOutlets: jest.fn() }));
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
 jest.mock("@/features/overview/api", () => ({
-  overviewApi: { tickets: jest.fn(), billingSummary: jest.fn() },
+  overviewApi: { billingSummary: jest.fn() },
 }));
+jest.mock("@/features/operations/api", () => ({ operationsApi: { tickets: jest.fn() } }));
 jest.mock("@/features/saarthi/api", () => ({ saarthiApi: { status: jest.fn() } }));
 jest.mock("@/features/team/api", () => ({ teamApi: { list: jest.fn() } }));
 jest.mock("@/features/documents/api", () => ({ documentsApi: { list: jest.fn() } }));
@@ -36,7 +38,7 @@ const documents = documentsApi as jest.Mocked<typeof documentsApi>;
 beforeEach(() => {
   saarthi.status.mockResolvedValue(makeSaarthiStatus({ eligible: true, visible: true }));
   documents.list.mockResolvedValue([]);
-  overview.tickets.mockResolvedValue([]);
+  (operationsApi.tickets as jest.MockedFunction<typeof operationsApi.tickets>).mockResolvedValue([]);
   (teamApi.list as jest.MockedFunction<typeof teamApi.list>).mockResolvedValue(makeTeam());
   overview.billingSummary.mockResolvedValue({ subscription: { status: "active" }, invoices: [] });
   (listOutlets as jest.MockedFunction<typeof listOutlets>).mockResolvedValue([

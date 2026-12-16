@@ -2,17 +2,6 @@ import { z } from "zod";
 
 /** Only the fields the Overview reads; extra fields from the server are ignored. */
 
-export const TICKET_STATUSES = ["open", "in_progress", "resolved"] as const;
-
-export const ticketSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  description: z.string(),
-  status: z.enum(TICKET_STATUSES),
-  equipmentName: z.string().nullable(),
-  reporterName: z.string(),
-});
-
 export const billingSummarySchema = z.object({
   subscription: z.object({ status: z.string() }).nullable(),
   invoices: z.array(
@@ -24,6 +13,4 @@ export const billingSummarySchema = z.object({
   ),
 });
 
-export type Ticket = z.infer<typeof ticketSchema>;
-export type TicketStatus = Ticket["status"];
 export type BillingSummary = z.infer<typeof billingSummarySchema>;
