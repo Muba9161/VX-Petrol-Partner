@@ -33,6 +33,19 @@ export function canSeeTeam(session: Session | null): boolean {
   return activeRoles(session).some((role) => TEAM_ROLES.includes(role));
 }
 
+/** The web portal shows Operations to these roles (`src/features/portal/nav.ts`). */
+export const OPERATIONS_ROLES: readonly MembershipRole[] = [
+  "Owner",
+  "General manager",
+  "Outlet manager",
+  "Supervisor",
+  "HR",
+];
+
+export function canSeeOperations(session: Session | null): boolean {
+  return activeRoles(session).some((role) => OPERATIONS_ROLES.includes(role));
+}
+
 /**
  * Roles that run the business rather than work shifts (Sir's decision). The app gives them no
  * shift screens: personal clock-in and the daily shift checklist. The server still allows both.

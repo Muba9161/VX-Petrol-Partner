@@ -48,6 +48,25 @@ describe("More", () => {
     expect(teamApi.list).not.toHaveBeenCalled();
   });
 
+  it("lists Operations for the roles the web gives it, and opens it", async () => {
+    await renderSignedIn(<MoreScreen />, { role: "Supervisor" });
+    const row = await screen.findByRole("button", { name: "Operations, Maintenance and equipment" });
+    await fireEvent.press(row);
+    expect(router.navigate).toHaveBeenCalledWith("/operations");
+  });
+
+  it("leaves Operations out for HR until its shift and leave sections arrive", async () => {
+    await renderSignedIn(<MoreScreen />, { role: "HR" });
+    await screen.findByRole("button", { name: /^Outlets/ });
+    expect(screen.queryByRole("button", { name: /^Operations/ })).toBeNull();
+  });
+
+  it("leaves Operations out for accountants", async () => {
+    await renderSignedIn(<MoreScreen />, { role: "Accountant" });
+    await screen.findByRole("button", { name: /^Outlets/ });
+    expect(screen.queryByRole("button", { name: /^Operations/ })).toBeNull();
+  });
+
   it("is not for fuel attendants, who have no portal pages", async () => {
     await renderSignedIn(<MoreScreen />, { role: "Fuel attendant" });
     expect(await screen.findByText("Your role can't open this")).toBeTruthy();

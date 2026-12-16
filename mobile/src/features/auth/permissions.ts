@@ -24,6 +24,10 @@ export type MobilePermission =
   | "team:invite"
   | "team:manage"
   | "tickets:read"
+  | "tickets:create"
+  | "tickets:update"
+  | "equipment:read"
+  | "equipment:write"
   | "billing:read";
 
 const FLOOR_STAFF: readonly MobilePermission[] = [
@@ -34,13 +38,19 @@ const FLOOR_STAFF: readonly MobilePermission[] = [
   "attendance:self",
   "leave:request_self",
   "tickets:read",
+  "tickets:create",
+  "equipment:read",
 ];
 
 /** See, invite and manage staff: managers and HR. */
 const TEAM_ADMIN: readonly MobilePermission[] = ["team:read", "team:invite", "team:manage"];
 
+/** Change ticket and equipment status, and add equipment: supervisors and up. */
+const UPKEEP: readonly MobilePermission[] = ["tickets:update", "equipment:write"];
+
 const MANAGERS: readonly MobilePermission[] = [
   ...FLOOR_STAFF,
+  ...UPKEEP,
   "outlets:write",
   "attendance:read_all",
   "documents:read",
@@ -52,7 +62,7 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, ReadonlySet<MobilePermissi
   Owner: new Set<MobilePermission>([...MANAGERS, "billing:read", "entities:read", "entities:write"]),
   "General manager": new Set<MobilePermission>([...MANAGERS, "billing:read", "entities:read", "entities:write"]),
   "Outlet manager": new Set(MANAGERS),
-  Supervisor: new Set<MobilePermission>([...FLOOR_STAFF, "attendance:read_all"]),
+  Supervisor: new Set<MobilePermission>([...FLOOR_STAFF, ...UPKEEP, "attendance:read_all"]),
   "Fuel attendant": new Set(FLOOR_STAFF),
   HR: new Set<MobilePermission>([
     "outlets:read",

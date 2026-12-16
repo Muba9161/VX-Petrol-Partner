@@ -3,7 +3,7 @@ import { Share, StyleSheet, View } from "react-native";
 import { AppText, Banner, Button, ChoiceChips, Input, Modal, Surface, useToast } from "@/components/ui";
 import type { MembershipRole } from "@/features/auth/roles";
 import { useActiveOutlet } from "@/features/outlets/ActiveOutletProvider";
-import { ApiClientError, errorMessage } from "@/lib/api/errors";
+import { errorMessage, placeFieldErrors } from "@/lib/api/errors";
 import { mobileDigits } from "@/lib/format";
 import { fonts } from "@/theme/tokens";
 import { useInviteStaff } from "../hooks/useTeam";
@@ -97,7 +97,8 @@ function InviteForm({
         toast.show("Invite created", `Share the onboarding link with ${result.invite.name}.`);
         onInvited(result);
       },
-      onError: (problem) => setErrors(serverErrors(problem)),
+      onError: (problem) =>
+        setErrors(placeFieldErrors(problem, FIELDS, "Unable to create invite. Please try again.")),
     });
   }
 
@@ -173,25 +174,8 @@ function startingOutlet(role: MembershipRole, outletId: string | undefined): str
   return ORG_WIDE_ROLES.includes(role) || !outletId ? ORG_WIDE : outletId;
 }
 
+/** Fields that show the server's own messages beneath them. */
 const FIELDS = ["name", "mobile", "outletId"] as const;
-
-/**
- * The server's messages under the fields they belong to. A message for a field this form does not
- * show, or no field messages at all, becomes one message for the whole form.
- */
-function serverErrors(problem: unknown): InviteErrors {
-  const fallback = errorMessage(problem, "Unable to create invite. Please try again.");
-  const fields = problem instanceof ApiClientError ? (problem.fieldErrors ?? {}) : {};
-  const errors: InviteErrors = {};
-  let unplaced = false;
-  for (const [field, message] of Object.entries(fields)) {
-    const known = FIELDS.find((f) => f === field);
-    if (known) errors[known] = message;
-    else unplaced = true;
-  }
-  if (unplaced || Object.keys(errors).length === 0) errors.form = fallback;
-  return errors;
-}
 
 const styles = StyleSheet.create({
   stack: { gap: 14 },

@@ -42,7 +42,7 @@ export type TabName = keyof typeof TABS;
 export const MAX_TABS = 6;
 
 /** Pages opened from a tab rather than being tabs; the bar keeps that tab highlighted. */
-export const PARENT_TAB: Partial<Record<string, TabName>> = { outlets: "more", team: "more" };
+export const PARENT_TAB: Partial<Record<string, TabName>> = { outlets: "more", team: "more", operations: "more" };
 
 export function isTabName(name: string): name is TabName {
   return name in TABS;

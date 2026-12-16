@@ -12,7 +12,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { useCan } from "@/features/auth/permissions";
-import { ApiClientError, errorMessage } from "@/lib/api/errors";
+import { errorMessage, placeFieldErrors } from "@/lib/api/errors";
 import { fonts } from "@/theme/tokens";
 import { FUEL_CODES, FUEL_NAMES, type FuelCode } from "../fuels";
 import { useEntities, useSaveOutlet } from "../hooks/useOutlets";
@@ -29,7 +29,7 @@ import { EntityFields } from "./EntityFields";
 const FUEL_OPTIONS = FUEL_CODES.map((value) => ({ value, label: FUEL_NAMES[value] }));
 const OMC_OPTIONS = OMC_BRANDS.map((value) => ({ value, label: value }));
 /** The fields this form shows, to place the server's field messages. */
-const FORM_FIELDS = initialValues(null, null);
+const FORM_FIELDS = Object.keys(initialValues(null, null)) as (keyof OutletFormValues)[];
 
 /** Which sheet is open: adding an outlet, editing one, or none. */
 export type OutletSheetState = { mode: "add" } | { mode: "edit"; outlet: Outlet } | null;
@@ -124,7 +124,8 @@ function OutletForm({
           else toast.show("Outlet added", "Start its document checklist next.");
           onDone();
         },
-        onError: (problem) => setErrors(serverErrors(problem)),
+        onError: (problem) =>
+          setErrors(placeFieldErrors(problem, FORM_FIELDS, "Unable to save outlet. Please try again.")),
       },
     );
   }
@@ -251,23 +252,6 @@ function OutletForm({
       <Button label="Cancel" variant="ghost" disabled={busy} onPress={onDone} />
     </View>
   );
-}
-
-/**
- * The server's messages under the fields they belong to. A message for a field this form does not
- * show, or no field messages at all, becomes one message for the whole form.
- */
-function serverErrors(problem: unknown): FormErrors {
-  const fallback = errorMessage(problem, "Unable to save outlet. Please try again.");
-  const fields = problem instanceof ApiClientError ? (problem.fieldErrors ?? {}) : {};
-  const errors: FormErrors = {};
-  let unplaced = false;
-  for (const [field, message] of Object.entries(fields)) {
-    if (field in FORM_FIELDS) errors[field as keyof OutletFormValues] = message;
-    else unplaced = true;
-  }
-  if (unplaced || Object.keys(errors).length === 0) errors.form = fallback;
-  return errors;
 }
 
 const styles = StyleSheet.create({

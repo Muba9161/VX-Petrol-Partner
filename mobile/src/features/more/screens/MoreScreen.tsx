@@ -6,6 +6,7 @@ import { teamIsTab } from "@/features/attendant/tabs";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { can } from "@/features/auth/permissions";
 import { canSeeOutlets, canSeeTeam } from "@/features/auth/screen-access";
+import { operationsSections, sectionsSummary } from "@/features/operations/operations-model";
 import { useActiveOutlet } from "@/features/outlets/ActiveOutletProvider";
 import { useTeam } from "@/features/team/hooks/useTeam";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -18,6 +19,7 @@ export function MoreScreen() {
   // Team is listed here only when it has no tab (an outlet manager's bar is full).
   const teamHere = canSeeTeam(session) && !teamIsTab(session);
   const team = useTeam(teamHere);
+  const operations = operationsSections(session);
   const chevron = <Icon name="chevronRight" size={18} color={colors.muted} />;
 
   const count = `${outlets.length} ${outlets.length === 1 ? "outlet" : "outlets"}`;
@@ -38,6 +40,15 @@ export function MoreScreen() {
             onPress={() => router.navigate("/outlets")}
             trailing={chevron}
           />
+          {operations.length > 0 ? (
+            <Row
+              icon="wrench"
+              title="Operations"
+              meta={sectionsSummary(operations)}
+              onPress={() => router.navigate("/operations")}
+              trailing={chevron}
+            />
+          ) : null}
           {teamHere ? (
             <Row icon="users" title="Team" meta={teamMeta} onPress={() => router.navigate("/team")} trailing={chevron} />
           ) : null}
