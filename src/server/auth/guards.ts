@@ -4,8 +4,9 @@ import { cacheActiveSession, getCachedSession } from "@/server/redis/session.cac
 import { findSessionByJti, findUserById, loadUserTenantContext } from "./auth.repository";
 import { toSafeOrganization, toSafeMembership, toSafeUser } from "./auth.service";
 import type { AuthContext, SafeOrganization } from "./auth.types";
-import { extractCookieFromRequest, readSessionCookie } from "./cookies";
+import { readSessionCookie } from "./cookies";
 import { SESSION_TTL_SECONDS, verifySessionJwt } from "./jwt";
+import { extractSessionToken } from "./request-token";
 
 export const ORG_WIDE_ROLES = new Set<MembershipRole>([
   "Owner",
@@ -62,7 +63,7 @@ export async function getServerAuthContext(): Promise<AuthContext | null> {
 
 /** Route-handler guard: enforces valid active session (`401` otherwise). */
 export async function requireSession(req?: Request): Promise<AuthContext> {
-  const token = req ? extractCookieFromRequest(req) : await readSessionCookie();
+  const token = req ? extractSessionToken(req) : await readSessionCookie();
   const ctx = await resolveAuthContextFromToken(token);
   if (!ctx) {
     throw new UnauthorizedError("Please sign in to continue.");

@@ -1,6 +1,6 @@
-import { attachSessionCookie } from "@/server/auth/cookies";
-import { serializeMePayload, verifyOtpAndAct } from "@/server/auth/auth.service";
+import { verifyOtpAndAct } from "@/server/auth/auth.service";
 import { otpVerifySchema } from "@/server/auth/auth.validation";
+import { respondWithSession } from "@/server/auth/session-response";
 import { getClientIp, handleApiError, ok, parseJsonBody } from "@/server/lib/http";
 import { parseWithSchema } from "@/server/lib/validation";
 
@@ -16,9 +16,7 @@ export async function POST(req: Request) {
       return ok({ reset: true, message: "Password updated. Sign in with your new password." });
     }
 
-    const res = ok(serializeMePayload(outcome.session.context));
-    attachSessionCookie(res, outcome.session.token);
-    return res;
+    return respondWithSession(req, outcome.session);
   } catch (err) {
     return handleApiError(err);
   }

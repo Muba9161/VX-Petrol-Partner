@@ -43,3 +43,25 @@ export const sessions = pgTable(
     index("sessions_expires_at_idx").on(table.expiresAt),
   ],
 );
+
+export const deviceTokens = pgTable(
+  "device_tokens",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** SHA-256 of the raw token. The raw token is shown once and never stored. */
+    tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+    name: text("name").notNull(),
+    platform: varchar("platform", { length: 16 }).notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("device_tokens_token_hash_uq").on(table.tokenHash),
+    index("device_tokens_user_id_idx").on(table.userId),
+  ],
+);

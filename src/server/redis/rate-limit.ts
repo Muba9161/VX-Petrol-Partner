@@ -74,3 +74,32 @@ export async function releasePasswordLoginAttempt(
   await redis.del(loginIdentityKey(params.normalizedIdentity));
   if (params.ipAddress) await redis.decr(loginIpKey(params.ipAddress));
 }
+
+const DEVICE_LOGIN_WINDOW_SECONDS = 900; // 15 minutes
+const MAX_DEVICE_LOGINS_PER_TOKEN = 10;
+const MAX_DEVICE_LOGINS_PER_IP = 30;
+const DEVICE_LOGIN_RATE_LIMIT_MESSAGE = "Too many attempts. Please try again in 15 minutes.";
+
+/** Call before a device token is looked up: every attempt counts, valid or not. */
+export async function assertDeviceLoginAllowed(
+  params: { tokenHash: string; ipAddress: string | null },
+  redis: FixedWindowCounterDeps = getRedis(),
+): Promise<void> {
+  if (params.ipAddress) {
+    const ipHits = await countFixedWindowHit(
+      redis,
+      `device:rl:ip:${params.ipAddress}`,
+      DEVICE_LOGIN_WINDOW_SECONDS,
+    );
+    if (ipHits > MAX_DEVICE_LOGINS_PER_IP) throw new RateLimitError(DEVICE_LOGIN_RATE_LIMIT_MESSAGE);
+  }
+
+  const tokenHits = await countFixedWindowHit(
+    redis,
+    `device:rl:token:${params.tokenHash}`,
+    DEVICE_LOGIN_WINDOW_SECONDS,
+  );
+  if (tokenHits > MAX_DEVICE_LOGINS_PER_TOKEN) {
+    throw new RateLimitError(DEVICE_LOGIN_RATE_LIMIT_MESSAGE);
+  }
+}
