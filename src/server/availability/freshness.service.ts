@@ -48,7 +48,7 @@ export function computeFreshness(params: {
     return {
       freshness: "reported_earlier",
       ageMinutes,
-      label: "Reported earlier — may have changed",
+      label: "Reported earlier, may have changed",
       tone: "warn",
     };
   }
@@ -56,7 +56,7 @@ export function computeFreshness(params: {
   return {
     freshness: "unconfirmed",
     ageMinutes,
-    label: "Unconfirmed — stale update; avoid positive stock promise",
+    label: "Unconfirmed, old update. Do not promise stock",
     tone: "bad",
   };
 }
