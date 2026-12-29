@@ -27,9 +27,8 @@ const RENEWABLE_CODES = new Set([
 export interface UploadTargetDoc {
   id: string;
   outletId: string;
-  docCode?: string;
-  title?: string;
-  name?: string;
+  docCode: string;
+  title: string;
   needsReviewer: boolean;
   expiresAt?: string | null;
 }
@@ -44,7 +43,7 @@ export function UploadDialog({
   onClose: () => void;
   onUploaded?: () => void;
 }) {
-  const { dispatch, toast } = useApp();
+  const { toast } = useApp();
   const [file, setFile] = useState<File | null>(null);
   const [expiresAt, setExpiresAt] = useState<string>(
     doc.expiresAt ? doc.expiresAt.slice(0, 10) : "",
@@ -53,8 +52,8 @@ export function UploadDialog({
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
-  const label = doc.title ?? doc.name ?? "document";
-  const showExpiry = !doc.docCode || RENEWABLE_CODES.has(doc.docCode);
+  const label = doc.title;
+  const showExpiry = RENEWABLE_CODES.has(doc.docCode);
 
   const pick = (f: File | undefined) => {
     setError("");
@@ -73,14 +72,6 @@ export function UploadDialog({
   const submit = async () => {
     if (!file) return setError("Choose a file to upload.");
     setError("");
-
-    // Fallback for legacy unmigrated store views
-    if (!doc.docCode) {
-      dispatch({ type: "uploadDoc", id: doc.id, fileName: file.name });
-      toast("Document uploaded", `${label} is being read now.`);
-      onClose();
-      return;
-    }
 
     setBusy(true);
     try {

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Fields";
 import { EmptyState, ErrorState, PermissionState, Skeleton } from "@/components/ui/States";
-import { FUEL_NAMES } from "@/data/outlets";
+import { FUEL_NAMES } from "@/data/fuels";
 import { useActiveOutlet } from "@/hooks/useActiveOutlet";
 import {
   confirmAllAvailabilityApi,

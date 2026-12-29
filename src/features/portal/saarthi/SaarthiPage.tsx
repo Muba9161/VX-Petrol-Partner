@@ -6,7 +6,7 @@ import { Chip } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState, ErrorState, PermissionState, Skeleton } from "@/components/ui/States";
 import { Switch } from "@/components/ui/Switch";
-import { FUEL_NAMES } from "@/data/outlets";
+import { FUEL_NAMES } from "@/data/fuels";
 import { useActiveOutlet } from "@/hooks/useActiveOutlet";
 import {
   getSaarthiStatusApi,
@@ -33,7 +33,7 @@ function formatSyncTime(iso: string): string {
 }
 
 export default function SaarthiPage() {
-  const { state, dispatch, hasOutlet, outlet, toast } = useActiveOutlet();
+  const { state, hasOutlet, outlet, toast } = useActiveOutlet();
   const [statusData, setStatusData] = useState<OutletSaarthiStatusDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -98,13 +98,11 @@ export default function SaarthiPage() {
   const toggleVisibility = async (nextVisible: boolean) => {
     if (!outlet.id || toggling) return;
     setToggling(true);
-    dispatch({ type: "setVisible", outletId: outlet.id, value: nextVisible });
     try {
       await updateOutletApi(outlet.id, { saarthiVisibilityEnabled: nextVisible });
       await loadStatus(outlet.id);
       toast(nextVisible ? "Visibility switched on" : "Visibility switched off", outlet.label);
     } catch (err) {
-      dispatch({ type: "setVisible", outletId: outlet.id, value: !nextVisible });
       toast(
         "Could not update visibility",
         err instanceof ApiClientError ? err.message : "Please try again.",
@@ -125,7 +123,7 @@ export default function SaarthiPage() {
     <PortalPage
       kicker="Saarthi listing"
       title="Your Saarthi listing"
-      summary="Petrol Partner manages verified station records and time-stamped fuel availability, sharing only your approved public data with Saarthi."
+      summary="Eendhan manages verified station records and time-stamped fuel availability, sharing only your approved public data with Saarthi."
       onRetry={refresh}
     >
       {!canView || forbidden ? (
@@ -191,7 +189,7 @@ export default function SaarthiPage() {
 
           <article className="glass tile span-3">
             <span className="kicker">What drivers will see</span>
-            <div className="glass2 stack g12" style={{ borderRadius: 22, padding: 20 }}>
+            <div className="glass2 stack g12" style={{ borderRadius: "var(--r-inner)", padding: 20 }}>
               <div className="stack g6">
                 <b style={{ fontSize: 18, fontFamily: "var(--font-display)" }}>
                   {preview.public_name}

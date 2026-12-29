@@ -38,9 +38,7 @@ export default function AttendanceScreen() {
     setActiveLog(att.activeLog);
     setLogs(att.logs);
     setLeaves(lv);
-    if (att.activeLog) {
-      dispatch({ type: "clockIn", time: att.activeLog.clockInLabel });
-    }
+    dispatch({ type: "setClockedIn", at: att.activeLog?.clockInLabel ?? null });
   }, [dispatch]);
 
   useEffect(() => {
@@ -72,16 +70,9 @@ export default function AttendanceScreen() {
     try {
       if (activeLog) {
         const res = await clockOutApi(outlet.id);
-        dispatch({
-          type: "clockOut",
-          time: activeLog.clockInLabel,
-          day: "Today",
-          hours: res.durationLabel,
-        });
         toast("Clocked out", `${res.durationLabel} · visible to your manager`);
       } else {
         const res = await clockInApi(outlet.id);
-        dispatch({ type: "clockIn", time: res.clockInLabel });
         toast("Clocked in", `${res.clockInLabel} · ${outlet.label}`);
       }
       await loadData(outlet.id);
@@ -148,7 +139,7 @@ export default function AttendanceScreen() {
         <ErrorState text={error} onRetry={() => loadData(outlet.id)} />
       ) : (
         <>
-          <section className="glass stack g12" style={{ borderRadius: 22, padding: 18 }} aria-label="Today">
+          <section className="glass stack g12" style={{ borderRadius: "var(--r-inner)", padding: 18 }} aria-label="Today">
             <div className="wrap" style={{ justifyContent: "space-between", alignItems: "center" }}>
               <span className="kicker">Current shift</span>
               <Chip tone={on ? "t" : "s"} dot={on}>

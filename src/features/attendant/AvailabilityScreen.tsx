@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Freshness, SegmentedAvailability } from "@/components/ui/FuelControl";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
-import { FUEL_NAMES } from "@/data/outlets";
+import { FUEL_NAMES } from "@/data/fuels";
 import { useActiveOutlet } from "@/hooks/useActiveOutlet";
 import {
   confirmAllAvailabilityApi,
@@ -134,7 +134,7 @@ export default function AvailabilityScreen() {
                 flexDirection: "column",
                 gap: 12,
                 padding: "14px 14px 14px 16px",
-                borderRadius: 22,
+                borderRadius: "var(--r-inner)",
                 animationDelay: `${0.12 + i * 0.06}s`,
               }}
             >
@@ -161,7 +161,7 @@ export default function AvailabilityScreen() {
             onClick={handleConfirmAll}
           >
             <Icon name="check" size={18} />
-            {confirmingAll ? "Confirming…" : "Nothing changed — confirm all"}
+            {confirmingAll ? "Confirming…" : "Nothing changed, confirm all"}
           </button>
         </>
       )}

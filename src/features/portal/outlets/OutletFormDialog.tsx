@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { SelectField, TextField } from "@/components/ui/Fields";
 import { Switch } from "@/components/ui/Switch";
-import { blankDocuments } from "@/data/documents";
-import { FUEL_NAMES } from "@/data/outlets";
+import { FUEL_NAMES } from "@/data/fuels";
 import { ApiClientError } from "@/lib/api/client";
 import { mapApiOutletToDomain } from "@/lib/api/mappers";
 import { createEntityApi, createOutletApi, updateOutletApi } from "@/lib/api/portal.api";
@@ -151,7 +150,7 @@ export function OutletFormDialog({ outlet, onClose }: { outlet?: Outlet; onClose
       } else {
         const created = await createOutletApi(payload);
         const mapped = mapApiOutletToDomain(created);
-        dispatch({ type: "addOutlet", outlet: mapped, docs: blankDocuments(mapped.id) });
+        dispatch({ type: "addOutlet", outlet: mapped });
         toast("Outlet added", "Start its document checklist next.");
       }
       onClose();
@@ -207,7 +206,7 @@ export function OutletFormDialog({ outlet, onClose }: { outlet?: Outlet; onClose
             className="stack g12"
             style={{
               padding: 14,
-              borderRadius: 16,
+              borderRadius: "var(--r-inner)",
               background: "var(--surface)",
               border: "1px solid var(--surface-b)",
             }}

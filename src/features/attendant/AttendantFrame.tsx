@@ -11,6 +11,7 @@ import { Splash } from "@/components/ui/Splash";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { logoutApi, type AuthSessionPayload } from "@/lib/api/auth.api";
 import { mapApiOutletToDomain } from "@/lib/api/mappers";
+import { listAttendanceApi } from "@/lib/api/operations.api";
 import type { ApiOutletDto } from "@/lib/api/portal.api";
 import { useApp } from "@/state/AppStore";
 import type { Role } from "@/types/domain";
@@ -54,6 +55,23 @@ export function AttendantFrame({
       outlets: initialOutlets.map(mapApiOutletToDomain),
     });
   }, [dispatch, initialSession, initialOutlets]);
+
+  // The dot under the name, on every tab: is this person clocked in at the open outlet?
+  const { activeOutlet } = state;
+  useEffect(() => {
+    if (!activeOutlet) return;
+    let active = true;
+    listAttendanceApi(activeOutlet)
+      .then(({ activeLog }) => {
+        if (active) dispatch({ type: "setClockedIn", at: activeLog?.clockInLabel ?? null });
+      })
+      .catch(() => {
+        /* The Attendance tab reads it again and shows what went wrong. */
+      });
+    return () => {
+      active = false;
+    };
+  }, [dispatch, activeOutlet]);
 
   const on = state.clockedInAt !== null;
   const userName = state.authUser?.name ?? initialSession.user.name;
