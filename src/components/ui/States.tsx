@@ -17,9 +17,9 @@ export function PageSkeleton() {
     <div className="stack g20" role="status" aria-label="Loading">
       <div className="skel" style={{ height: 96, width: "60%" }} />
       <div className="bento">
-        <div className="skel span-3" style={{ height: 280, borderRadius: 26 }} />
-        <div className="skel span-3" style={{ height: 280, borderRadius: 26 }} />
-        <div className="skel span-6" style={{ height: 200, borderRadius: 26 }} />
+        <div className="skel span-3" style={{ height: 280, borderRadius: "var(--r-tile)" }} />
+        <div className="skel span-3" style={{ height: 280, borderRadius: "var(--r-tile)" }} />
+        <div className="skel span-6" style={{ height: 200, borderRadius: "var(--r-tile)" }} />
       </div>
     </div>
   );

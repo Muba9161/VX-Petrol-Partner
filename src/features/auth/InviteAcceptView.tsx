@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { BrandMark } from "@/components/ui/BrandMark";
+import { Brand } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Orbs } from "@/components/ui/Orbs";
@@ -79,15 +79,9 @@ export function InviteAcceptView({ token }: { token: string }) {
   return (
     <div className="pp" style={{ display: "grid", placeItems: "center", padding: "32px 16px" }}>
       <Orbs />
-      <main className="layer glass tile-lg" style={{ width: "min(460px, 100%)", borderRadius: 28 }}>
+      <main className="layer glass tile-lg" style={{ width: "min(460px, 100%)", borderRadius: "var(--r-tile)" }}>
         <div className="wrap" style={{ justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <Link href="/" style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", color: "var(--text)" }}>
-            <BrandMark size={40} />
-            <span className="stack" style={{ gap: 2 }}>
-              <span style={{ font: "600 16px/1 var(--font-display)" }}>Petrol Partner</span>
-              <span className="kicker" style={{ fontSize: 10 }}>Team invite</span>
-            </span>
-          </Link>
+          <Brand sub="Team invite" href="/" />
           <ThemeToggle />
         </div>
 
@@ -143,7 +137,7 @@ export function InviteAcceptView({ token }: { token: string }) {
 
             <div className="field">
               <label className="label" htmlFor="invite-pw">
-                {existingAccount ? "Your existing Petrol Partner password" : "Create password"}
+                {existingAccount ? "Your existing Eendhan password" : "Create password"}
               </label>
               <div style={{ position: "relative" }}>
                 <input

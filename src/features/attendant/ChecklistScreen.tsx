@@ -120,7 +120,7 @@ export default function ChecklistScreen() {
         />
       ) : (
         <>
-          <div className="glass stack g10" style={{ borderRadius: 22, padding: 16 }}>
+          <div className="glass stack g10" style={{ borderRadius: "var(--r-inner)", padding: 16 }}>
             <span className="wrap" style={{ justifyContent: "space-between", fontSize: 14 }}>
               <b>
                 {done} of {total} done
@@ -147,7 +147,7 @@ export default function ChecklistScreen() {
                     width: "100%",
                     minHeight: 64,
                     padding: "12px 14px",
-                    borderRadius: 20,
+                    borderRadius: "var(--r-inner)",
                     textAlign: "left",
                     cursor: submittedAt ? "default" : "pointer",
                     color: "var(--text)",

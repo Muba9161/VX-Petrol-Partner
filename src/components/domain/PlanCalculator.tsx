@@ -46,7 +46,7 @@ export function PlanCalculator({
   };
 
   return (
-    <div className="glass2 stack g16" style={{ borderRadius: 26, padding: 24 }}>
+    <div className="glass2 stack g16" style={{ borderRadius: "var(--r-tile)", padding: 24 }}>
       <span className="kicker">Estimate your monthly plan</span>
       <div className="row" style={{ justifyContent: "space-between" }}>
         <span className="stack" style={{ gap: 3 }}>

@@ -85,11 +85,11 @@ export function AttendantFrame({
   return (
     <div className="pp phone-wrap">
       <div className="phone pp" style={{ background: "var(--bg)" }}>
-        <Orbs variant="phone" />
+        <Orbs />
         <div className="phone-scroll layer">
           <header
             className="glass rise"
-            style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 10px 10px 12px", borderRadius: 22 }}
+            style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 10px 10px 12px", borderRadius: "var(--r-inner)" }}
           >
             <Avatar name={userName} index={1} size={42} />
             <span className="stack" style={{ flex: 1, minWidth: 0, gap: 3 }}>
