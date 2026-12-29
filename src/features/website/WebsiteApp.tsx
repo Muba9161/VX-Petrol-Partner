@@ -1,52 +1,38 @@
-"use client";
+import { AuthDialogHost } from "./auth/AuthDialogHost";
+import { Audiences } from "./audiences/Audiences";
+import { Closing } from "./closing/Closing";
+import { Features } from "./features/Features";
+import { Hero } from "./hero/Hero";
+import { HowItWorks } from "./how-it-works/HowItWorks";
+import { Introduction } from "./introduction/Introduction";
+import { Price } from "./price/Price";
+import { PublicListing } from "./public-listing/PublicListing";
+import { Questions } from "./questions/Questions";
+import { SiteFooter } from "./shell/SiteFooter";
+import { SiteHeader } from "./shell/SiteHeader";
+import { OpeningSplash } from "./splash/OpeningSplash";
+import styles from "./website.module.css";
 
-import { useEffect, useState } from "react";
-import { Orbs } from "@/components/ui/Orbs";
-import { Splash } from "@/components/ui/Splash";
-import { AuthDialog, type AuthMode } from "./AuthDialog";
-import { SiteHeader } from "./SiteHeader";
-import { Hero } from "./Hero";
-import { ProductBento } from "./ProductBento";
-import { HowItWorks, Pricing, CtaBand, SiteFooter } from "./HowPricingFooter";
-
+/** The public home of VorldX Eendhan. Only the parts that react to somebody run in the browser. */
 export function WebsiteApp() {
-  const [auth, setAuth] = useState<AuthMode | null>(null);
-  const [nextPath, setNextPath] = useState<string | null>(null);
-  const [replay, setReplay] = useState(0);
-  const open = (m: AuthMode) => () => {
-    setNextPath(null);
-    setAuth(m);
-  };
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const mode = params.get("auth");
-    if (mode === "signin" || mode === "signup") {
-      const next = params.get("next");
-      const timer = setTimeout(() => {
-        setNextPath(next);
-        setAuth(mode);
-      }, 0);
-      return () => clearTimeout(timer);
-    }
-  }, []);
-
   return (
-    <div id="top" className="pp site">
-      <Orbs />
-      <div className="layer container">
-        <SiteHeader onSignin={open("signin")} onSignup={open("signup")} />
-        <main>
-          <Hero onSignup={open("signup")} />
-          <ProductBento />
+    <AuthDialogHost>
+      <div className={styles.site}>
+        <OpeningSplash />
+        <SiteHeader />
+        <main id="top">
+          <Hero />
+          <Introduction />
+          <Features />
+          <Audiences />
           <HowItWorks />
-          <Pricing onSignup={open("signup")} />
-          <CtaBand onSignup={open("signup")} />
+          <PublicListing />
+          <Price />
+          <Questions />
+          <Closing />
         </main>
-        <SiteFooter onReplay={() => setReplay((r) => r + 1)} />
+        <SiteFooter />
       </div>
-      {auth ? <AuthDialog initialMode={auth} nextPath={nextPath} onClose={() => setAuth(null)} /> : null}
-      <Splash key={replay} replayKey={replay} allowSkip tagline="Onboarding and outlet management for India's fuel stations" />
-    </div>
+    </AuthDialogHost>
   );
 }

@@ -1,0 +1,61 @@
+.section {
+  --bg: #ffb400;
+  --ink: #1b1200;
+  --muted-ink: #4a3700;
+  --line: #1b120040;
+  --accent: #1b1200;
+  --accent-ink: #1b1200;
+  --on-accent: #ffb400;
+  --card: #ffc83d;
+  --focus: #1b1200;
+
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 26px clamp(18px, 2.6vw, 40px);
+  margin-top: clamp(26px, 3vw, 48px);
+}
+
+.steps b {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.steps p {
+  margin-top: 6px;
+  color: var(--muted-ink);
+  font-size: 16px;
+}
+
+@media (max-width: 960px) {
+  .steps {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .steps {
+    grid-template-columns: 1fr;
+  }
+
+  .steps li {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: 0 16px;
+  }
+
+  .steps b {
+    grid-row: 1 / 3;
+  }
+}

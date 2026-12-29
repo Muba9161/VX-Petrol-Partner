@@ -1,0 +1,115 @@
+.cards {
+  display: flex;
+  gap: 10px;
+  margin: clamp(28px, 3.6vw, 56px) 0 clamp(30px, 3.6vw, 56px);
+}
+
+.cards li {
+  flex: 1 1 0;
+  min-width: 0;
+  transition: flex-grow 0.7s var(--ease);
+}
+
+.cards li:hover,
+.cards li:focus-within {
+  flex-grow: 1.55;
+}
+
+.cards a {
+  display: flex;
+  flex-direction: column;
+  height: clamp(250px, 23vw, 350px);
+  padding: clamp(18px, 1.7vw, 28px);
+  overflow: clip;
+  border-radius: var(--radius);
+  background: var(--card-colour);
+  color: var(--card-ink);
+  font-family: var(--family-font);
+}
+
+.cards small {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cards b {
+  font-size: clamp(34px, 3.7vw, 62px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.cards span {
+  margin-top: auto;
+  padding-top: 14px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.cards em {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cards [data-product="saarthi"] {
+  --card-colour: linear-gradient(165deg, #c9f3ea, #5cc7b7);
+  --card-ink: #04211d;
+}
+
+.cards [data-product="vahak"] {
+  --card-colour: linear-gradient(165deg, #ff7a26, #f25600);
+  --card-ink: #1a0800;
+}
+
+.cards [data-product="eendhan"] {
+  --card-colour: linear-gradient(165deg, #ffd25a, #ffb000);
+  --card-ink: #1b1200;
+}
+
+.cards [data-product="yatra"] {
+  --card-colour: linear-gradient(165deg, #5aa7f3, #a9d3fb 48%, #ffd591);
+  --card-ink: #0a1636;
+}
+
+@media (max-width: 960px) {
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cards a {
+    height: clamp(210px, 40vw, 300px);
+  }
+}
+
+@media (max-width: 480px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .cards a {
+    height: auto;
+    min-height: 170px;
+  }
+
+  .cards b {
+    font-size: 44px;
+  }
+}
+
+@media (max-width: 300px) {
+  .cards b {
+    font-size: 36px;
+  }
+}

@@ -1,0 +1,66 @@
+/*
+ * The Eendhan website: near-black, lit in golden yellow. Always dark, whatever
+ * theme the owner chose for the portal, so its values live here and not in the
+ * portal's tokens.
+ */
+.site {
+  --header-height: 76px;
+  --page-padding: clamp(16px, 4vw, 60px);
+  --splash-time: 2.15s;
+
+  --bg: #141312;
+  --ink: #f3f0ea;
+  --muted-ink: #b0aba3;
+  --line: #ffffff24;
+  --accent: #ffb400;
+  --accent-ink: #ffb400;
+  --on-accent: #1b1200;
+  --card: #22201d;
+  --card-inner: var(--bg);
+
+  --radius: 6px;
+  --button-radius: 99px;
+  --ease: cubic-bezier(0.16, 0.84, 0.24, 1);
+  --body-font: var(--font-geist), system-ui, sans-serif;
+  --heading-font: var(--font-barlow), sans-serif;
+  --family-font: var(--font-albert-sans), system-ui, sans-serif;
+
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-x: clip;
+  font: 400 17px/1.55 var(--body-font);
+}
+
+:global(html):has(.site) {
+  background: #141312;
+  scroll-padding-top: 90px;
+}
+
+:where(.site) a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:where(.site) :is(h1, h2, h3, h4) {
+  margin: 0;
+  color: inherit;
+  font-family: inherit;
+}
+
+:where(.site) :is(p, ul, ol, figure) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site :focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site {
+    --splash-time: 0s;
+  }
+}
