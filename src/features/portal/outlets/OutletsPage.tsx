@@ -8,15 +8,15 @@ import { EmptyState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
 import { Progress } from "@/components/ui/Progress";
 import { Switch } from "@/components/ui/Switch";
-import { FUEL_NAMES } from "@/data/outlets";
+import { FUEL_NAMES } from "@/data/fuels";
 import { ApiClientError } from "@/lib/api/client";
 import { mapApiOutletToDomain } from "@/lib/api/mappers";
 import { listEntitiesApi, listOutletsApi, updateOutletApi } from "@/lib/api/portal.api";
 import { useApp } from "@/state/AppStore";
-import { docCounts, isLive } from "@/state/selectors";
 import type { Outlet } from "@/types/domain";
 import { PortalPage } from "../PortalPage";
 import { OutletFormDialog } from "./OutletFormDialog";
+import { useOutletFigures } from "./useOutletFigures";
 
 export default function OutletsPage() {
   const { state, dispatch, toast } = useApp();
@@ -24,6 +24,7 @@ export default function OutletsPage() {
   const [editing, setEditing] = useState<Outlet | null>(null);
   const [adding, setAdding] = useState(false);
 
+  const figures = useOutletFigures(state.outlets.map((o) => o.id));
   const list = state.outlets.filter((o) =>
     `${o.name} ${o.city} ${o.state ?? ""} ${o.omcBrand ?? ""} ${o.address}`
       .toLowerCase()
@@ -108,9 +109,8 @@ export default function OutletsPage() {
       ) : (
         <div className="bento">
           {list.map((o) => {
-            const c = docCounts(state, o.id);
-            const live = isLive(state, o.id);
-            const team = state.team.filter((m) => m.outletId === o.id);
+            const loaded = figures[o.id];
+            const { documents = null, live = null, staff = null } = loaded ?? {};
             const entity = state.entities.find((e) => e.id === o.businessEntityId);
             return (
               <article key={o.id} className="glass lift tile span-3">
@@ -128,26 +128,32 @@ export default function OutletsPage() {
                     ) : null}
                   </div>
                   <div className="stack g6" style={{ alignItems: "flex-end" }}>
-                    <Chip tone={live ? "t" : "s"} dot={live}>
-                      {live ? "Live on Saarthi" : "Not live yet"}
-                    </Chip>
+                    {live !== null ? (
+                      <Chip tone={live ? "t" : "s"} dot={live}>
+                        {live ? "Live on Saarthi" : "Not live yet"}
+                      </Chip>
+                    ) : null}
                     <Chip tone={o.open ? "t" : "a"}>
                       {o.open ? "Open" : "Closed"}
                     </Chip>
                   </div>
                 </div>
-                <div className="stack g8">
-                  <span className="wrap" style={{ justifyContent: "space-between", fontSize: 13.5 }}>
-                    <span style={{ color: "var(--muted)" }}>Documents verified</span>
-                    <b>
-                      {c.verified} of {c.total}
-                    </b>
-                  </span>
-                  <Progress
-                    pct={c.total ? (c.verified / c.total) * 100 : 0}
-                    tone={c.verified === c.total && c.total > 0 ? "var(--ok)" : "var(--accent)"}
-                  />
-                </div>
+                {!loaded ? (
+                  <div className="skel" style={{ height: 32 }} role="status" aria-label="Loading" />
+                ) : documents ? (
+                  <div className="stack g8">
+                    <span className="wrap" style={{ justifyContent: "space-between", fontSize: 13.5 }}>
+                      <span style={{ color: "var(--muted)" }}>Documents verified</span>
+                      <b>
+                        {documents.verified} of {documents.total}
+                      </b>
+                    </span>
+                    <Progress
+                      pct={documents.total ? (documents.verified / documents.total) * 100 : 0}
+                      tone={documents.verified === documents.total && documents.total > 0 ? "var(--ok)" : "var(--accent)"}
+                    />
+                  </div>
+                ) : null}
                 <ul className="wrap g8" aria-label="Fuel types and metadata" style={{ listStyle: "none", margin: 0, padding: 0 }}>
                   {o.omcBrand ? <li className="tag">{o.omcBrand}</li> : null}
                   {o.fuels.map((f) => (
@@ -161,7 +167,7 @@ export default function OutletsPage() {
                     </li>
                   ) : null}
                   <li className="tag">{o.hours.replace("Open · ", "")}</li>
-                  <li className="tag">{team.length} staff</li>
+                  {staff !== null ? <li className="tag">{staff} staff</li> : null}
                 </ul>
                 <div
                   className="wrap"

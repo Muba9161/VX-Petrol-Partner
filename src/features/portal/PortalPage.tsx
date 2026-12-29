@@ -35,7 +35,7 @@ export function PortalPage({
         outlets={outlets && state.outlets.length > 0}
         actions={actions}
       />
-      {state.portalStatus === "loading" ? (
+      {state.portalStatus === "idle" || state.portalStatus === "loading" ? (
         <PageSkeleton />
       ) : state.portalStatus === "error" ? (
         <ErrorState text={state.portalError ?? undefined} onRetry={onRetry} />
