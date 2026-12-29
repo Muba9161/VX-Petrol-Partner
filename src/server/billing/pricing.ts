@@ -136,8 +136,8 @@ export function calculateInvoiceBreakdown(params: {
     {
       code: applyFoundingDiscount ? "OUTLET_FOUNDING_100" : "OUTLET_STANDARD_FIRST",
       description: applyFoundingDiscount
-        ? "Petrol Partner monthly plan — First outlet (Founding 100 · 50% off)"
-        : "Petrol Partner monthly plan — First outlet",
+        ? "Eendhan monthly plan: First outlet (Founding 100 · 50% off)"
+        : "Eendhan monthly plan: First outlet",
       quantity: 1,
       unitPricePaise: STANDARD_OUTLET_PAISE,
       discountPaise,
@@ -149,7 +149,7 @@ export function calculateInvoiceBreakdown(params: {
     const extraCount = outletCount - 1;
     lineItems.push({
       code: "OUTLET_STANDARD_EXTRA",
-      description: "Petrol Partner monthly plan — Additional outlets",
+      description: "Eendhan monthly plan: Additional outlets",
       quantity: extraCount,
       unitPricePaise: STANDARD_OUTLET_PAISE,
       discountPaise: 0,

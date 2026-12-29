@@ -161,7 +161,7 @@ describe("SMTP OTP email delivery & production anti-enumeration", () => {
     const sent = smtpSpy.sendMailCalls[0]!;
     expect(sent.from).toBe("Petrol Partner <no-reply@vorldx.in>");
     expect(sent.to).toBe("arjun@petrolpartner.in");
-    expect(sent.subject).toBe("Your Petrol Partner sign-in code");
+    expect(sent.subject).toBe("Your Eendhan sign-in code");
     expect(sent.text).toMatch(/\b\d{6}\b/);
     expect(sent.text).toContain("5 minutes");
     expect(sent.text).toContain("Ignore this if you didn't ask for it.");
@@ -202,7 +202,7 @@ describe("SMTP OTP email delivery & production anti-enumeration", () => {
     );
     expect(res.status).toBe(200);
     expect(smtpSpy.sendMailCalls[0]?.from).toBe("Petrol Partner <otp@vorldx.in>");
-    expect(smtpSpy.sendMailCalls[0]?.subject).toBe("Reset your Petrol Partner password");
+    expect(smtpSpy.sendMailCalls[0]?.subject).toBe("Reset your Eendhan password");
   });
 
   it("fails identically (503) before account lookup for both known and unknown emails in production without SMTP", async () => {

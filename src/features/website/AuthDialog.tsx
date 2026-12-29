@@ -545,7 +545,7 @@ export function AuthDialog({
           </form>
 
           <p className="meta" style={{ margin: 0, textAlign: "center", fontSize: 13.5 }}>
-            {signup ? "Already have an account? " : "New to Petrol Partner? "}
+            {signup ? "Already have an account? " : "New to Eendhan? "}
             <button
               type="button"
               className="textbtn"

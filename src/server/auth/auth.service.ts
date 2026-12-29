@@ -400,7 +400,7 @@ async function resolveInviteAccount(mobile: string, password: string): Promise<I
   }
   if (!existingUser.passwordHash || !(await verifyPassword(password, existingUser.passwordHash))) {
     throw new UnauthorizedError(
-      "This mobile number already has a Petrol Partner account. Enter that account's password to accept the invite.",
+      "This mobile number already has an Eendhan account. Enter that account's password to accept the invite.",
     );
   }
   return { kind: "existing", userId: existingUser.id };

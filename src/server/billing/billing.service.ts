@@ -673,7 +673,7 @@ export async function getInvoiceReceiptHtml(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tax Invoice ${invNumber} · Petrol Partner</title>
+  <title>Tax Invoice ${invNumber} · Eendhan</title>
   <style>
     body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #0f172a; margin: 32px auto; max-width: 780px; padding: 0 20px; line-height: 1.45; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px; }
@@ -704,7 +704,7 @@ export async function getInvoiceReceiptHtml(
   <div class="grid">
     <div class="box">
       <div style="font-size: 12px; color: #475569; text-transform: uppercase; margin-bottom: 4px;">Supplier</div>
-      <strong>VorldX Technologies · Petrol Partner</strong>
+      <strong>VorldX Technologies · Eendhan</strong>
       <div>Supplier State Code: 09 (Uttar Pradesh)</div>
       <div>SAC: 998314 (SaaS Subscription)</div>
     </div>

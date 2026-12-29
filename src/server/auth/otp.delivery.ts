@@ -84,8 +84,8 @@ export function buildOtpEmailMessage(payload: OtpDispatchPayload): {
   const validMinutes = Math.max(1, Math.round((payload.expiresInSeconds ?? 300) / 60));
   const subject =
     payload.purpose === "password_reset"
-      ? "Reset your Petrol Partner password"
-      : "Your Petrol Partner sign-in code";
+      ? "Reset your Eendhan password"
+      : "Your Eendhan sign-in code";
   const text = [
     `Your verification code is ${payload.code}.`,
     "",
