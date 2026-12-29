@@ -140,7 +140,7 @@ export function AttendantFrame({
             </Link>
           ))}
         </nav>
-        <Splash storageKey="pp-splash-seen-attendant" tagline="For fuel station teams across India" />
+        <Splash />
       </div>
     </div>
   );
