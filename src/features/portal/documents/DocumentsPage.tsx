@@ -10,21 +10,12 @@ import { VerificationRing } from "@/components/ui/VerificationRing";
 import { useActiveOutlet } from "@/hooks/useActiveOutlet";
 import { ApiClientError } from "@/lib/api/client";
 import { listOutletDocumentsApi, type ApiDocumentDto } from "@/lib/api/portal.api";
-import type { DocStatus } from "@/types/domain";
 import { PortalPage } from "../PortalPage";
 import { UploadDialog } from "../shared/UploadDialog";
 import { DocumentHistoryModal } from "./DocumentHistoryModal";
+import { daysUntil, describeFile, mandatoryProgress, needsUpload } from "./document-status";
 
 type Filter = "all" | "attention" | "verified";
-
-const needsUpload = (s: DocStatus) =>
-  s === "missing" || s === "resubmit" || s === "rejected" || s === "expired";
-
-function daysUntil(iso: string | null): number | null {
-  if (!iso) return null;
-  const diff = new Date(iso).getTime() - Date.now();
-  return Math.ceil(diff / (1000 * 60 * 60 * 24));
-}
 
 export default function DocumentsPage() {
   const { hasOutlet, outlet } = useActiveOutlet();
@@ -86,8 +77,8 @@ export default function DocumentsPage() {
       });
   };
 
-  const mandatoryDocs = docs.filter((d) => d.requirementLevel === "mandatory");
-  const verifiedMandatory = mandatoryDocs.filter((d) => d.status === "verified").length;
+  const mandatory = mandatoryProgress(docs);
+  const remaining = mandatory.total - mandatory.verified;
   const verifiedTotal = docs.filter((d) => d.status === "verified").length;
   const attention = docs.filter((d) => d.status !== "verified" && d.requirementLevel !== "optional").length;
   const list = docs.filter((d) =>
@@ -118,14 +109,12 @@ export default function DocumentsPage() {
           <article className="glass tile span-2">
             <span className="kicker">Mandatory progress</span>
             <div style={{ display: "grid", placeItems: "center", padding: "6px 0" }}>
-              <VerificationRing verified={verifiedMandatory} total={mandatoryDocs.length} />
+              <VerificationRing verified={mandatory.verified} total={mandatory.total} />
             </div>
             <p className="lead lead-sm" style={{ textAlign: "center" }}>
-              {mandatoryDocs.length > 0 && verifiedMandatory === mandatoryDocs.length
+              {mandatory.total > 0 && remaining === 0
                 ? "All mandatory documents verified."
-                : `${mandatoryDocs.length - verifiedMandatory} mandatory ${
-                    mandatoryDocs.length - verifiedMandatory === 1 ? "document" : "documents"
-                  } still to finish.`}
+                : `${remaining} mandatory ${remaining === 1 ? "document" : "documents"} still to finish.`}
             </p>
           </article>
 
@@ -172,12 +161,7 @@ export default function DocumentsPage() {
                             {d.requirementLevel}
                           </span>
                         </span>
-                        <span className="meta">
-                          {d.activeVersion
-                            ? `v${d.activeVersion.versionNumber} · ${d.activeVersion.originalFilename}`
-                            : "Not uploaded yet"}
-                          {d.rejectionReason ? ` — ${d.rejectionReason}` : ""}
-                        </span>
+                        <span className="meta">{describeFile(d)}</span>
                         {hasMismatch ? (
                           <span className="meta" style={{ color: "var(--a-text)" }}>
                             Cross-document mismatch flagged for reviewer

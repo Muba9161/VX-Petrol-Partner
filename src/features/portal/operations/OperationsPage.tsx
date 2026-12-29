@@ -31,14 +31,9 @@ import { listTeamApi, type TeamMemberDto } from "@/lib/api/team.api";
 import { PortalPage } from "../PortalPage";
 import { EquipmentPanel } from "./EquipmentPanel";
 import { ShiftDialog } from "./ShiftDialog";
+import { TICKET_STATUSES } from "./ticket-status";
 
 type Tab = "maintenance" | "equipment" | "shifts" | "leave";
-
-const TICKET_STATUSES: { value: TicketStatus; label: string; tone: "a" | "s" | "t" }[] = [
-  { value: "open", label: "Open", tone: "a" },
-  { value: "in_progress", label: "In progress", tone: "a" },
-  { value: "resolved", label: "Resolved", tone: "t" },
-];
 
 const LEAVE_TONE: Record<LeaveDto["status"], "a" | "t" | "r"> = {
   pending: "a",
