@@ -1,0 +1,77 @@
+# Typecheck and build every pull request into main or develop, and every commit
+# that lands on them (the mobile app in mobile/ is checked by its own job). Pull
+# requests cannot merge until this passes.
+name: CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+# A newer push to the same branch or pull request makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  verify:
+    # Add lint and test steps here once the project has those scripts.
+    name: Typecheck & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
+  mobile:
+    # The React Native app in mobile/ has its own dependencies and scripts. Every step
+    # is skipped until mobile/package-lock.json exists, so the check stays green meanwhile.
+    name: Mobile checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - id: present
+        name: Detect the mobile app
+        working-directory: .
+        run: |
+          if [ -f mobile/package-lock.json ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; fi
+
+      - if: steps.present.outputs.exists == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - if: steps.present.outputs.exists == 'true'
+        run: npm ci
+      - if: steps.present.outputs.exists == 'true'
+        run: npm run typecheck
+      - if: steps.present.outputs.exists == 'true'
+        run: npm run lint
+      - if: steps.present.outputs.exists == 'true'
+        run: npm test

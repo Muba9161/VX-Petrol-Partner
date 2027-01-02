@@ -1,7 +1,7 @@
 import { Icon } from "@/components/ui/Icon";
-import type { Condition } from "@/state/selectors";
+import type { SaarthiConditionDto } from "@/lib/api/availability.api";
 
-export function ConditionList({ conditions }: { conditions: Condition[] }) {
+export function ConditionList({ conditions }: { conditions: SaarthiConditionDto[] }) {
   return (
     <ul className="duo" aria-label="Eligibility conditions" style={{ listStyle: "none", margin: 0, padding: 0 }}>
       {conditions.map((c) => (

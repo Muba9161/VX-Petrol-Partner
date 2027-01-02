@@ -1,35 +1,45 @@
 "use client";
 
-import { FUEL_NAMES } from "@/data/outlets";
 import { Freshness, SegmentedAvailability } from "@/components/ui/FuelControl";
-import { useActiveOutlet } from "@/hooks/useActiveOutlet";
-import { minutesSince } from "@/state/selectors";
+import { FUEL_NAMES } from "@/data/fuels";
+import type { FuelAvailabilityItemDto } from "@/lib/api/availability.api";
+import type { AvailabilityStatus, FuelId } from "@/types/domain";
 
-/** One row per fuel with the segmented control. Updates are logged against the signed-in owner. */
-export function FuelAvailabilityRows() {
-  const { state, dispatch, outlet, toast } = useActiveOutlet();
-  const avail = state.availability[outlet.id] ?? {};
+/** One row per fuel: what the server last heard, and the buttons that change it. */
+export function FuelAvailabilityRows({
+  items,
+  busyFuel,
+  disabled,
+  onPickFuel,
+}: {
+  items: FuelAvailabilityItemDto[];
+  busyFuel?: FuelId | null;
+  disabled?: boolean;
+  onPickFuel: (fuel: FuelId, status: AvailabilityStatus) => void;
+}) {
   return (
     <div className="stack g12">
-      {outlet.fuels.map((fuel) => {
-        const e = avail[fuel];
-        return (
-          <div key={fuel} className="row" style={{ justifyContent: "space-between", gap: "12px 20px", padding: "14px 16px", borderRadius: 18 }}>
-            <span className="stack" style={{ gap: 6, minWidth: 0 }}>
-              <span style={{ fontWeight: 600, fontSize: 16 }}>{FUEL_NAMES[fuel]}</span>
-              <Freshness minutes={minutesSince(e, state.clock)} />
+      {items.map((item) => (
+        <div
+          key={item.fuelCode}
+          className="row"
+          style={{ justifyContent: "space-between", gap: "12px 20px", padding: "14px 16px", borderRadius: "var(--r-inner)" }}
+        >
+          <span className="stack" style={{ gap: 6, minWidth: 0 }}>
+            <span style={{ fontWeight: 600, fontSize: 16 }}>
+              {FUEL_NAMES[item.fuelCode] ?? item.fuelCode}
             </span>
-            <SegmentedAvailability
-              name={FUEL_NAMES[fuel]}
-              value={e?.status ?? null}
-              onPick={(status) => {
-                dispatch({ type: "setFuel", outletId: outlet.id, fuel, status, by: "Arjun R." });
-                toast(`${FUEL_NAMES[fuel]} set to ${status}`, "Updated just now · visible to your team");
-              }}
-            />
-          </div>
-        );
-      })}
+            <Freshness minutes={item.ageMinutes} />
+            {item.note ? <span className="meta">Note: {item.note}</span> : null}
+          </span>
+          <SegmentedAvailability
+            name={FUEL_NAMES[item.fuelCode] ?? item.fuelCode}
+            value={item.state === "unknown" ? null : item.state}
+            disabled={disabled || busyFuel === item.fuelCode}
+            onPick={(status) => onPickFuel(item.fuelCode, status)}
+          />
+        </div>
+      ))}
     </div>
   );
 }

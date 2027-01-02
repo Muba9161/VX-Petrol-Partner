@@ -15,7 +15,11 @@ export function Chip({ tone = "s", dot, spinner, children }: { tone?: Tone; dot?
 
 const DOC_CHIP: Record<DocStatus, { tone: Tone; label: string; spinner?: boolean }> = {
   verified: { tone: "t", label: "Verified" },
+  registry_matched: { tone: "t", label: "Registry matched" },
+  partially_verified: { tone: "a", label: "Partially verified" },
   manual: { tone: "a", label: "Manual review" },
+  manual_review: { tone: "a", label: "Manual review" },
+  uploaded: { tone: "s", label: "Processing", spinner: true },
   processing: { tone: "s", label: "Processing", spinner: true },
   resubmit: { tone: "r", label: "Resubmit" },
   rejected: { tone: "r", label: "Rejected" },

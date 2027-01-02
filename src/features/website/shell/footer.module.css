@@ -1,0 +1,123 @@
+.footer {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #0f0e0d;
+}
+
+.main {
+  position: relative;
+  padding: clamp(54px, 6vw, 104px) var(--page-padding) 0;
+}
+
+.main h2 {
+  max-width: 11em;
+  font: 300 clamp(38px, 6.6vw, 108px) / 0.98 var(--heading-font);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1.9fr 1fr 1.1fr 0.8fr;
+  gap: 30px clamp(20px, 4vw, 64px);
+  padding: clamp(28px, 3vw, 48px) 0;
+  border-top: 1px solid var(--line);
+}
+
+.columns p {
+  max-width: 33em;
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted-ink);
+}
+
+.columns h4 {
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted-ink);
+}
+
+.columns li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: 16px;
+  font-weight: 500;
+  transition:
+    color 0.3s,
+    translate 0.4s var(--ease);
+}
+
+.columns li a:hover {
+  color: var(--accent);
+  translate: 5px 0;
+}
+
+.word {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 0.76em;
+  margin-top: clamp(8px, 2vw, 30px);
+  font: 250 28.2vw/0.74 var(--body-font);
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  color: #2a2825;
+  user-select: none;
+}
+
+.word span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  color: var(--accent);
+  -webkit-mask: radial-gradient(22vw circle at var(--x, 50%) var(--y, 40%), #000, transparent 75%);
+  mask: radial-gradient(22vw circle at var(--x, 50%) var(--y, 40%), #000, transparent 75%);
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 30px;
+  padding: 14px var(--page-padding);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 15px;
+  font-weight: 500;
+  --focus: var(--on-accent);
+}
+
+.bar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .columns {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .columns > div:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 300px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+
+  .main h2 {
+    font-size: 32px;
+  }
+}

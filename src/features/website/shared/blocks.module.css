@@ -1,0 +1,119 @@
+/* What more than one part of the page is built from. */
+.wrap {
+  position: relative;
+  width: min(1240px, 100% - 2 * var(--page-padding));
+  margin-inline: auto;
+}
+
+.section {
+  position: relative;
+  padding: clamp(56px, 6.6vw, 112px) 0;
+}
+
+.heading {
+  font: 300 clamp(38px, 5.6vw, 92px) / 0.98 var(--heading-font);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.subheading {
+  font-size: clamp(19px, 1.5vw, 22px);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 0 28px;
+  border-radius: var(--button-radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 16px;
+  font-weight: 500;
+  transition:
+    transform 0.45s var(--ease),
+    background 0.3s,
+    color 0.3s;
+}
+
+.button:hover {
+  transform: translateY(-3px);
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+.arrow {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  transition: transform 0.45s var(--ease);
+}
+
+:is(a, button):hover > .arrow,
+a:hover em > .arrow {
+  transform: translate(3px, -3px);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.actions p {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.actions p a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 20%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0.1;
+    transform: translateY(46px);
+  }
+}
+
+@media (max-width: 400px) {
+  .button {
+    padding-inline: 20px;
+  }
+}
+
+@media (max-width: 300px) {
+  .button {
+    gap: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .heading {
+    font-size: 24px;
+    overflow-wrap: anywhere;
+  }
+}

@@ -57,6 +57,8 @@ Unless Sir explicitly requests it, NEVER:
 
 Git operations require explicit permission.
 
+When Sir does request one, follow [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md): branch naming, Conventional Commit messages (with the allowed scopes), PRs into `develop`, and the release and hotfix flow.
+
 ---
 
 # Generated Documents
